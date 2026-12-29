@@ -15,7 +15,7 @@ import { k__l, criaPatio } from './patio.js';
 import { criaMalha } from './gente.js';
 import { buildEngine, PECA_INFO } from './engines.js';
 import { criaCapo } from './capo.js';
-import { criaMaos, criaMaoCena } from './maos.js';
+import { criaMaos, criaMaoCena, aqueceMaos } from './maos.js';
 import { criaRadio } from './radio.js';
 import { criaPessoaEu } from './pessoa.js';
 import { criaReal } from './banca.js';
@@ -5134,3 +5134,4 @@ window.oficina = {
     ((fer = f), lataUI());
   },
 };
+aqueceMaos();
