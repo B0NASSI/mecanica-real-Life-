@@ -2995,7 +2995,6 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     C = { d: 0.37, g: 0.56 },
     N = Ce => 'R$\xA0' + Ce.toFixed(2).replace('.', ','),
     O = new THREE.DirectionalLight('#fff0d0', 0);
-  (O.position.set(-40, 60, 30), t.add(O, O.target));
   {
     let Xt = function () {
         if ((At(dt, Ie, !0), At(yn, at, !1), At(oa, bt, !1), Dn.length)) {

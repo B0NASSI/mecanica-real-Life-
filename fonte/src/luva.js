@@ -162,7 +162,7 @@ function campo(H) {
 }
 function pele(H, cor) {
   const { d, det, prim, info } = campo(H),
-    h = 0.0026,
+    h = 0.0032,
     lo = [9, 9, 9],
     hi = [-9, -9, -9];
   for (const s of prim)

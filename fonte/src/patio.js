@@ -3055,7 +3055,11 @@ function criaPatio(t) {
       for (let we of ke.l) we.dispose();
       if (!ae) continue;
       let je = new THREE.Mesh(ae, ke.m);
-      ke.m.map || (je.userData.nivel = [ae, raleia(ae, 0.045, 1)]);
+      if (!ke.m.map) {
+        // de 14 a 19 m, ate 32 m e depois: nunca a malha inteira, que pesava 9 MB por caminhao
+        let q = [raleia(ae, 0.018, 1), raleia(ae, 0.04, 1), raleia(ae, 0.08, 1)];
+        (ae.dispose(), (je.geometry = q[0]), (je.userData.nivel = q));
+      }
       ((je.castShadow = !1), (je.receiveShadow = !0), ee.add(je));
     }
     return (m.add(ee), ee);
@@ -3101,11 +3105,11 @@ function criaPatio(t) {
         let ct = Math.hypot(je - lt.g.position.x + 5, we - lt.g.position.z),
           yt = !vt || ct > (k_Fa ? 170 : 270) ? 0 : (ee == 'patio' && Je == T) || (!De && ct < (k_Fa ? 14 : 21)) ? 2 : 1;
         (yt == 1 && !lt.px && (Xe ? (yt = 2) : ((lt.px = jn(lt)), (Xe = 1))),
-          yt == 2 && Vn(lt),
+          ee == 'patio' && Je == T && Vn(lt),
           (lt.g.visible = yt == 2),
           lt.t && (lt.t.visible = yt == 2),
           lt.px && (lt.px.visible = yt == 1));
-        if (yt == 1 && lt.px) for (const q of lt.px.children) q.userData.nivel && (q.geometry = q.userData.nivel[ct > 28 ? 1 : 0]);
+        if (yt == 1 && lt.px) for (const q of lt.px.children) q.userData.nivel && (q.geometry = q.userData.nivel[ct > 32 ? 2 : ct > 19 ? 1 : 0]);
       }
       y && y !== $e && (y.visible = Math.hypot(je - k_gr.x, we - k_gr.z) < (k_Fa ? 190 : 300));
       for (let Je of R) Je.g.visible = Math.hypot(je - Je.x0, we - Je.z) < (k_Fa ? 190 : 300);
@@ -3263,6 +3267,11 @@ function criaPatio(t) {
     caixas: ze,
     caixasD: rt,
     quadro: Oa,
+    // monta de antemao a copia distante de um caminhao; devolve se ainda falta
+    prepara() {
+      let L = b.find(se => se && !se.oc && !se.px);
+      return L ? ((L.px = jn(L)), (L.px.visible = !1), !0) : !1;
+    },
     enche: me,
     obras: Tn,
     desc: O,

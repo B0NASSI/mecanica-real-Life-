@@ -1,3 +1,4 @@
+import { LEVE } from './leve.js';
 import GRAVA from './diesel.bin';
 import FLUT from './flutter.bin';
 import * as L from './lata.js';
@@ -752,7 +753,7 @@ function vai(t, y, p, d, min, max) {
 function tela() {
   let w = innerWidth,
     h = innerHeight;
-  (rd.setPixelRatio(Math.min(devicePixelRatio || 1, k_Fa ? 1.5 : 2) * ql),
+  (rd.setPixelRatio(Math.min(devicePixelRatio || 1, k_Fa ? (LEVE ? 1 : 1.3) : 2) * ql),
     rd.setSize(w, h, !1),
     (cam.aspect = w / h),
     (cam.fov = k__T(w, h)),
@@ -767,14 +768,63 @@ let nzA = 0,
   nzT = 0,
   nzM = 1;
 function nitidez(dt) {
-  if (dt > 0.2) return; // engasgo de carregamento nao conta
+  if (aqN) return; // aquecimento da capa nao conta
   ((nzA += dt), nzB++, (nzT += dt));
-  if (nzB < 45) return;
-  const m = nzA / nzB;
+  if (nzB < 30) return;
+  const m = nzA / nzB,
+    muda = q => ((ql = q), (nzT = 0), tela());
   nzA = nzB = 0;
-  if (m > 0.024 && ql > 0.55) ((nzM = Math.max(0.55, ql * 0.94)), (ql = Math.max(0.55, ql * 0.86)), (nzT = 0), tela());
-  else if (m < 0.0185 && ql < nzM && nzT > 6) ((ql = Math.min(nzM, ql * 1.12)), (nzT = 0), tela());
-  else if (m < 0.0185 && nzT > 45 && nzM < 1) ((nzM = Math.min(1, nzM * 1.15)), (nzT = 0));
+  if (m > 0.024 && nzT > nzE) {
+    // baixou e nao adiantou: o limite e do aparelho (modo de pouca energia trava em 30), entao devolve
+    if (nzP && m > nzP * 0.94 && m < 0.037) {
+      if (++nzI > 1) return ((nzI = nzP = 0), (nzE = 25), muda(nzV));
+    } else ((nzI = 0), nzP || (nzV = ql));
+    if (ql <= 0.5) return;
+    ((nzP = m), (nzE = 0), (nzM = Math.max(0.5, ql * 0.94)), muda(Math.max(0.5, ql * cl(Math.sqrt(0.0175 / m), 0.65, 0.9))));
+    try {
+      localStorage.setItem('mrlife-ql', ql.toFixed(2));
+    } catch {}
+  } else if (m < 0.0185) {
+    ((nzP = nzI = 0), (nzE = 0));
+    if (ql < nzM && nzT > 8) muda(Math.min(nzM, ql * 1.1));
+    else if (nzT > 45 && nzM < 1) ((nzM = Math.min(1, nzM * 1.15)), (nzT = 0));
+  }
+}
+let nzP = 0,
+  nzI = 0,
+  nzE = 0,
+  nzV = 1;
+try {
+  ql = nzV = cl(+localStorage.getItem('mrlife-ql') || 1, 0.5, 1);
+} catch {}
+/* Aquecimento: enquanto a capa esta na tela, compila todos os efeitos e manda malhas e texturas
+   da oficina, do galpao e do portao para a placa. Antes isso acontecia andando, em trancos. */
+let aqN = 1,
+  aqE = 0,
+  aqQ = 0,
+  aqC = null;
+const aqV = [[3, 3, 3.9], [8, 0, 0], [14, 0, 0], [24, 3, 3.1], [-8, -1, 3.1], [-13, -3, 3.1], [-26, -4, 0], [-18, 3, 1.6], [-18, 3, 4.7], [8, 0, 3.1], [-13, -3, 1.6], [-13, -3, 4.7], [18, 6, 2.5]];
+function aquece() {
+  if (!aqN || ++aqQ % (mode == 'capa' ? 2 : 6)) return;
+  if (aqE == 0) {
+    if (aqQ > 8 && !PATIO.prepara()) aqE = 1;
+  } else if (aqE == 1) {
+    aqE = 2;
+    const f = () => ((aqE = 3), (aqN = aqV.length));
+    rd.compileAsync(cena, cam).then(f, f);
+  } else if (aqE == 3) {
+    const [x, z, a] = aqV[--aqN],
+      w = innerWidth,
+      h = innerHeight;
+    aqC ||= new THREE.PerspectiveCamera(80, 1, 0.1, 400);
+    (aqC.position.set(x, 1.65, z), aqC.lookAt(x + Math.cos(a), 1.6, z + Math.sin(a)), aqC.updateMatrixWorld());
+    (k_Oc.corta(aqC), PATIO.quadro(0, aqC, 'casa', aqC));
+    (rd.setViewport(0, 0, 16, 16), rd.setScissor(0, 0, 16, 16), rd.setScissorTest(!0), rd.render(cena, aqC));
+    (rd.setScissorTest(!1), rd.setViewport(0, 0, w, h));
+    // efeito compilado fica guardado: trocar de carro nao joga fora
+    for (const p of rd.info.programs) p.fixo || ((p.fixo = 1), p.usedTimes++);
+    (k_Oc.corta(k_MA()), PATIO.quadro(0, k_MA(), mode, cam));
+  }
 }
 let pista = null;
 let circ = null;
@@ -4719,6 +4769,7 @@ function quadro(n) {
     mode == 'cambio' && RE.quadro(dt),
     desenha(dt),
     camera(dt),
+    aquece(),
     mode == 'casa' && (PES.escolhe(), PES.marcas(innerWidth, innerHeight)),
     rd.render(cena, cam),
     passoMaos(dt));

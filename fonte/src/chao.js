@@ -1,3 +1,4 @@
+import { LEVE } from './leve.js';
 import * as THREE from 'three';
 import { k_Ar } from './gente.js';
 
@@ -57,6 +58,7 @@ function sujaMaterial(
         dKn: { value: d },
         dOn: k_bv[s + '.webp'],
       })),
+    k_Fa && (t.defines = { ...t.defines, DCE: '', ...(!t.isMeshPhysicalMaterial && !t.normalMap && t.roughness >= 0.7 && t.metalness < 0.3 ? { FOSCO: '' } : {}) }),
     (t.onBeforeCompile = h => {
       (Object.assign(h.uniforms, m),
         (h.vertexShader = h.vertexShader
@@ -103,6 +105,8 @@ vec3 c=texture2D(tD,p.xz).rgb;
 #else
 vec3 c=texture2D(tD,p.xz).rgb*.62+texture2D(tD,p.zx*.231+.37).rgb*.38;
 #endif
+#elif defined(DLV)
+vec3 w=abs(vDn);vec3 c=texture2D(tD,w.y>w.x&&w.y>w.z?p.xz:w.x>w.z?p.zy:p.xy).rgb;
 #else
 vec3 w=abs(normalize(vDn));w=w*w;w=w*w;w/=(w.x+w.y+w.z);vec3 c=texture2D(tD,p.zy).rgb*w.x+texture2D(tD,p.xz).rgb*w.y+texture2D(tD,p.xy).rgb*w.z;
 #endif
@@ -112,6 +116,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pow(c,vec3(2.2)),dK*dOn);
 diffuseColor.rgb*=mix(vec3(1.),c*2.,dK*dOn);
 #endif
 dMk=mix(.5,dot(c,vec3(.3333)),dOn);}
+#elif defined(DCE)
+{dMk=dN(vDw*dE*1.7);diffuseColor.rgb*=1.-dF+dF*2.*dMk;}
 #else
 {float a=dN(vDw*dE),b=dN(vDw*dE*4.3+7.),c=dN(vDw*vec3(dE*9.,dE*1.2,dE*9.)+3.);dMk=a*.6+b*.4;diffuseColor.rgb*=1.-dF+dF*2.*(dMk*.75+c*.25);}
 #endif
@@ -352,8 +358,8 @@ let k_DS = (141 * Math.PI) / 180;
 let k_mv = (25 * Math.PI) / 180;
 let k_gv = new THREE.Vector3(Math.cos(k_mv) * Math.cos(k_DS), Math.sin(k_mv), Math.cos(k_mv) * Math.sin(k_DS));
 function luzGalpao(t, e = []) {
-  let n = new THREE.DirectionalLight('#ffe9c9', 3);
-  ((n.castShadow = !0), n.shadow.mapSize.set(k_Fa ? 1024 : 2048, k_Fa ? 1024 : 2048));
+  let n = new THREE.DirectionalLight('#ffe9c9', LEVE ? 1.3 : 3);
+  ((n.castShadow = !LEVE), n.shadow.mapSize.set(k_Fa ? 1024 : 2048, k_Fa ? 1024 : 2048));
   {
     let o = n.shadow.camera;
     ((o.left = o.bottom = -30), (o.right = o.top = 30), (o.near = 1), (o.far = 260));
@@ -375,7 +381,7 @@ function luzGalpao(t, e = []) {
       (n.target.position.set(u, 0, f),
         n.position.set(u + k_gv.x * 130, k_gv.y * 130, f + k_gv.z * 130),
         n.target.updateMatrixWorld(),
-        i++ % (l ? (k_Fa ? 2 : 1) : k_Fa ? 12 : 6) == 0 && (n.shadow.needsUpdate = !0));
+        i++ % (l ? (k_Fa ? 3 : 1) : k_Fa ? 30 : 6) == 0 && (n.shadow.needsUpdate = !0));
     },
   };
 }
