@@ -1879,7 +1879,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
         P(40.1, 1.2, 22.1, '#b5271c', 20, 8.6, 54),
         F.tel('zi', 0, 40, 43, 65, 10, 2.2, 0.4));
       for (let w of [8, 20, 32]) P(4.2, 4.4, 0.12, '#3b4245', w, 2.2, 42.95);
-      (P(10, 3, 6, '#e6e2d6', -30, 1.5, 16), F.placa('RA\xC7\xD5ES SADIA', 16, 1.5, 20, 8.6, 42.9, 0, '#b5271c', '#fff'));
+      (totem(F, ['RA\xC7\xD5ES', 'SADIA'], -15, '#b5271c', '#fff'), P(10, 3, 6, '#e6e2d6', -30, 1.5, 16), F.placa('RA\xC7\xD5ES SADIA', 16, 1.5, 20, 8.6, 42.9, 0, '#b5271c', '#fff'));
     },
     C = F => {
       let { B: P, T: I } = F;
@@ -1924,7 +1924,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       }
       for (let w of [-16, 0, 16]) P(5, 5, 0.14, '#3b4245', w, 2.5, 31.95);
       for (let w = 0; w < 5; w++) P(6, 0.4, 1.6, '#6d7478', -30 + w * 2, 0.3 + ((w * 7) % 3) * 0.42, 20);
-      (I(0.5, 0.6, 14, '#8b9397', 22, 7, 62, 12), F.placa('METAL\xDARGICA OESTE', 16, 1.4, 0, 5.9, 31.9, 0, '#2b2d30', '#fff'));
+      (I(0.5, 0.6, 14, '#8b9397', 22, 7, 62, 12), totem(F, ['METAL\xDARGICA', 'OESTE'], -15, '#2b2d30', '#fff'), F.placa('METAL\xDARGICA OESTE', 16, 1.4, 0, 5.9, 31.9, 0, '#2b2d30', '#fff'));
     },
     ne = F => {
       let { B: P } = F;
@@ -2017,6 +2017,20 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     oe = F => {
       F.chao('ci', -92, 14, 5.2, 12.6, -0.02);
     },
+    // totem na entrada, com o nome virado para os dois lados da estrada
+    totem = (F, nome, w, c, t2) => {
+      let { B: P } = F,
+        z = 15.6,
+        o = F.w(0, 0),
+        i = F.w(1, 0),
+        j = F.w(0, 1),
+        // de um lado da estrada o terreno e espelhado
+        m = (i[0] - o[0]) * (j[1] - o[1]) - (i[1] - o[1]) * (j[0] - o[0]) > 0 ? 1 : -1;
+      (P(0.5, 9, 7.4, c, w, 4.5, z), P(0.9, 0.5, 8, '#8b9397', w, 0.25, z));
+      nome.forEach((n, q) => {
+        for (let d of [1, -1]) F.placa(n, 7, 1.9, w + d * 0.29, 7.6 - q * 2.1, z, (-d * m * Math.PI) / 2, c, t2);
+      });
+    },
     EM = F => {
       let { B: P, T: I } = F;
       (oe(F), F.chao('ci', -9, 9, 12, 60), Me(F, 10, 19));
@@ -2030,6 +2044,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
         for (let q = 0; q < 6; q++) P(2.6, 1.3, 0.08, '#39525e', w - V / 2 + 4 + (q * (V - 8)) / 5, 1.8, U - k / 2 - 0.03);
       }
       (P(0.35, 5, 0.35, '#8b9397', -17, 2.5, 15), P(0.35, 5, 0.35, '#8b9397', -31, 2.5, 15), P(14.6, 2.6, 0.3, '#f3f2ea', -24, 4.1, 15));
+      totem(F, ['EMBRAPA'], 18, '#1b4f8a', '#fff');
       F.placa('EMBRAPA', 14, 1.5, -24, 4.6, 14.82, 0, '#f3f2ea', '#1b4f8a');
       F.placa('SU\xCDNOS E AVES', 14, 0.9, -24, 3.35, 14.82, 0, '#1b6a4a', '#fff');
       for (let w = 0; w < 3; w++) F.silo(1.3, 3.6, 54 + w * 3.4, 44, '#c9cdc9');
@@ -2078,6 +2093,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
           (P(22, 0.14, 3.6, '#5f6468', -8, 0.07, 32), P(22, 0.5, 0.2, '#e2b52a', -8, 0.4, 30.1), P(22, 0.5, 0.2, '#e2b52a', -8, 0.4, 33.9));
           for (let w = 0; w < 7; w++) re(F, -62 + w * 5.2, 104, k_ds / 2, w % 3 ? 0 : 2);
           for (let w = 0; w < 3; w++) re(F, -76, 24 + w * 5, 0, 2);
+          totem(F, ['COP\xC9RDIA'], -15, '#2f6b3f', '#fff');
           (F.placa('COP\xC9RDIA', 30, 2.2, 47, 7.4, 49.9, 0, '#2f6b3f', '#fff'),
             F.placa('RECEBIMENTO DE GR\xC3OS', 10, 1, -6, 8.2, 70.4, 0, '#efe6d0', '#14323a'));
         },
@@ -2114,6 +2130,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
           (I(1.2, 1.5, 30, '#c9cdd3', 40, 15, 112, 14), P(16, 6, 10, '#efe6d0', 60, 3, 24), P(16.2, 0.8, 10.2, '#1f4f8c', 60, 5.4, 24));
           for (let w = 0; w < 5; w++) P(1.7, 1.3, 0.08, '#39525e', 54 + w * 3, 2.2, 18.96);
           for (let w = 0; w < 5; w++) re(F, -74, 22 + w * 5, 0, w % 2 ? 2 : 1);
+          totem(F, ['COOPER', 'CARGA'], -15, '#1f4f8c', '#fff');
           (F.placa('COOPERCARGA', 34, 2.6, -12, 11.2, 53.8, 0, '#1f4f8c', '#fff'),
             F.placa('TERMINAL DE CARGAS', 14, 1, -12, 6.3, 48.9, 0, '#efe6d0', '#14323a'));
         },
@@ -2166,12 +2183,12 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     [505, -1, 'si', 'S\xEDtio do Pinhal'],
     [690, 1, 'av', 'Avi\xE1rio Boa Vista'],
     [1040, -1, 'su', 'Granja Tr\xEAs Pinheiros'],
-    [1340, -1, 'ra', 'Ra\xE7\xF5es Sadia'],
+    [4300, -1, 'ra', 'Ra\xE7\xF5es Sadia'],
     [1480, 1, 'ma', 'Madeireira Arauc\xE1ria'],
     [1620, -1, 'la', 'Latic\xEDnio Serrano'],
     [3720, -1, 'av', 'Avi\xE1rio Rio do Peixe'],
     [3900, -1, 'su', 'Granja Bela Vista'],
-    [4300, -1, 'me', 'Metal\xFArgica Oeste'],
+    [1340, -1, 'me', 'Metal\xFArgica Oeste'],
     [4480, 1, 'em', 'Embrapa Su\xEDnos e Aves'],
     [4760, -1, 'vi', 'Vila Oper\xE1ria'],
     [1335, 1, 'co', 'Cop\xE9rdia'],
@@ -3749,7 +3766,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         );
     for (let ae of S) for (let je of [1, -1]) ke(ae.m - 270 * je, [['POSTO', '250 m'], [ae.estrada ? 'DIESEL  RESTAURANTE' : 'GASOLINA  DIESEL']], je);
     for (let [ae, je] of [
-      [1335, ['COP\xC9RDIA', 'RA\xC7\xD5ES SADIA']],
+      [1335, ['COP\xC9RDIA']],
+      [4300, ['RA\xC7\xD5ES SADIA']],
       [3615, ['COOPERCARGA']],
       [4480, ['EMBRAPA', 'SU\xCDNOS E AVES']],
     ])
