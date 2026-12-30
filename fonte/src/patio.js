@@ -1492,7 +1492,7 @@ function criaPatio(t) {
         R = ke.map(je => {
           let we = k_x1(je.mod, je.corNova || je.cor),
             De = C[je.gv];
-          (je.gr && k__1(we, n), we.updateMatrixWorld(!0));
+          (je.gr && k__1(we, n, 0, je.gr), we.updateMatrixWorld(!0));
           let $e = new THREE.Box3().setFromObject(we),
             Xe = ($e.min.x + $e.max.x) / 2,
             Je = ($e.max.x - $e.min.x) / 2;

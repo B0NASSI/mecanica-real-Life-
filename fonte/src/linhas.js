@@ -593,7 +593,19 @@ function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, per
       (galpao(0, 42, 34, 14, '#c9c3b3'), casa(-34, 36, '#f0eadb'), cx(7, 3.2, 5, '#f4f2ea', 24, 1.6, 32), cil(1.1, 1.1, 2.6, '#dfe4e6', 29.5, 1.3, 32));
       for (let i = 0; i < 9; i++) vaca(d, W, y0, -60 + R() * 110, 58 + R() * 16, R, an);
     } else if (s.k == 'silo') {
-      (silo(-14, 42, 4.2, 9), silo(-4, 42, 4.2, 9), silo(6, 42, 4.2, 9), galpao(30, 42, 26, 14, '#b7b2a2'), cx(3, 14, 3, '#a9b1b4', 15, 7, 38), cx(6, 3, 4.5, '#f1ecdd', -30, 1.5, 34));
+      (silo(-14, 42, 4.2, 9), silo(-4, 42, 4.2, 9), silo(6, 42, 4.2, 9), cx(3, 17, 3, '#a9b1b4', 14, 8.5, 38), cx(29, 0.5, 0.8, '#a9b1b4', 0, 14.6, 42), cx(6, 3, 4.5, '#f1ecdd', -30, 1.5, 34));
+      // armazem fechado e alto, com moega e monte de milho: nada de galpao de aviario
+      s._e = '#e6e0cc';
+      (bate(36, 45, 32, 18), cx(32, 8, 18, '#e6e0cc', 36, 4, 45), cx(32.2, 1.1, 18.2, '#d39a1e', 36, 7.4, 45), telh(32, 18, 36, 8, 45, 0.3, '#aeb4b2'));
+      for (const q of [26, 36, 46]) cx(5, 5, 0.12, '#4a4f50', q, 2.5, 35.95);
+      const r = an + Math.PI;
+      placa(['ARMAZ\xC9M DE GR\xC3OS'], 17, 1.7, '#7a4d12', '#fff', ...at(W(36, 35.84), y0 + 6.1), s, r);
+      (cx(9, 0.3, 7, '#8b9397', 14, 5.6, 31), cx(5, 0.12, 4, '#33373a', 14, 0.12, 31));
+      for (const l of [-4, 4]) for (const q of [-3, 3]) cx(0.25, 5.5, 0.25, '#6d7478', 14 + l, 2.75, 31 + q);
+      for (const [a, b, h] of [[-22, 33, 2.4], [-19, 36, 1.8]]) { const [x, z] = W(a, b); d.p(new THREE.ConeGeometry(h * 1.7, h, 16), '#e0ac2e', x, y0 + h / 2, z); }
+      (cx(0.3, 4.4, 0.3, '#6d7478', -12, 2.2, 30), cx(0.3, 4.4, 0.3, '#6d7478', -4, 2.2, 30), placa(['COMPRA DE', 'MILHO E SOJA'], 9, 2.4, '#f3d03e', '#2a2413', ...at(W(-8, 29.8), y0 + 3.6), s, r));
+      // roca de milho atras
+      for (let k = 0; k < 8; k++) cx(74, 1.9, 0.7, k % 2 ? '#6f8a37' : '#5d7a2c', 4, 0.9, 58 + k * 2.1);
     } else {
       (galpao(0, 42, 40, 15, '#7a5b3c'), casa(-36, 36, '#c9d2c0'));
       for (let k = 0; k < 3; k++) for (let i = 0; i < 7 - k * 2; i++) for (let q = 0; q < 2; q++) { const [x, z] = W(30 + q * 6.6, 33 + i * 0.62 + k * 0.62); d.p(new THREE.CylinderGeometry(0.3, 0.3, 6, 8).rotateZ(Math.PI / 2), '#8a6242', x, y0 + 0.3 + k * 0.54, z, 0, an, 0); }

@@ -1764,7 +1764,8 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       Ue.B(0.1, 2.6, 0.1, '#6d5a44', -5.2, 1.3, 6.1),
       Ue.B(0.1, 2.6, 0.1, '#6d5a44', -5.2, 1.3, 9.9),
       Ue.B(0.06, 0.72, 3.76, '#3d3327', -5.16, 2.3, 8),
-      Ue.placa(I.toUpperCase(), 3.6, 0.62, -5.2, 2.3, 8, k_ds / 2 + (P < 0 ? k_ds : 0)));
+      Ue.placa(I.toUpperCase(), 3.6, 0.62, -5.2, 2.3, 8, k_ds / 2 + (P < 0 ? k_ds : 0)),
+      Ue.placa(I.toUpperCase(), 3.6, 0.62, -5.12, 2.3, 8, -k_ds / 2 + (P < 0 ? k_ds : 0)));
     for (let Ne in rt) {
       let Qe = new THREE.BufferGeometry();
       (Qe.setAttribute('position', new THREE.Float32BufferAttribute(rt[Ne].p, 3)),
@@ -2049,7 +2050,19 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       F.placa('SU\xCDNOS E AVES', 14, 0.9, -24, 3.35, 14.82, 0, '#1b6a4a', '#fff');
       for (let w = 0; w < 3; w++) F.silo(1.3, 3.6, 54 + w * 3.4, 44, '#c9cdc9');
     },
+    // incubatorio: predio branco fechado, exaustores no telhado
+    IN = F => {
+      let { B: P, T: I } = F;
+      (F.chao('ci', -40, 40, 10, 62), P(54, 5.6, 22, '#f4f3ee', 0, 2.8, 40), P(54.2, 0.9, 22.2, '#c8281f', 0, 4.9, 40), F.tel('zi', -27, 27, 29, 51, 5.6, 1.5, 0.5));
+      for (let w = 0; w < 5; w++) I(0.8, 0.8, 1.5, '#9aa3a8', -20 + w * 10, 7.3, 35, 12);
+      for (let w of [8, 15, 22]) (P(3.4, 3.4, 0.14, '#4a5357', w, 2.2, 28.93), P(4, 0.4, 0.5, '#2b2d30', w, 0.6, 28.7));
+      for (let w of [-22, -17, -12, -7]) P(2.6, 1.1, 0.08, '#39525e', w, 2.4, 28.95);
+      (I(1.6, 1.6, 6, '#e9ece8', 34, 5, 46, 16), P(7, 3, 5, '#e6e2d6', 30, 1.5, 17));
+      totem(F, ['INCUBA', 'T\xD3RIO'], -15, '#c8281f', '#fff');
+      F.placa('INCUBAT\xD3RIO SADIA', 18, 1.5, -12, 4.2, 28.85, 0, '#c8281f', '#fff');
+    },
     me = {
+      in: [IN, 'na frente do'],
       em: [EM, 'na frente da'],
       av: [S, 'na entrada do'],
       su: [E, 'na frente da'],
@@ -2193,6 +2206,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     [4760, -1, 'vi', 'Vila Oper\xE1ria'],
     [1335, 1, 'co', 'Cop\xE9rdia'],
     [3615, 1, 'fg', 'Coopercarga'],
+    [1190, -1, 'in', 'Incubat\xF3rio Sadia'],
     [3810, 1, 'pg', 'Posto Roda Viva'],
   ])
     T(F, P, w, `${me[I][1]} ${w}`, me[I][0], me[I][2] || 0);
@@ -4065,6 +4079,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       if (Ce == 'sadia') return { x: PATIO.x, z: PATIO.z, r: 24, n: 'Sadia do centro' };
       let tt = LI.sit.find(Rt => Rt.id == Ce);
       if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, terra: 1 };
+      // s: salao da comunidade, m: casas da vila. Ficam do outro lado da estrada, nao na granja
+      if (/^[sm]:/.test(Ce)) {
+        let q = LI.sit.find(Rt => Rt.id == Ce.slice(2));
+        return { x: q.ox + q.tx * 8 - q.nx * 8, z: q.oz + q.tz * 8 - q.nz * 8, r: 15, n: (Ce[0] == 's' ? 'Sal\xE3o da ' : 'Vila da ') + q.n.slice(q.n.indexOf('Linha')), terra: 1 };
+      }
       let ft = Ce == 'frig' ? 2 : Ce == 'posto0' ? 0 : Ce == 'posto1' ? 1 : -1;
       if (ft >= 0) {
         let [Rt, St] = f[ft].w(0, ft == 2 ? 30 : 23);
@@ -4074,16 +4093,23 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         St = Math.sign(Rt.d || 1) * 7.5;
       return { x: s[Rt.k].x + u[Rt.k].x * St, z: s[Rt.k].z + u[Rt.k].z * St, r: 15, n: Ce, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
     },
-    pesoMais = Ce => (oe.vida.cav ? 6500 : 0) + Ce.t * 1e3,
-    carrega = Ce => {
-      ((oe.k.m = oe.k.m0 + pesoMais(Ce)), J && J.peso());
-      if (!oe.vida.cav) return;
+    pesoMais = (Ce, tt) => (oe.vida.cav ? 6500 : 0) + (tt ? Ce.t * 1e3 : 0),
+    // caixas do frangueiro: v de 0 a 1
+    caixas = v => {
+      let Ce = vCr || (oe && oe.car);
+      Ce && Ce.userData.frg && Ce.userData.frg(v);
+    },
+    carrega = (Ce, tt = 1) => {
+      ((oe.k.m = oe.k.m0 + pesoMais(Ce, tt)), J && J.peso());
+      if (!oe.vida.cav || vCr) return Ce.c == 'frango' && caixas(tt);
       ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), i.add(vCr));
       ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
+      caixas(tt);
     },
-    descarrega = () => {
+    descarrega = sai => {
       if (!oe) return;
       ((oe.k.m = oe.k.m0), J && J.peso());
+      oe.vida && !(sai && oe.vida.fr && oe.vida.fr.st) && caixas(0);
       if (vCr) {
         (i.remove(vCr),
           vCr.traverse(Ce => {
@@ -4151,11 +4177,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       if (Nt) {
         (vMk.position.set(Nt.x, k_zi + k_Sa(Nt.x, Nt.z) + Math.sin(Ne * 3) * 0.3, Nt.z), (vMk.rotation.y += Ce * 2));
         Rt.tempo += Ce;
+        // carreta frangueira vai vazia buscar a carga
+        Rt.c == 'frango' && ft.cav && !vCr && carrega(Rt, Rt.st ? 1 : 0);
         let rn = x(ve - Nt.x, G - Nt.z) < Nt.r;
         rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(Rt.st ? 'Chegou. Pare e toque em Descarregar.' : 'Chegou. Pare e toque em Carregar.', 5));
         if (vz > 0) {
           St = 8;
-          if (Math.abs(me) > 0.8 || !rn) ((vz = 0), oe.diz('Fique parado durante a carga.', 3));
+          if (Math.abs(me) > 0.8 || !rn) ((vz = 0), Rt.c == 'frango' && caixas(Rt.st ? 1 : 0), oe.diz('Fique parado durante a carga.', 3));
           else if ((vz -= Ce) <= 0) {
             ((vz = 0), oe.ef('porta'));
             if (Rt.st) {
@@ -4164,7 +4192,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             }
             (carrega(Rt), (Rt.st = 1), (Rt.dano = 0), ft.carregou(Rt));
             St = 0;
-          }
+          } else Rt.c == 'frango' && caixas(Rt.st ? vz / 5 : 1 - vz / 5);
         } else rn && Math.abs(me) < 0.7 && !Pe && (St = 7);
         if (Rt.st) {
           let Lt = Math.abs(Z * me);
@@ -4336,7 +4364,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (me = Z = F = I = P = w = U = V = k = q = de = Te = Ue = rt = Ee = pe = ue = fe = xe = Re = D = Se = 0),
         (Pe = null),
         (_e = -1),
-        oe.vida && oe.vida.fr && oe.vida.fr.st && carrega(oe.vida.fr),
+        oe.vida && oe.vida.fr && (oe.vida.fr.st || (oe.vida.cav && oe.vida.fr.c == 'frango')) && carrega(oe.vida.fr, oe.vida.fr.st ? 1 : 0),
         oe.c.comb == null && (oe.c.comb = 0.6),
         (Ne = 0),
         (ce = W = 0),
@@ -4393,7 +4421,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       );
     },
     sai() {
-      (oe && descarrega(), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
+      (oe && descarrega(1), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
       if ((qe(), g && g.fecha(), !!oe)) {
         ((oe.eng.rpmImposta = null), (oe.eng.vento = 0));
         for (let Ce of oe.car.userData.wheels) ((Ce.rotation.y = 0), (Ce.rotation.x = 0));

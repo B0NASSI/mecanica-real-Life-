@@ -227,18 +227,6 @@ function criaMaoCena() {
       (r = criaVolante(p, A)),
       e.add(r));
     o = [];
-    for (let x of [-1, 1]) {
-      let M = x < 0 ? k_Ri * 0.88 : k_Ri * 0.12,
-        g = criaMao('fechada', A.estilo == 'almofada' || A.estilo == 'dois' ? 0.017 : 0.013, { esq: x < 0, L: 0.2 }),
-        b = new THREE.Group(),
-        X = new k_hA(Math.cos(M) * x, Math.sin(M) * x, 0),
-        Y = new k_hA(0, 0, 1);
-      (b.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))),
-        b.position.set(Math.cos(M) * p, Math.sin(M) * p, 0),
-        b.add(g),
-        e.add(b),
-        o.push(g.manga));
-    }
   }
   return {
     G: t,

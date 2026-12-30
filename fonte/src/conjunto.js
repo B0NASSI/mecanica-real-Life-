@@ -207,6 +207,102 @@ function k_ZI(t, e, n, a, i) {
     }))
   );
 }
+function baixoTruck(t, e, n, a, i, p, o) {
+  const L2 = [-1, 1],
+    br = '#eceae2',
+    al = '#d3d7d9';
+  // para-lama inteirico, protetor lateral de aluminio e para-choque zebrado (so no caminhao)
+  const rd = (t.userData.wheels || []).map(q => q.position.x).filter(q => q < p + 0.6);
+  if (rd.length) {
+    const x0 = Math.min(...rd) - 0.62,
+      x1 = Math.max(...rd) + 0.62,
+      yp = i - 0.03;
+    for (const g of L2) {
+      (e.cx(x1 - x0, 0.035, 0.66, br, (x0 + x1) / 2, yp, g * 0.95), e.cx(x1 - x0, 0.12, 0.03, br, (x0 + x1) / 2, yp - 0.05, g * 1.27));
+      e.cx(0.035, 0.56, 0.66, br, x1 + 0.13, yp - 0.24, g * 0.95, 0, 0, 0.5);
+      x0 - n > 0.25 && e.cx(0.035, 0.4, 0.66, br, x0 - 0.09, yp - 0.17, g * 0.95, 0, 0, -0.5);
+      const c0 = x1 + 0.32,
+        c1 = Math.min(c0 + (o > 4 ? 2.1 : 2.5), a - 0.9);
+      for (const y of [0.56, 0.84]) e.cx(c1 - c0, 0.11, 0.035, al, (c0 + c1) / 2, y, g * 1.25);
+      for (const q of [c0 + 0.12, c1 - 0.12]) e.cx(0.05, i - 0.6, 0.05, '#3a4045', q, (i + 0.55) / 2, g * 1.2);
+    }
+    e.cx(0.1, 0.14, 2.36, '#eef0ee', n - 0.08, 0.6, 0);
+    for (let b = 0; b < 8; b++) e.cx(0.104, 0.142, 0.15, '#c21f2a', n - 0.08, 0.6, -1.05 + b * 0.3);
+    for (const g of [-0.42, 0.42]) e.cx(0.1, i - 0.7, 0.1, '#2a2f33', n - 0.02, (i + 0.55) / 2, g);
+  }
+}
+/* Frangueiro: armacao aberta com assoalho de tabua. Vazio e so a gaiola; carregado,
+   as caixas amarelas entram em pilhas da frente para tras (count do InstancedMesh). */
+function frangueira(t, e, n, a, i, tex, o = 3.9) {
+  const L2 = [-1, 1],
+    c = '#414a49',
+    H = 2.72,
+    Z = 1.23,
+    f = n + 0.1,
+    m = a - 0.12,
+    h = m - f,
+    p = (f + m) / 2,
+    nb = Math.max(4, Math.round(h / 1.75)),
+    X = k => f + (h * k) / nb;
+  // assoalho e longarina
+  (e.cx(h, 0.05, 2.44, '#91877a', p, i + 0.05, 0), e.cx(h + 0.1, 0.05, 2.3, '#2a2f33', p, i, 0));
+  for (let k = -5; k <= 5; k++) e.cx(h - 0.02, 0.008, 0.012, '#5b5349', p, i + 0.078, k * 0.2);
+  for (const g of L2) {
+    (e.cx(h + 0.1, 0.15, 0.06, c, p, i + 0.02, g * 1.26), e.cx(h + 0.1, 0.08, 0.08, c, p, i + H, g * Z));
+    for (let k = 0; k <= nb; k++) {
+      e.cx(k % nb ? 0.07 : 0.1, H, 0.07, c, X(k), i + H / 2, g * Z);
+      // braco da trava no alto
+      k < nb && (e.osso([X(k) + 0.04, i + H, g * Z], [X(k) + 0.42, i + H - 0.42, g * Z], 0.022, c, 0.022), e.osso([X(k) + 0.42, i + H - 0.42, g * Z], [X(k) + 0.42, i + H + 0.04, g * 1.02], 0.016, '#8b9397', 0.016));
+    }
+    for (const y of [0.98, 1.86]) e.cx(h, 0.045, 0.045, c, p, i + y, g * Z);
+    // diagonais nas pontas e grade baixa no meio
+    (e.osso([X(0), i + 0.12, g * Z], [X(2), i + H - 0.1, g * Z], 0.035, c, 0.035), e.osso([X(nb), i + 0.12, g * Z], [X(nb - 1), i + H - 0.1, g * Z], 0.035, c, 0.035));
+    for (let k = 2; k < nb - 1; k += 2) {
+      for (const y of [0.22, 0.36, 0.5]) e.cx(h / nb - 0.1, 0.03, 0.03, c, (X(k) + X(k + 1)) / 2, i + y, g * 1.25);
+      for (let q = 1; q < 6; q++) e.cx(0.025, 0.36, 0.025, c, X(k) + (q * h) / nb / 6, i + 0.33, g * 1.25);
+    }
+    for (let k = 0, w = Math.round(h / 0.9); k < w; k++) e.cx(0.22, 0.05, 0.012, k % 2 ? '#e9e6dc' : '#c21f2a', f + ((k + 0.5) * h) / w, i + 0.03, g * 1.297);
+  }
+  for (let k = 0; k <= nb; k++) e.cx(0.06, 0.06, Z * 2, c, X(k), i + H, 0);
+  e.cx(h, 0.05, 0.05, c, p, i + H, 0);
+  // painel da frente
+  (e.cx(0.05, H - 0.62, 2.36, '#d9d7ce', m - 0.03, i + 0.6 + (H - 0.62) / 2, 0), e.cx(0.07, 0.5, 2.4, c, m - 0.03, i + 0.33, 0));
+  for (const z of [-0.6, 0, 0.6]) e.cx(0.03, H - 0.62, 0.05, '#b5b3a9', m - 0.07, i + 0.6 + (H - 0.62) / 2, z);
+  // traseira: portinhola baixa e tirantes
+  for (const y of [0.16, 0.34, 0.52]) e.cx(0.035, 0.045, 2.36, c, f - 0.05, i + y, 0);
+  for (const z of [-0.8, -0.4, 0, 0.4, 0.8]) e.cx(0.03, 0.42, 0.035, c, f - 0.05, i + 0.34, z);
+  for (const g of L2) (e.osso([f, i + H, g * Z], [f, i + 1.7, g * 0.15], 0.016, '#8b9397', 0.016), e.cx(0.05, 0.13, 0.3, '#b5231c', f - 0.09, i - 0.06, g * 1.02));
+  baixoTruck(t, e, n, a, i, p, o);
+  // caixas de frango
+  const map = tex(128, 64, (q, w, k) => {
+    ((q.fillStyle = '#e6cf1d'), q.fillRect(0, 0, w, k));
+    for (let y = 0; y < 3; y++)
+      for (let x = 0; x < 10; x++) {
+        ((q.fillStyle = '#55490f'), q.fillRect(5 + x * 12, 13 + y * 15, 9, 9));
+        (x * 7 + y * 5) % 4 < 2 && ((q.fillStyle = '#efeadb'), q.fillRect(6 + x * 12, 16 + y * 15, 7, 6));
+      }
+    ((q.fillStyle = '#f4e04a'), q.fillRect(0, 0, w, 7), (q.fillStyle = '#a8950f'), q.fillRect(0, k - 4, w, 4));
+    for (const x of [0, 63, 125]) ((q.fillStyle = '#c7b217'), q.fillRect(x, 0, 3, k));
+  });
+  const nx = Math.floor((h - 0.3) / 0.78),
+    dx = (h - 0.3) / nx,
+    ny = 8,
+    N = nx * ny * 2,
+    I = new THREE.InstancedMesh(new THREE.BoxGeometry(dx - 0.025, 0.285, 1.13), new THREE.MeshStandardMaterial({ map, roughness: 0.62 }), N),
+    M = new THREE.Matrix4(),
+    K = new THREE.Color();
+  let q = 0;
+  for (let x = 0; x < nx; x++)
+    for (let y = 0; y < ny; y++)
+      for (const g of L2) {
+        const r = Math.sin(q * 12.9) * 0.5;
+        (M.makeTranslation(m - 0.12 - dx * (x + 0.5), i + 0.225 + y * 0.3, g * 0.585 + r * 0.02), I.setMatrixAt(q, M), I.setColorAt(q, K.setScalar(0.93 + r * 0.14)), q++);
+      }
+  ((I.castShadow = I.receiveShadow = !0), (I.frustumCulled = !1), (I.count = 0), (I.visible = !1), t.add(I));
+  return (t.userData.frg = v => {
+    ((I.count = Math.round(N * Math.max(0, Math.min(1, v)))), (I.visible = I.count > 0));
+  });
+}
 /* Silo graneleiro de racao: tremonha afunilada com nervuras, faixa reta em cima,
    coluna atras com curva e o tubo deitado sobre as tampas. Medidas tiradas de foto. */
 function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
@@ -311,25 +407,7 @@ function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
     for (const g of L2) e.osso([X, i + y3 + 0.15, g * 0.5], [X, Y + 0.12, g * 0.19], 0.02, cz, 0.02);
     e.cx(0.07, 0.04, 0.4, cz, X, Y, 0);
   }
-  // para-lama inteirico, protetor lateral de aluminio e para-choque zebrado (so no caminhao)
-  const rd = (t.userData.wheels || []).map(q => q.position.x).filter(q => q < p + 0.6);
-  if (rd.length) {
-    const x0 = Math.min(...rd) - 0.62,
-      x1 = Math.max(...rd) + 0.62,
-      yp = i - 0.03;
-    for (const g of L2) {
-      (e.cx(x1 - x0, 0.035, 0.66, br, (x0 + x1) / 2, yp, g * 0.95), e.cx(x1 - x0, 0.12, 0.03, br, (x0 + x1) / 2, yp - 0.05, g * 1.27));
-      e.cx(0.035, 0.56, 0.66, br, x1 + 0.13, yp - 0.24, g * 0.95, 0, 0, 0.5);
-      x0 - n > 0.25 && e.cx(0.035, 0.4, 0.66, br, x0 - 0.09, yp - 0.17, g * 0.95, 0, 0, -0.5);
-      const c0 = x1 + 0.32,
-        c1 = Math.min(c0 + (o > 4 ? 2.1 : 2.5), a - 0.9);
-      for (const y of [0.56, 0.84]) e.cx(c1 - c0, 0.11, 0.035, al, (c0 + c1) / 2, y, g * 1.25);
-      for (const q of [c0 + 0.12, c1 - 0.12]) e.cx(0.05, i - 0.6, 0.05, '#3a4045', q, (i + 0.55) / 2, g * 1.2);
-    }
-    e.cx(0.1, 0.14, 2.36, '#eef0ee', n - 0.08, 0.6, 0);
-    for (let b = 0; b < 8; b++) e.cx(0.104, 0.142, 0.15, '#c21f2a', n - 0.08, 0.6, -1.05 + b * 0.3);
-    for (const g of [-0.42, 0.42]) e.cx(0.1, i - 0.7, 0.1, '#2a2f33', n - 0.02, (i + 0.55) / 2, g);
-  }
+  baixoTruck(t, e, n, a, i, p, o);
   // faixa reta: marca pintada, ferrugem escorrida e refletivo
   if (r) {
     const LG = 1024,
@@ -455,9 +533,9 @@ function medeEixos(t) {
     (A.setIndex(m), (c.geometry = A));
   });
 }
-function k__1(t, e, n) {
+function k__1(t, e, n, gr = 1) {
   let a = k_KS[t.userData.id];
-  if (!a || t.userData.lg || t.userData.cac) return t;
+  if (!a || t.userData.lg || t.userData.frg || t.userData.cac) return t;
   (juntaMalhas(t, a), n || medeEixos(t));
   let i = criaMalha();
   {
@@ -466,7 +544,7 @@ function k__1(t, e, n) {
     for (let c of [-0.43, 0.43]) i.cx(o, 0.16, 0.1, '#2a2f33', s, a[3] - 0.05, c);
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
-  t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, 3.9, 'sadia');
+  gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, 3.9, 'sadia'));
   let r = i.fim({ roughness: 0.6 });
   return (t.add(r), t);
 }
@@ -568,6 +646,7 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0 }) {
     }
     (_.rotateZ(k_Kn / 2), _.rotateX(-k_Kn / 2), _.rotateX(k_Kn / 2), _.computeVertexNormals(), (r.lonaG = _));
   } else if (t == 'racao') r.lg = faixaBau(i, o, k_pa, k_mi, p, e);
+  else if (t == 'frango') frangueira(i, o, k_pa, k_mi, p, e);
   else if (t == 'porc') {
     let b = '#8e9498',
       _ = '#6f757a';
@@ -633,7 +712,7 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0 }) {
     let b = new THREE.Mesh(r.lonaG, new THREE.MeshStandardMaterial({ color: '#2f5d8a', roughness: 0.85, side: 2 }));
     (b.position.set(h, p + 1.35 - 0.42, 0), b.scale.set(1, 0.62, 1), (b.castShadow = !0), i.add(b), (r.lona = b));
   }
-  if (t != 'racao') {
+  if (t != 'racao' && t != 'frango') {
     let b = t == 'fria' || t == 'tanq' ? l.c : '#f6f1e2',
       _ = t == 'fria' && a,
       x = t == 'gran' ? 6.2 : t == 'basc' ? 5.6 : _ ? 8.6 : 6.4,

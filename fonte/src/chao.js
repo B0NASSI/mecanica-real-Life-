@@ -472,6 +472,7 @@ let k_no = {
   gran: { n: 'Graneleira' },
   racao: { n: 'Graneleiro de ra\xE7\xE3o' },
   porc: { n: 'Porcadeiro' },
+  frango: { n: 'Frangueiro' },
   side: { n: 'Sider' },
   tanq: { n: 'Tanque' },
   basc: { n: 'Basculante' },

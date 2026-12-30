@@ -94,7 +94,7 @@ function k_K0(t, e = {}) {
   return (
     (t == 'fnm180' || t == 'm1113b') &&
       R() < 0.85 &&
-      ((n.gr = 1), (n.nome = (t == 'fnm180' ? 'FNM 180' : 'Mercedes 1113') + ' graneleiro de ra\xE7\xE3o')),
+      ((n.gr = R() < 0.75 ? 1 : 2), (n.nome = (t == 'fnm180' ? 'FNM 180' : 'Mercedes 1113') + (n.gr == 2 ? ' frangueiro' : ' graneleiro de ra\xE7\xE3o'))),
     n
   );
 }
@@ -992,7 +992,8 @@ function poe(c) {
     ((mat = L.material(c.cor)),
     c.corNova && mat.userData.nova.value.set(c.corNova),
     (car = c.cjt ? PATIO.corpo(c, mat) : buildCar(c.mod, { paint: mat })),
-    c.gr && k__1(car, tex, 1),
+    c.gr && k__1(car, tex, 1, c.gr),
+    car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && S.vida.at.c == 'frango' ? 1 : 0),
     car.userData.setCor && car.userData.setCor(c.corNova || c.cor),
     car.userData.pintarBlusa && CAR_INFO[c.mod].blusa)
   ) {
@@ -1762,7 +1763,7 @@ let PATIO = criaPatio({
   dirige: t => ruaTela(t),
   motorCj: t => poeBoxConjunto(t),
   cavalo: t => geraChamado(t),
-  boxLan: () => (C && C.gr && car && car.userData.lg ? C.lan || (C.lan = { a: 0, g: 0 }) : null),
+  boxLan: () => (C && C.gr == 1 && car && car.userData.lg ? C.lan || (C.lan = { a: 0, g: 0 }) : null),
   ferr: t => {
     k_wT = t;
   },
@@ -4245,7 +4246,7 @@ function ruaTela(t, e) {
     },
     destino: e || null,
     vida: vg,
-    patio: vg && vg.cav && vg.fr && vg.fr.st ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
+    patio: vg && vg.cav && vg.fr && (vg.fr.st || vg.fr.c == 'frango') ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
     reboque: i,
     ...(r && !n && !r.cj
