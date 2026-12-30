@@ -1,7 +1,7 @@
 /* Vida na Estrada: caminhao proprio, frete, peso e divida */
 const T = {
     m1113b: { t: 7, p: 42e3, n: 0, d: 'Truck pequeno. Gasta pouco e sobe devagar.' },
-    m1113: { t: 8, p: 5e4, n: 2, b: 'm', d: 'Carroceria de madeira. Leva sacaria, madeira e mudan\xE7a.' },
+    m1113: { t: 8, p: 5e4, n: 2, b: 'm', d: 'Carroceria de madeira. Leva sacaria, madeira, maravalha, adubo e mudan\xE7a.' },
     fnm180: { t: 10, p: 68e3, n: 4, d: 'Leva 3 toneladas a mais. Troca de carroceria igual ao 1113.' },
     fnm210: { t: 22, p: 115e3, n: 12, cav: 1, d: 'Primeiro cavalo. Puxa carreta de qualquer tipo.' },
     jacare: { t: 26, p: 145e3, n: 20, cav: 1, d: 'Scania 111. Sobe carregado sem reclamar.' },
@@ -10,13 +10,16 @@ const T = {
   AV = ['Avi\xE1rio Linha S\xE3o Paulo', 'Avi\xE1rio Boa Vista', 'Avi\xE1rio Rio do Peixe', 'pinhal', 'vitoria', 'outubro'],
   GR = ['Granja Santa Rita', 'Granja Tr\xEAs Pinheiros', 'Granja Bela Vista', 'carav', 'tverm', 'sbras'],
   RA = ['Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'];
+// Graneleiro inteiro e caminhao de racao: so grao, farelo e racao. Adubo, maravalha e farinha de osso contaminam.
 // b: carroceria do caminhao inteiro (g graneleiro, f bau); cr: carreta do cavalo; fr: fragilidade; m: multiplicador
 const CG = {
     racao: { n: 'Ra\xE7\xE3o a granel', b: 'g', cr: 'racao', de: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'], pa: [...AV, ...GR], m: 1, fr: 0.3 },
     soja: { n: 'Soja em gr\xE3o', b: 'g', cr: 'gran', de: ['catarina'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.12, fr: 0.3 },
-    farinha: { n: 'Farinha de carne e osso', b: 'g', cr: 'gran', de: ['frig'], pa: RA, m: 1.15, fr: 0.3 },
-    marav: { n: 'Maravalha para avi\xE1rio', b: 'g', cr: 'gran', de: ['suruvi', 'Madeireira Arauc\xE1ria'], pa: AV, m: 1.2, fr: 0.3 },
-    cama: { n: 'Adubo de avi\xE1rio', b: 'g', cr: 'gran', de: AV, pa: ['guarani', 'sluiz', 'catarina'], m: 1.1, fr: 0.3 },
+    farinha: { n: 'Farinha de carne e osso', cr: 'gran', de: ['frig'], pa: RA, m: 1.15, fr: 0.3 },
+    marav: { n: 'Maravalha para avi\xE1rio', b: 'm', cr: 'gran', de: ['suruvi', 'Madeireira Arauc\xE1ria'], pa: AV, m: 1.2, fr: 0.3 },
+    cama: { n: 'Adubo de avi\xE1rio', b: 'm', de: AV, pa: ['guarani', 'sluiz', 'catarina'], m: 1.1, fr: 0.3 },
+    trigo: { n: 'Trigo em gr\xE3o', b: 'g', cr: 'gran', de: ['guarani'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.14, fr: 0.3 },
+    sorgo: { n: 'Sorgo em gr\xE3o', b: 'g', cr: 'gran', de: ['sluiz'], pa: RA, m: 1.1, fr: 0.3 },
     milho: { n: 'Milho a granel', b: 'g', cr: 'gran', de: ['catarina', 'Coopercarga'], pa: RA, m: 1.12, fr: 0.3 },
     farelo: { n: 'Farelo de soja', b: 'g', cr: 'gran', de: ['Cop\xE9rdia', 'Coopercarga'], pa: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', ...GR], m: 1.05, fr: 0.3 },
     cong: { n: 'Frango congelado', b: 'f', cr: 'fria', de: ['frig', 'sadia'], pa: ['Vila Oper\xE1ria', 'Posto Roda Viva', 'Coopercarga'], m: 1.25, fr: 0.5, pz: 1 },
@@ -25,7 +28,8 @@ const CG = {
     adubo: { n: 'Adubo e semente', b: 'm', cr: 'gran', de: ['Cop\xE9rdia'], pa: ['carav', 'guarani', 'catarina', 'sluiz', 'tverm', 'sbras'], m: 1.15, fr: 0.3 },
     matriz: { n: 'Matrizes de su\xEDno', cr: 'porc', de: ['Embrapa Su\xEDnos e Aves'], pa: GR, m: 1.7, fr: 1.4, pz: 1 },
     festa: { n: 'Carne para a festa da linha', b: 'f', de: ['sadia'], pa: ['s:pinhal', 's:carav', 's:guarani', 's:catarina', 's:suruvi'], m: 1.45, fr: 0.6, pz: 1, min: 2, max: 7 },
-    pinto: { n: 'Pintinhos de um dia', b: 'f', de: ['Incubat\xF3rio Sadia'], pa: AV, m: 2.4, fr: 1.6, pz: 1, min: 3, max: 3 },
+    // sem carroceria propria: so para terminar frete ja aceito
+    pinto: { n: 'Pintinhos de um dia', de: ['Incubat\xF3rio Sadia'], pa: AV, m: 2.4, fr: 1.6, pz: 1, min: 3, max: 3 },
     saco: { n: 'Ra\xE7\xE3o ensacada', b: 'm', de: RA, pa: [...GR, 'guarani', 'sluiz'], m: 1.1, fr: 0.3 },
     mud: { n: 'Mudan\xE7a', b: 'm', de: ['Vila Oper\xE1ria', 'm:pinhal', 'm:suruvi'], pa: ['m:guarani', 'm:carav', 'm:catarina', 'Vila Oper\xE1ria'], m: 2.2, fr: 1.4, min: 0, max: 3.5 },
     frango: { n: 'Frango vivo', b: 'v', cr: 'frango', de: AV, pa: ['frig', 'frig', 'sadia'], m: 1.4, fr: 1.1, pz: 1 },
@@ -39,11 +43,11 @@ const CG = {
   TROCA = 1500,
   // carrocerias do caminhao inteiro, na ordem de c.gr
   CARR = [
-    { b: 'f', n: 'ba\xFA', t: 'Ba\xFA frigor\xEDfico', d: 'Frango congelado, carne e pintinhos.' },
-    { b: 'g', n: 'graneleiro', t: 'Graneleiro', d: 'Ra\xE7\xE3o, gr\xE3os, farelo, maravalha e adubo.' },
+    { b: 'f', n: 'ba\xFA', t: 'Ba\xFA frigor\xEDfico', d: 'Frango congelado, carne e embutidos.' },
+    { b: 'g', n: 'graneleiro', t: 'Graneleiro', d: 'S\xF3 ra\xE7\xE3o, gr\xE3os e farelo.' },
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
   ],
-  tag = c => c.id + CARR[c.gr || 0].b + 3,
+  tag = c => c.id + CARR[c.gr || 0].b + 4,
   MECA = 5e4;
 export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
 
