@@ -997,7 +997,7 @@ function poe(c) {
     c.corNova && mat.userData.nova.value.set(c.corNova),
     (car = c.cjt ? PATIO.corpo(c, mat) : buildCar(c.mod, { paint: mat })),
     c.gr && k__1(car, tex, 1, c.gr),
-    car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && S.vida.at.c == 'frango' ? 1 : 0),
+    car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && /^(frango|pinto|ovos)$/.test(S.vida.at.c) ? 1 : 0),
     car.userData.setCor && car.userData.setCor(c.corNova || c.cor),
     car.userData.pintarBlusa && CAR_INFO[c.mod].blusa)
   ) {

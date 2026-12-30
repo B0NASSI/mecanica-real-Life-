@@ -28,8 +28,8 @@ const CG = {
     adubo: { n: 'Adubo e semente', b: 'm', cr: 'gran', de: ['Cop\xE9rdia'], pa: ['carav', 'guarani', 'catarina', 'sluiz', 'tverm', 'sbras'], m: 1.15, fr: 0.3 },
     matriz: { n: 'Matrizes de su\xEDno', cr: 'porc', de: ['Embrapa Su\xEDnos e Aves'], pa: GR, m: 1.7, fr: 1.4, pz: 1 },
     festa: { n: 'Carne para a festa da linha', b: 'f', de: ['sadia'], pa: ['s:pinhal', 's:carav', 's:guarani', 's:catarina', 's:suruvi'], m: 1.45, fr: 0.6, pz: 1, min: 2, max: 7 },
-    // sem carroceria propria: so para terminar frete ja aceito
-    pinto: { n: 'Pintinhos de um dia', de: ['Incubat\xF3rio Sadia'], pa: AV, m: 2.4, fr: 1.6, pz: 1, min: 3, max: 3 },
+    pinto: { n: 'Pintinhos de um dia', b: 'p', de: ['Incubat\xF3rio Sadia'], pa: ['Avi\xE1rio Linha S\xE3o Paulo', 'pinhal', 'vitoria', 'outubro'], m: 2.4, fr: 1.6, pz: 1, max: 3 },
+    ovos: { n: 'Ovos f\xE9rteis', b: 'p', de: ['Avi\xE1rio Boa Vista', 'Avi\xE1rio Rio do Peixe'], pa: ['Incubat\xF3rio Sadia'], m: 1.9, fr: 1.5, pz: 1, max: 4 },
     saco: { n: 'Ra\xE7\xE3o ensacada', b: 'm', de: RA, pa: [...GR, 'guarani', 'sluiz'], m: 1.1, fr: 0.3 },
     mud: { n: 'Mudan\xE7a', b: 'm', de: ['Vila Oper\xE1ria', 'm:pinhal', 'm:suruvi'], pa: ['m:guarani', 'm:carav', 'm:catarina', 'Vila Oper\xE1ria'], m: 2.2, fr: 1.4, min: 0, max: 3.5 },
     frango: { n: 'Frango vivo', b: 'v', cr: 'frango', de: AV, pa: ['frig', 'frig', 'sadia'], m: 1.4, fr: 1.1, pz: 1 },
@@ -46,6 +46,7 @@ const CG = {
     { b: 'f', n: 'ba\xFA', t: 'Ba\xFA frigor\xEDfico', d: 'Frango congelado, carne e embutidos.' },
     { b: 'g', n: 'graneleiro', t: 'Graneleiro', d: 'S\xF3 ra\xE7\xE3o, gr\xE3os e farelo.' },
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
+    { b: 'p', n: 'climatizado', t: 'Ba\xFA climatizado', d: 'Pintinhos de um dia e ovos f\xE9rteis. Carga delicada.' },
   ],
   tag = c => c.id + CARR[c.gr || 0].b + 4,
   MECA = 5e4;
@@ -98,11 +99,11 @@ export function criaVida(X) {
     const L = Object.keys(CG).filter(q => serve(q, c, k) && V.n >= (CG[q].min || 0)),
       o = [];
     let r = [];
-    for (let i = 0; i < 40 && o.length < 5; i++) {
+    for (let i = 0; i < 80 && o.length < 5; i++) {
       r.length || (r = [...L]);
       const q = oferta(r.splice((R() * r.length) | 0, 1)[0], onde);
       // cada frete sai de um lugar diferente, enquanto houver lugar
-      o.some(v => (v.a == q.a && i < 30) || (v.c == q.c && v.a == q.a && v.b == q.b)) || o.push(q);
+      o.some(v => (v.a == q.a && i < (L.length < 4 ? 8 : 30)) || (v.c == q.c && v.a == q.a && v.b == q.b)) || o.push(q);
     }
     // de vez em quando oferecem mais do que o caminhao pode levar
     V.n >= 2 &&

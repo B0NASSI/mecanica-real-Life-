@@ -303,6 +303,105 @@ function frangueira(t, e, n, a, i, tex, o = 3.9) {
     ((I.count = Math.round(N * Math.max(0, Math.min(1, v)))), (I.visible = I.count > 0));
   });
 }
+/* Bau climatizado de pintinhos: caixa isolada, aparelho em cima da cabine, tomadas de ar com
+   venezianas, exaustores no teto e portas que abrem na carga, com as caixas empilhadas dentro */
+function climatizado(t, e, n, a, i, tex, o = 3.9) {
+  const L2 = [-1, 1],
+    br = '#eef0ec',
+    al = '#c3c9cb',
+    pt = '#1f2426',
+    H = 2.4,
+    Z = 1.27,
+    f = n + 0.1,
+    m = a - 0.12,
+    h = m - f,
+    p = (f + m) / 2;
+  // piso, teto, frente e laterais: por dentro e oco
+  (e.cx(h, 0.12, Z * 2, al, p, i + 0.06, 0), e.cx(h, 0.08, Z * 2, br, p, i + H, 0), e.cx(0.08, H, Z * 2, br, m - 0.04, i + H / 2, 0));
+  for (const g of L2) {
+    e.cx(h, H, 0.07, br, p, i + H / 2, g * (Z - 0.035));
+    // perfis de aluminio nas quinas e frisos rasos na chapa
+    (e.cx(h + 0.02, 0.1, 0.03, al, p, i + 0.06, g * (Z + 0.006)), e.cx(h + 0.02, 0.09, 0.05, al, p, i + H, g * (Z - 0.005)));
+    for (const x of [f + 0.03, m - 0.03]) e.cx(0.08, H, 0.05, al, x, i + H / 2, g * (Z - 0.008));
+    // tomadas de ar com veneziana
+    for (let k = 0; k < 4; k++) {
+      const x = f + (h * (k + 0.5)) / 4;
+      (e.cx(0.78, 0.4, 0.02, al, x, i + 2.03, g * (Z + 0.008)), e.cx(0.7, 0.32, 0.02, pt, x, i + 2.03, g * (Z + 0.013)));
+      for (let q = 0; q < 5; q++) e.cx(0.7, 0.035, 0.03, al, x, i + 1.91 + q * 0.06, g * (Z + 0.024), g * 0.6);
+    }
+    // refletivos e lanternas de contorno
+    for (let k = 0, w = Math.round(h / 0.9); k < w; k++) e.cx(0.24, 0.05, 0.01, k % 2 ? '#e9e6dc' : '#c21f2a', f + ((k + 0.5) * h) / w, i + 0.06, g * (Z + 0.024));
+    for (const x of [f + 0.25, p, m - 0.25]) e.cx(0.09, 0.04, 0.02, '#e08a1c', x, i + H - 0.02, g * (Z + 0.026));
+  }
+  // porta de servico do lado do motorista
+  {
+    const x = m - 0.62;
+    for (const [w, y, dx, dy] of [[0.66, 0.025, 0, 0.8], [0.66, 0.025, 0, -0.8], [0.025, 1.6, 0.33, 0], [0.025, 1.6, -0.33, 0]]) e.cx(w, y, 0.012, '#8d9598', x + dx, i + 0.94 + dy, -(Z + 0.005));
+    e.cx(0.05, 0.2, 0.04, pt, x - 0.24, i + 0.95, -(Z + 0.02));
+  }
+  // aparelho de clima em cima da cabine
+  (e.cx(0.5, 0.56, 1.7, '#e4e6e2', m + 0.25, i + H - 0.3, 0), e.cx(0.3, 0.1, 1.5, '#d2d5d2', m + 0.22, i + H + 0.02, 0), e.cx(0.02, 0.36, 1.5, pt, m + 0.505, i + H - 0.31, 0));
+  for (let q = 0; q < 6; q++) e.cx(0.03, 0.022, 1.5, '#aab0b2', m + 0.515, i + H - 0.46 + q * 0.06, 0);
+  // exaustores no teto
+  for (const k of [0.2, 0.5, 0.8]) (e.cil(0.23, 0.26, 0.12, al, f + h * k, i + H + 0.1, 0), e.cil(0.3, 0.3, 0.035, '#9aa2a5', f + h * k, i + H + 0.2, 0));
+  // moldura de tras e lanternas
+  for (const g of L2) (e.cx(0.07, H, 0.1, al, f - 0.01, i + H / 2, g * (Z - 0.05)), e.cx(0.05, 0.13, 0.3, '#b5231c', f - 0.05, i - 0.08, g * 1.02));
+  (e.cx(0.07, 0.1, Z * 2, al, f - 0.01, i + H - 0.03, 0), e.cx(0.07, 0.1, Z * 2, al, f - 0.01, i + 0.05, 0));
+  baixoTruck(t, e, n, a, i, p, o);
+  // letreiro dos lados
+  const map = tex(1024, 256, (q, w, k) => {
+    q.clearRect(0, 0, w, k);
+    // pintinho
+    ((q.fillStyle = '#f2b91d'), q.beginPath(), q.ellipse(118, 158, 74, 60, 0, 0, 7), q.fill(), q.beginPath(), q.arc(168, 88, 44, 0, 7), q.fill());
+    ((q.fillStyle = '#d99a0c'), q.beginPath(), q.ellipse(98, 154, 40, 25, -0.25, 0, 7), q.fill());
+    ((q.fillStyle = '#e06a1a'), q.beginPath(), q.moveTo(206, 80), q.lineTo(238, 94), q.lineTo(206, 104), q.fill());
+    ((q.fillStyle = '#1b1d1f'), q.beginPath(), q.arc(182, 80, 7, 0, 7), q.fill());
+    ((q.strokeStyle = '#e06a1a'), (q.lineWidth = 9), (q.lineCap = 'round'));
+    for (const x of [100, 138]) (q.beginPath(), q.moveTo(x, 214), q.lineTo(x, 242), q.lineTo(x + 18, 242), q.stroke());
+    ((q.textBaseline = 'middle'), (q.fillStyle = '#1d5a3c'), (q.font = "800 100px 'Barlow Condensed','Arial Narrow',Arial"), q.fillText('PINTINHOS DE 1 DIA', 270, 96, 740));
+    ((q.fillStyle = '#b5231c'), (q.font = "700 58px 'Barlow Condensed','Arial Narrow',Arial"), q.fillText('CARGA VIVA \u00b7 AMBIENTE CLIMATIZADO', 272, 190, 740));
+  });
+  const mt = new THREE.MeshStandardMaterial({ map, roughness: 0.6, transparent: !0, alphaTest: 0.35, polygonOffset: !0, polygonOffsetFactor: -1 }),
+    lw = Math.min(4, h - 1.5);
+  for (const g of L2) {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(lw, lw / 4), mt);
+    (q.position.set(p - 0.25, i + 1.12, g * (Z + 0.006)), (q.rotation.y = g > 0 ? 0 : Math.PI), t.add(q));
+  }
+  // duas portas atras, com a dobradica na quina
+  const PO = L2.map(g => {
+    const d = criaMalha(),
+      w = Z - 0.09,
+      G = new THREE.Group();
+    (d.cx(0.06, H - 0.16, w, br, 0, 0, (-g * w) / 2), d.cx(0.01, H - 0.3, w - 0.14, '#dfe3df', -0.033, 0, (-g * w) / 2));
+    // varao da trava, macaneta e dobradicas
+    (d.cil(0.017, 0.017, H - 0.2, '#8b9397', -0.06, 0, -g * (w - 0.2), 0, 0, 0, 1, undefined, 8), d.cx(0.035, 0.05, 0.3, '#6d7578', -0.075, -0.25, -g * (w - 0.33)));
+    for (const y of [-0.85, 0, 0.85]) d.cx(0.05, 0.09, 0.16, '#8b9397', -0.04, y, -g * 0.08);
+    // respiro redondo
+    (d.cil(0.13, 0.13, 0.02, al, -0.035, 0.7, (-g * w) / 2, 0, 0, Math.PI / 2), d.cil(0.1, 0.1, 0.024, pt, -0.037, 0.7, (-g * w) / 2, 0, 0, Math.PI / 2));
+    (G.add(d.fim({ roughness: 0.55 })), G.position.set(f - 0.02, i + H / 2, g * w), t.add(G));
+    return [G, g];
+  });
+  // forro claro: sem ele o teto espelha o verde do chao
+  const fo = new THREE.Mesh(new THREE.PlaneGeometry(h - 0.1, Z * 2 - 0.14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8f9694' }));
+  (fo.position.set(p, i + H - 0.045, 0), (fo.visible = !1), t.add(fo));
+  // caixas de pintinho: so aparecem com as portas abertas
+  const cm = tex(128, 64, (q, w, k) => {
+      ((q.fillStyle = '#3f8fc4'), q.fillRect(0, 0, w, k), (q.fillStyle = '#2f74a3'), q.fillRect(0, k - 8, w, 8), (q.fillStyle = '#7fbbe0'), q.fillRect(0, 0, w, 6));
+      for (let x = 0; x < 9; x++) ((q.fillStyle = '#1c3f57'), q.fillRect(6 + x * 13.5, 17, 9, 26), (q.fillStyle = '#f4c93a'), q.beginPath(), q.arc(10.5 + x * 13.5, 36 - (x % 3) * 3, 5, 0, 7), q.fill());
+    }),
+    N = 5 * 11,
+    I = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.155, 0.45), new THREE.MeshStandardMaterial({ map: cm, roughness: 0.6 }), N),
+    M = new THREE.Matrix4();
+  for (let k = 0; k < N; k++) I.setMatrixAt(k, M.makeTranslation(f + 0.42, i + 0.22 + ((k / 5) | 0) * 0.172, ((k % 5) - 2) * 0.465));
+  ((I.frustumCulled = !1), (I.visible = !1), (I.count = 0), t.add(I));
+  return (t.userData.frg = v => {
+    v = Math.max(0, Math.min(1, v));
+    const ab = Math.min(1, Math.min(v, 1 - v) * 7);
+    for (const [G, g] of PO) G.rotation.y = g * ab * 1.95;
+    fo.visible = ab > 0;
+    ((I.count = Math.round(N * v)), (I.visible = ab > 0 && I.count > 0));
+  });
+}
 /* Silo graneleiro de racao: tremonha afunilada com nervuras, faixa reta em cima,
    coluna atras com curva e o tubo deitado sobre as tampas. Medidas tiradas de foto. */
 function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
@@ -544,7 +643,7 @@ function k__1(t, e, n, gr = 1) {
     for (let c of [-0.43, 0.43]) i.cx(o, 0.16, 0.1, '#2a2f33', s, a[3] - 0.05, c);
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
-  gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, 3.9, 'sadia'));
+  gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, 3.9, 'sadia'));
   let r = i.fim({ roughness: 0.6 });
   return (t.add(r), t);
 }

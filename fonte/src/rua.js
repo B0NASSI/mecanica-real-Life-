@@ -4186,7 +4186,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     carrega = (Ce, tt = 1) => {
       ((oe.k.m = oe.k.m0 + pesoMais(Ce, tt)), J && J.peso());
-      if (!oe.vida.cav || vCr) return Ce.c == 'frango' && caixas(tt);
+      if (!oe.vida.cav || vCr) return /^(frango|pinto|ovos)$/.test(Ce.c) && caixas(tt);
       ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), i.add(vCr));
       ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
       caixas(tt);
@@ -4268,7 +4268,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(Rt.st ? 'Chegou. Pare e toque em Descarregar.' : 'Chegou. Pare e toque em Carregar.', 5));
         if (vz > 0) {
           St = 8;
-          if (Math.abs(me) > 0.8 || !rn) ((vz = 0), Rt.c == 'frango' && caixas(Rt.st ? 1 : 0), oe.diz('Fique parado durante a carga.', 3));
+          if (Math.abs(me) > 0.8 || !rn) ((vz = 0), /^(frango|pinto|ovos)$/.test(Rt.c) && caixas(Rt.st ? 1 : 0), oe.diz('Fique parado durante a carga.', 3));
           else if ((vz -= Ce) <= 0) {
             ((vz = 0), oe.ef('porta'));
             if (Rt.st) {
@@ -4277,7 +4277,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             }
             (carrega(Rt), (Rt.st = 1), (Rt.dano = 0), ft.carregou(Rt));
             St = 0;
-          } else Rt.c == 'frango' && caixas(Rt.st ? vz / 5 : 1 - vz / 5);
+          } else /^(frango|pinto|ovos)$/.test(Rt.c) && caixas(Rt.st ? vz / 5 : 1 - vz / 5);
         } else rn && Math.abs(me) < 0.7 && !Pe && (St = 7);
         if (Rt.st) {
           let Lt = Math.abs(Z * me);

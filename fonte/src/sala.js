@@ -63,7 +63,8 @@ export function criaSala(X) {
     return {
       n: nome() || 'Motorista',
       m: (X.naRua() && X.carro() && X.carro().mod) || (c && c.mod) || 'm1113b',
-      g: (c && c.gr) || 0,
+      // as regras do banco so aceitam de 0 a 2: a carroceria 3 (climatizado) viaja como 1.5
+      g: c && c.gr == 3 ? 1.5 : (c && c.gr) || 0,
       c: /^#[0-9a-f]{6}$/i.test((c && (c.corNova || c.cor)) || '') ? c.corNova || c.cor : '#6fa9c4',
       t: (X.naRua() && car && car.userData.tipo) || '',
       q: at && at.st ? 1 : 0,
@@ -110,7 +111,7 @@ export function criaSala(X) {
           const g = gente.get(k);
           if (!g || typeof i.n != 'string') return;
           const novo = !g.i;
-          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '') };
+          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '') };
           novo && (diz(`${g.i.n} est\xE1 na sala.`, 4), ef('encaixa'));
           aberta && desenha();
         },
