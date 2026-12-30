@@ -524,13 +524,14 @@ function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, per
       (v.position.set(x, CH + alt(x, z), z), (v.rotation.y = t), g.add(v));
       const p = criaMalha();
       p.cx(3.3, 2.3, 0.15, '#f4f2ea', 0, 2.35, 0);
-      for (const q of [-1.35, 1.35]) p.cx(0.13, 3.5, 0.13, '#6b523a', q, 1.7, 0);
+      for (const q of [-1.35, 1.35]) p.cx(0.13, 1.4, 0.13, '#6b523a', q, 0.55, 0);
       const m = p.fim();
       (m.material.dispose(), (m.material = cor), (m.castShadow = true), v.add(m));
       for (const q of [1, -1])
         quadro(v, 3.24, 2.24, [0, 2.35, q * 0.085], q > 0 ? 0 : Math.PI, 1024, 708, k => {
           ((k.fillStyle = '#f7f5ee'), k.fillRect(0, 0, 1024, 708));
           (k.save(), k.translate(512 - 365 * 0.78, -48), k.scale(0.78, 0.78), sadia(k, '#c8281f', '#c8281f', 0), k.restore());
+          ((k.fillStyle = '#f7f5ee'), k.fillRect(0, 0, 285, 500));
           ((k.fillStyle = '#c8281f'), k.fillRect(0, 500, 1024, 208));
           ((k.fillStyle = '#fff'), (k.textAlign = 'center'), (k.textBaseline = 'middle'), (k.font = '800 118px "Barlow Condensed","Arial Narrow",Arial'), k.fillText(s.dono, 512, 608, 960));
         });
