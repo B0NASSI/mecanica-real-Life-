@@ -1,0 +1,17 @@
+{
+  "name": "mecanica-real",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "testar": "node montar.mjs testar",
+    "montar": "node montar.mjs"
+  },
+  "dependencies": {
+    "@firebase/app": "0.16.2",
+    "@firebase/database": "1.1.5",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
