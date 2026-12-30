@@ -490,7 +490,11 @@ export function criaEstrada(X) {
       },
       f = g('q1'),
       t = g('q4') || f;
-    bt.style.display = f && !X.rua().pausa ? '' : 'none';
+    // no teclado nao ha pedal na tela: canto direito, com a tecla escrita
+    const tc = !f && !!document.querySelector('#pd.tc');
+    bt.style.display = (f || tc) && !X.rua().pausa ? '' : 'none';
+    bt.textContent = tc ? 'Freio motor (B)' : 'Freio motor';
+    if (tc) ((bt.style.left = innerWidth - 90 + 'px'), (bt.style.top = innerHeight - 74 + 'px'));
     if (!f) return;
     const deit = innerHeight < 480;
     bt.style.left = (deit ? Math.min(t.left, f.left) - 76 : Math.min(f.left, t.left)) + 'px';

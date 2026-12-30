@@ -4886,7 +4886,8 @@ function quadro(n) {
       (somb.position.set(o.position.x, o.position.y + 0.008, o.position.z),
       (somb.rotation.z = o.rotation.y),
       (somb.visible = Math.abs(o.position.x) < 9 && Math.abs(o.position.z) < 9)),
-      cameraDentro(cam, k_Oc.v / 3.6, k_Oc.st, o, ruaTela.c),
+      // pausado e por fora a camera fica parada: olhar para o lado somava a cada quadro e ela girava sem fim
+      (k_Oc.pausa && !(porDentro && o && o.userData.vol)) || cameraDentro(cam, k_Oc.v / 3.6, k_Oc.st, o, ruaTela.c),
       PES.vivos(dt),
       PATIO.quadro(dt, cam, mode),
       NOITE.passo(dt, cam),

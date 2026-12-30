@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{p
 #vg{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,#0000 58%,#00000070 100%)}
 /* comandos de dirigir: volante e pedais */
 #pd:not(.hide){display:flex!important;justify-content:space-between;align-items:flex-end;gap:10px;width:100%;max-width:none!important;margin:auto 0 0!important;padding:0 calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl))!important;pointer-events:none!important;position:relative}
-#pd:not(.hide)>*{pointer-events:auto}#pd.tc>*{display:none!important}
+#pd:not(.hide)>*{pointer-events:auto}#pd.tc>:not(.cn){display:none!important}#pd.tc .cn:after{content:'Enter';margin-left:10px;padding:1px 7px;border-radius:5px;background:#0003;font-size:12px}
 #pd #cv1{display:flex;align-items:flex-end;gap:12px}#pd #cv2{display:grid;grid-template-columns:auto auto;gap:10px 12px;align-items:end;justify-items:center}#pd #qm{display:flex;flex-direction:column;gap:10px;align-self:flex-end}
 #pd #vo{width:158px!important;height:158px!important;border-radius:50%;background:#0d1a1d38;overflow:visible;display:grid;place-items:center}
 #pd #vo b{position:relative;display:block;width:150px;height:150px;border-radius:50%;border:15px solid #191c1e;box-shadow:0 0 0 1.5px #efe6d066,inset 0 0 0 1.5px #efe6d040,0 8px 20px #000b;background:radial-gradient(circle,#3a3f43 0 9%,#191c1e 10% 19%,#0000 20%),linear-gradient(#0000 0 43%,#191c1e 43% 57%,#0000 57%),linear-gradient(90deg,#0000 0 43%,#191c1e 43% 57%,#0000 57%) 0 100%/100% 50% no-repeat}
@@ -135,4 +135,4 @@ h1,h2,h3,#tt b,#gr,.big,.it>span,.nu,#pd button,.tl b{font-family:"Barlow Conden
 </style></head><body><canvas id="c"></canvas><div id="vg"></div>
 <div id="ui" class="hide"><button id="bk" class="hide">Voltar</button><div id="top"><div id="tt"><b></b><small></small></div><div id="gr"></div><button id="cvw"></button></div><button id="prt" class="hide"></button><div id="msg" role="status"></div><div id="pn"></div><div id="sh"></div><div id="pd" class="hide"></div></div>
 <div id="capa"><div><h1>Mecânica<br>Real</h1><p id="cs">Carregando a oficina…</p></div><div id="cb" class="g2"></div></div>
-<script src="jogo.js?v=30"></script></body></html>
+<script src="jogo.js?v=31"></script></body></html>

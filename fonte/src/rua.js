@@ -1795,6 +1795,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
         d: V == 2 ? -6.6 : 6.6,
         km: (((k - s + r) % r) * o) / 1e3,
       }));
+    return J;
   }
   let S = F => {
       let { B: P, T: I } = F,
@@ -2208,8 +2209,13 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     [3615, 1, 'fg', 'Coopercarga'],
     [1190, -1, 'in', 'Incubat\xF3rio Sadia'],
     [3810, 1, 'pg', 'Posto Roda Viva'],
-  ])
-    T(F, P, w, `${me[I][1]} ${w}`, me[I][0], me[I][2] || 0);
+  ]) {
+    let J = T(F, P, w, `${me[I][1]} ${w}`, me[I][0], me[I][2] || 0),
+      // onde carrega e descarrega: dentro do patio, do lado certo da estrada. [ao longo, fundo, raio]
+      c = { av: [0, 16, 10], su: [0, 16, 10], ra: [0, 32, 16], ma: [0, 18, 11], la: [0, 25, 15], me: [0, 21, 13], em: [0, 26, 15], vi: [0, 12, 7.5], co: [0, 34, 18], fg: [0, 32, 17], in: [0, 20, 12], pg: [0, 17, 11] }[I] || [0, 16, 10],
+      [x, z] = J(c[0], c[1]);
+    Object.assign(A.find(q => q.nome == w), { px: x, pz: z, pr: c[2] });
+  }
   let Z = [];
   {
     let F = (U, V, k) => {
@@ -2767,9 +2773,15 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
         return null;
       }
     },
-    x = A.map(ve => _(...ve)).filter(Boolean),
-    M = g.map(ve => _(...ve)).filter(Boolean),
-    y = b.map(ve => _(...ve)).filter(Boolean),
+    // sa: pintado de Sadia, nao entra na fila da Coperdia
+    pinta = ve => {
+      let G = _(...ve);
+      G && (G.sa = /p93t/.test(ve[0]) || /\*r|porc|racao/.test(ve[2] || '') ? 1 : 0);
+      return G;
+    },
+    x = A.map(pinta).filter(Boolean),
+    M = g.map(pinta).filter(Boolean),
+    y = b.map(pinta).filter(Boolean),
     v = (u ? ['fria'] : ['fria', 'gran', 'side']).map(ve => _(null, null, ve)).filter(Boolean),
     T = { cacM: _('m1113b', '#e3aa1c', '*c'), cacF: _('fnm180', '#e3aa1c', '*c') },
     S = new Uint8Array(i),
@@ -2854,7 +2866,8 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
   if (y.length || M.length)
     for (let ve of ne)
       for (let G = 0; G < Math.min(ve.max, u ? 1 : 2); G++) {
-        let $ = O(p(y.length ? y : M), Q(ve, G), 1);
+        let me = y.filter(Z => !Z.sa || !/Cop.rdia/.test(ve.n)),
+          $ = O(p(me.length ? me : y.length ? y : M), Q(ve, G), 1);
         (($.modo = 1), ($.site = ve), ($.lat = $.latT = 9.4), ($.v = 0), ve.l.push($));
       }
   let X = [];
@@ -2932,7 +2945,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       let k = V;
       if (I.modo == 0 && I.d == 1 && w.tipo > 0) {
         for (let Ee of ne)
-          if (Ee.l.length < Ee.max && I.nao != Ee) {
+          if (Ee.l.length < Ee.max && I.nao != Ee && !(w.sa && /Cop.rdia/.test(Ee.n))) {
             let pe = C(Q(Ee, Ee.l.length), I.s, 1);
             pe > 40 && pe < 120 && (h() < 0.55 ? ((I.modo = 1), (I.site = Ee), (I.latT = 9.4), Ee.l.push(I)) : (I.nao = Ee));
           }
@@ -4109,6 +4122,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   }
   let Fe = { KeyW: 'a', ArrowUp: 'a', KeyS: 'f', ArrowDown: 'f', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd' };
   (addEventListener('keydown', Ce => {
+    // no teclado, Enter faz o que o botao do meio da tela oferece (carregar, descarregar, abastecer...)
+    if (oe && !pausa && !Ce.repeat && !ue && (Ce.code == 'Enter' || Ce.code == 'KeyE') && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
+      let tt = k_Zs('q9');
+      tt && !tt.classList.contains('hide') && tt.onclick && tt.onclick();
+      Ce.preventDefault();
+      return;
+    }
     if (oe && !Ce.repeat && !ue && Ce.code == 'KeyT') {
       (z && z.f ? ne() : Q(), Ce.preventDefault());
       return;
@@ -4148,6 +4168,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       let Rt = h.find(St => St.n.endsWith(Ce)) || h[0],
         St = Math.sign(Rt.d || 1) * 7.5;
+      if (Rt.px != null) return { x: Rt.px, z: Rt.pz, r: Rt.pr, n: Ce, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
       return { x: s[Rt.k].x + u[Rt.k].x * St, z: s[Rt.k].z + u[Rt.k].z * St, r: 15, n: Ce, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
     },
     pesoMais = (Ce, tt) => (oe.vida.cav ? 6500 : 0) + (tt ? Ce.t * 1e3 : 0),
