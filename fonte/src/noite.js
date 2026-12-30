@@ -1,6 +1,5 @@
 // dia e noite, farois, luz alta e buzina na estrada
 import * as THREE from 'three';
-const FA = 'mrlife-hora';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)),
   sv = (a, b, x) => ((x = lim((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
   mix = (a, b, k) => a + (b - a) * k;
@@ -23,9 +22,6 @@ function criaNoite(X) {
     t = 0,
     pilha = [],
     postes = null;
-  try {
-    modo = localStorage.getItem(FA) || '';
-  } catch {}
   // um dia dura 24 minutos de relogio: 16 de sol e 8 de noite. Pelo relogio real, os amigos da sala veem a mesma hora.
   function hora() {
     if (modo == 'dia') return 11;
@@ -119,7 +115,7 @@ gl_FragColor=vec4(o,1.);}`,
       for (const d of [-17, 17]) {
         const px = bx + c * d + s * l * 9.5,
           pz = bz + s * d - c * l * 9.5;
-        if (L.some(q => Math.hypot(q[0] - px, q[1] - pz) < 20) || P.some(q => Math.hypot(q[0] - px, q[1] - pz) < 9)) continue;
+        if (L.some(q => Math.hypot(q[0] - px, q[1] - pz) < 20) || P.some(q => q[0] != x && q[1] != z && Math.hypot(q[0] - px, q[1] - pz) < 22)) continue;
         L.push([px, pz, Math.atan2(-s * l, c * l)]);
       }
     }
@@ -187,11 +183,12 @@ gl_FragColor=vec4(o,1.);}`,
     else alta = 0;
   }
   function monta() {
-    const b = 'pointer-events:auto;min-height:44px;min-width:44px;padding:6px 14px;border-radius:22px;background:#0b1c1ee0;color:#fff;font:700 14px Barlow,Arial;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+    const b = 'pointer-events:auto;width:54px;height:54px;min-height:0;min-width:0;padding:0;border-radius:50%;border:2px solid #efe6d055;background:#0d1a1dd0;color:#efe6d0;box-shadow:0 4px 12px #0009;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none',
+      sv = p => `<svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none">${p}</svg>`;
     ui = document.createElement('div');
     ui.id = 'bzf';
-    ui.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 206 : 268}px + env(safe-area-inset-top,0px));display:flex;gap:6px;pointer-events:none`;
-    ui.innerHTML = `<button id="bzB" style="${b}">Buzina</button><button id="bzF" style="${b}">Luz alta</button><button id="bzH" style="${b};font-variant-numeric:tabular-nums" aria-label="Hora do dia"></button>`;
+    ui.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none';
+    ui.innerHTML = `<div id="bzP" style="position:absolute;display:flex;flex-direction:column;gap:10px"><button id="bzF" aria-label="Luz alta" style="${b}">${sv('<path d="M13 5c5 0 8 3 8 7s-3 7-8 7c-1.6-4.6-1.6-9.4 0-14z"/><path d="M9 6H2.5M8.3 10H2.5M8.3 14H2.5M9 18H2.5"/>')}</button><button id="bzB" aria-label="Buzina" style="${b}">${sv('<path d="M3 10v4M3 12h4.5C12 12 16 9.500 18 6v12c-2-3.500-6-6-10.500-6"/><path d="M20.800 9.500c.8 1.500.8 3.500 0 5"/><path d="M7.500 12v5h3.500v-4.400"/>')}</button></div><div id="bzH" style="position:absolute;left:calc(16px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 204 : 266}px + env(safe-area-inset-top,0px));color:#fff;font:700 17px 'Barlow Condensed','Arial Narrow',Arial;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000a"></div>`;
     document.body.append(ui);
     const seg = (id, f) => {
       const e = ui.querySelector(id);
@@ -206,15 +203,17 @@ gl_FragColor=vec4(o,1.);}`,
       e.oncontextmenu = v => v.preventDefault();
     };
     (seg('#bzB', buzina), seg('#bzF', farol));
-    ui.querySelector('#bzH').onclick = () => {
-      modo = modo == '' ? 'dia' : modo == 'dia' ? 'noite' : '';
-      try {
-        localStorage.setItem(FA, modo);
-      } catch {}
-      tU = 0;
-      X.diz(modo == 'dia' ? 'Sempre de dia.' : modo == 'noite' ? 'Sempre de noite.' : 'A hora passa sozinha: dia e noite.', 3);
-    };
     tU = 0;
+  }
+  // em pe: na beirada, logo acima do volante. Deitado: ao lado do volante
+  function lugar() {
+    const v = document.querySelector('#pd #vo'),
+      P = ui.querySelector('#bzP'),
+      r = v && v.getBoundingClientRect();
+    if (!r || !r.width) return void (P.style.visibility = 'hidden');
+    P.style.visibility = '';
+    if (innerHeight < 480) ((P.style.left = r.right + 14 + 'px'), (P.style.top = r.bottom - 120 + 'px'));
+    else ((P.style.left = 'calc(12px + env(safe-area-inset-left,0px))'), (P.style.top = r.top - 134 + 'px'));
   }
   addEventListener('keydown', e => {
     if (!ligada || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -362,11 +361,12 @@ gl_FragColor=vec4(o,1.);}`,
     }
     if ((tU -= dt) < 0 && ui) {
       tU = 0.5;
-      ui.querySelector('#bzH').textContent = modo == 'dia' ? 'Dia' : modo == 'noite' ? 'Noite' : relogio();
+      ui.querySelector('#bzH').textContent = relogio();
+      lugar();
       ui.style.visibility = R.pausa ? 'hidden' : '';
       R.pausa && (segB || alta) && solta();
     }
-    if (ui && ui.al != al) ((ui.al = al), (ui.querySelector('#bzF').style.background = al ? '#2f6fe0' : '#0b1c1ee0'));
+    if (ui && ui.al != al) ((ui.al = al), (ui.querySelector('#bzF').style.background = al ? '#2f6fe0' : '#0d1a1dd0'));
   }
   return {
     passo,

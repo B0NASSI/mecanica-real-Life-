@@ -291,7 +291,7 @@ export function criaSala(X) {
     if (!pn) {
       pn = document.createElement('div');
       pn.id = 'sal';
-      pn.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 254 : 318}px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none`;
+      pn.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 232 : 294}px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none`;
       pn.innerHTML =
         '<div id="slL" style="background:#0b1c1ed0;color:#fff;border-radius:6px;padding:5px 9px;font:600 14px/1.35 Barlow,Arial"></div>';
       document.body.append(pn);
