@@ -1255,7 +1255,48 @@ function vistaCarro(y = 0.72, ty = 0) {
   );
 }
 let k_k6 = 0;
+// Vida na Estrada sem oficina: o caminhao fica na beira da estrada, nao no box
+let foraG = null,
+  foraL = null;
+function foraCena(v) {
+  if (!v == !foraL) return;
+  if (!v) {
+    for (const o of foraL) o.visible = !0;
+    ((foraL = null), (foraG.visible = !1));
+    return;
+  }
+  if (!foraG) {
+    foraG = new THREE.Group();
+    const g = new THREE.Mesh(
+      new THREE.CircleGeometry(110, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: '#4d6a34', roughness: 1 }),
+    );
+    g.position.y = -0.03;
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(220, 17).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8a5433', roughness: 1 })),
+      a = new THREE.Mesh(new THREE.PlaneGeometry(220, 7.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#3f4246', roughness: 0.95 })),
+      f = new THREE.Mesh(new THREE.PlaneGeometry(220, 0.14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#d9b23a', roughness: 0.9 })),
+      s = new THREE.DirectionalLight('#fff0d6', 2.4);
+    (t.position.set(0, -0.015, -1.5), a.position.set(0, -0.005, -8.6), f.position.set(0, 0, -8.6), s.position.set(9, 14, 10));
+    for (const m of [g, t, a, f]) m.receiveShadow = !0;
+    (foraG.add(g, t, a, f, s, s.target, new THREE.HemisphereLight('#dfeaf2', '#6a5a3a', 0.9)), cena.add(foraG));
+  }
+  foraL = [];
+  for (const o of cena.children) o !== car && o !== somb && o !== foraG && o.visible && ((o.visible = !1), foraL.push(o));
+  foraG.visible = !0;
+}
+function telaFora() {
+  mode = 'lista';
+  (MEC.fecha(), RE.fecha(), saiMotor(), $('pd').classList.add('hide'), (seg = null), PES.liga(0), (PES.lig = 0));
+  const c = C && C.dono == 'meu' && VIDA.T[C.mod] ? C : S.carros.find(a => a.dono == 'meu' && VIDA.T[a.mod]) || S.carros.find(a => a.dono == 'meu');
+  if (c) {
+    ((c.fora = 0), (S.ativo = S.carros.indexOf(c)));
+    c !== C && (tiraCarro(), (C = null), poe(c));
+  }
+  (foraCena(1), guarda(), c && vistaCarro());
+  VIDA.tela();
+}
 function telaBox() {
+  if (S && VIDA.sem()) return telaFora();
   if (k_Es) return (MEC.fecha(), RE.fecha(), saiMotor(), $('pd').classList.add('hide'), (seg = null), guarda(), menuBox());
   (MEC.fecha(), RE.fecha());
   let t = k_Io && k_k6;
@@ -1465,6 +1506,7 @@ const DES = {
 const tijolo = (id, d, n, s) =>
   `<button id="${id}" class="tl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DES[d]}</svg><span>${n}${s ? `<small>${s}</small>` : ''}</span></button>`;
 function casa() {
+  if (S && VIDA.sem()) return telaFora();
   mode = 'menu';
   let c = C;
   (topo(c ? c.nome : 'Oficina', c ? (c.dono == 'cliente' ? `Ve\xEDculo de ${c.ped.cli}` : 'Seu ve\xEDculo') : 'Vaga livre', telaBox),
@@ -4057,7 +4099,7 @@ function ruaTela(t, e) {
       return;
     }
   }
-  (folha(''), $('pd').classList.remove('hide'), (mode = 'rua'), (k_Io = 0), $('ui').classList.add('pst'));
+  (foraCena(0), folha(''), $('pd').classList.remove('hide'), (mode = 'rua'), (k_Io = 0), $('ui').classList.add('pst'));
   let o = r ? r.c || k_K0(r.mod, { q: 0.95, rust: 0, cor: r.cor }) : C,
     s = r ? (r.cj ? PATIO.desce(t) : a.t) : car;
   r && !r.c && S.uid--;
@@ -4066,6 +4108,11 @@ function ruaTela(t, e) {
     (c.est = est(o)),
     r ? (o.comb = r.comb ?? (r.comb = 0.55)) : C.comb == null && (C.comb = 0.6));
   let l = f => {
+    let perto = 0;
+    if (vg && VIDA.sem()) {
+      const p = k_Oc.pos;
+      ((perto = p.X < 22 && p.X > -60 && Math.abs(p.Z) < 45), (S.vida.pos = perto ? null : [Math.round(p.X * 10) / 10, Math.round(p.Z * 10) / 10, Math.round(p.psi * 100) / 100]), perto && (S.vida.pos = k_Oc.beira(30, 0)));
+    }
     if ((r && (r.comb = o.comb), f && f.seco)) {
       let m = Math.min(25, Math.max(0, S.m));
       ((S.m -= m), (o.comb = 0.08), r && (r.comb = 0.08));
@@ -4102,6 +4149,7 @@ function ruaTela(t, e) {
         liga(C),
         veste(car, mat, C),
         telaBox());
+      if (vg && VIDA.sem()) return void (perto && VIDA.mecanica());
       let m = car.userData;
       PES.chega(m.vol ? m.vol.x - 0.3 : 0, -m.width / 2 - 0.8, 0.5);
     }
@@ -4217,6 +4265,10 @@ function ruaTela(t, e) {
           }),
     sair: l,
   });
+  if (vg && VIDA.sem()) {
+    const p = S.vida.pos || k_Oc.beira(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z);
+    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
+  }
 }
 function ondeAndar() {
   let i = impede(C);
@@ -4996,7 +5048,7 @@ function comeca(k, ex) {
     S.real == null
       ? (S.carros[S.ativo] && !S.carros[S.ativo].fora && poe(S.carros[S.ativo]), RE.escolha(() => telaBox()), vistaCarro())
       : telaBox());
-  S.vida && C && (VIDA.cap || S.vida.at) && ($('msg').textContent = '', VIDA.tela(ex ? '' : '<p>Este 1113 cansado \xE9 seu, com <b>R$ 30 mil</b> de d\xEDvida. Pegue um frete e comece a pagar.</p>'));
+  S.vida && C && (VIDA.cap || S.vida.at) && ($('msg').textContent = '', VIDA.tela(ex ? '' : '<p>Este 1113 cansado \xE9 seu, com <b>R$ 30 mil</b> de d\xEDvida. Pegue um frete e comece a pagar. A mec\xE2nica da estrada est\xE1 \xE0 venda por <b>R$ 50 mil</b>.</p>'));
 }
 let VIDA = criaVida({
   folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
@@ -5008,6 +5060,11 @@ let VIDA = criaVida({
   naRua: () => mode == 'rua',
   modo(m) { ((mode = m), k_k6 && (k_Io = 0)); },
   poe(c) { (tiraCarro(), (C = null), poe(c), vistaCarro()); },
+  impede: c => impede(c) || '',
+  ajustes: () => RE.escolha(() => telaBox(), telaBox, () => COPIA.salvar(telaBox)),
+  comprou() {
+    (foraCena(0), telaBox(), diz('A mec\xE2nica \xE9 sua! Fale com quem espera no banco ou conserte o seu caminh\xE3o.', 8));
+  },
   dirigir() {
     let i = impede(C);
     i ? diz(i, 5) : ruaTela();
@@ -5050,6 +5107,7 @@ const COPIA = criaCopia({
   },
 });
 function capa() {
+  foraCena(0);
   let a = le('mrlife-1'),
     b = le('mrlife-livre'),
     vd = le('mrlife-vida'),

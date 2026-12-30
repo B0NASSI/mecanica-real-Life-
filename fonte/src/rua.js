@@ -4229,6 +4229,16 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ((ve = s[Ce].x + u[Ce].x * 2), (G = s[Ce].z + u[Ce].z * 2), ($ = Math.atan2(-d[Ce].z, d[Ce].x)), (me = 0), (K = Ce), (ze = 1));
     },
     termina: Ze,
+    // acostamento mais perto de um ponto, na mao certa
+    beira(Ce, tt) {
+      let ft = 0,
+        Rt = 1e9;
+      for (let St = 0; St < o; St++) {
+        let Nt = (s[St].x - Ce) ** 2 + (s[St].z - tt) ** 2;
+        Nt < Rt && ((Rt = Nt), (ft = St));
+      }
+      return [s[ft].x + u[ft].x * 2, s[ft].z + u[ft].z * 2, Math.atan2(-d[ft].z, d[ft].x)];
+    },
     ponto,
     distancia: (Ce, tt) => LI.dist(Ce.x, Ce.z, tt.x, tt.z),
     descarrega,
@@ -4502,6 +4512,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ((ze = 1),
         !z &&
           !ie &&
+          !(oe.vida && oe.vida.sem) &&
           oe.diz(
             oe.patio
               ? 'Para guardar, volte ao p\xE1tio de manobra da oficina e toque em Guardar.'
@@ -4679,7 +4690,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             ((_e = gn),
             xt.classList.toggle('hide', !gn),
             gn == 1
-              ? ((xt.textContent = z && z.f ? 'Soltar o caminh\xE3o na oficina' + (k_Fa ? '' : ' (T)') : 'Guardar na oficina'),
+              ? ((xt.textContent = z && z.f ? 'Soltar o caminh\xE3o na oficina' + (k_Fa ? '' : ' (T)') : oe.vida && oe.vida.sem ? 'Mec\xE2nica \xE0 venda: ver' : 'Guardar na oficina'),
                 (xt.onclick = () => Ze()))
               : gn == 7
                 ? ((xt.textContent = `${oe.vida.fr.st ? 'Descarregar' : 'Carregar'} ${oe.vida.cg(oe.vida.fr).n.toLowerCase()}`),
