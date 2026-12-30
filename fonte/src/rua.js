@@ -1,5 +1,7 @@
 import { raleia, indexa } from './raleia.js';
 import * as THREE from 'three';
+import { placa as placaE, setaPara, dist as distE } from './placas.js';
+import { criaSadia, PATIO } from './sadia.js';
 import { k_Fc } from './radio.js';
 import { k_Fa, sujaMaterial, k_v0, k_WS } from './chao.js';
 import { criaMalha, k_gl } from './gente.js';
@@ -310,7 +312,7 @@ let QUADRAS = [
   {
     p: [
       [-1512.53, 201.42],
-      [-1513.28, 186.42],
+      [-1513.28, 186.42], [-1513.1, 163.5], [-1473, 163.5], [-1473, 124.5], [-1512.9, 124.5],
       [-1512.78, 106.67],
       [-1510.53, 105.42],
       [-1429.28, 103.92],
@@ -323,7 +325,7 @@ let QUADRAS = [
       [-1421.78, 195.67],
       [-1511.53, 202.67],
     ],
-    f: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    f: [1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     a: 9740,
   },
   {
@@ -589,7 +591,16 @@ let PREDIOS = [
   { x: 34.5, z: 15, l: 20, p: 19, a: 5, e: 'com', c: '#f1efe9', c2: '#1f4f8c', n: ['HOTEL'], iso: 1 },
   { x: 21.6, z: -15, l: 15, p: 14, a: 1, e: 'com', c: '#e6d3b0', c2: '#7a3b1e', n: ['PADARIA SANTA TEREZINHA'], hg: 4 },
   { x: -48, z: -94.5, l: 58, p: 40, a: 4, e: 'com', c: '#f2f1ec', c2: '#e9ece8', n: ['HOSPITAL S\xC3O FRANCISCO'], iso: 1, hosp: 1 },
-].map(t => ({ ...t, x: k_Fc[0] - t.x, z: k_Fc[1] - t.z }));
+]
+  .map(t => ({ ...t, x: k_Fc[0] - t.x, z: k_Fc[1] - t.z }))
+  .concat([
+    { x: -1572, z: 91, l: 26, p: 13, a: 4, e: 'com', c: '#eef0ea', c2: '#17703f', n: ['COP\xC9RDIA AGROPECU\xC1RIA'], iso: 1 },
+    { x: -1572, z: 107.3, l: 18, p: 14, a: 3, e: 'com', c: '#dfe7e4', c2: '#0b5a5e', n: ['SICOOB CREDIAUC'], iso: 1 },
+    { x: -1440, z: 197, l: 22, p: 12, a: 5, e: 'com', c: '#e9ece8', c2: '#1f4f8c', n: ['COOPERCARGA'], iso: 1 },
+    { x: -1404.5, z: 137, l: 36, p: 25, a: 1, e: 'galp', c: '#f0eee6', c2: '#c65a1e', n: ['PASSARELA SUPERMERCADOS'], hg: 7.5 },
+    { x: -1521.6, z: 163, l: 28, p: 22, a: 1, e: 'galp', c: '#efece2', c2: '#b5271c', n: ['CAIT\xC1 SUPERMERCADOS'], hg: 7 },
+    { x: -1513.2, z: 172, l: 14, p: 16, a: 3, e: 'com', c: '#f1efe8', c2: '#c8281f', n: ['SADIA'], iso: 1 },
+  ]);
 let k_RL = [
   'FARM\xC1CIA',
   '\xD3TICA',
@@ -1157,6 +1168,11 @@ function criaCidade({ tex: t, CH: e, bloco: n, arv: a, P: i, N: r }) {
       fixo: 1,
     });
   }
+  // terreno da Sadia: o prefeito nao constroi em cima
+  $[7].push(
+    { F: [-1472, 151.2], u: [0, -1], v: [1, 0], w: 54.5, d: 37, oco: 1 },
+    { F: [-1491, 172.6], u: [0, -1], v: [1, 0], w: 17, d: 18.5, oco: 1 },
+  );
   QUADRAS.forEach((P, I) => {
     ne();
     let w = O.G,
@@ -1536,6 +1552,7 @@ function criaCidade({ tex: t, CH: e, bloco: n, arv: a, P: i, N: r }) {
     (w.material.dispose(), (w.material = x), Z.add(w));
   }
   n(Z);
+  n(criaSadia({ tex: t, y: l, col: Me }));
   function F(P, I, w) {
     let U = 0,
       V = 0;
@@ -1862,7 +1879,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
         P(40.1, 1.2, 22.1, '#b5271c', 20, 8.6, 54),
         F.tel('zi', 0, 40, 43, 65, 10, 2.2, 0.4));
       for (let w of [8, 20, 32]) P(4.2, 4.4, 0.12, '#3b4245', w, 2.2, 42.95);
-      (P(10, 3, 6, '#e6e2d6', -30, 1.5, 16), F.placa('RA\xC7\xD5ES PLANALTO', 16, 1.5, 20, 8.6, 42.9, 0, '#b5271c', '#fff'));
+      (P(10, 3, 6, '#e6e2d6', -30, 1.5, 16), F.placa('RA\xC7\xD5ES SADIA', 16, 1.5, 20, 8.6, 42.9, 0, '#b5271c', '#fff'));
     },
     C = F => {
       let { B: P, T: I } = F;
@@ -2000,7 +2017,25 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     oe = F => {
       F.chao('ci', -92, 14, 5.2, 12.6, -0.02);
     },
+    EM = F => {
+      let { B: P, T: I } = F;
+      (oe(F), F.chao('ci', -9, 9, 12, 60), Me(F, 10, 19));
+      for (let [w, U, V, k] of [
+        [-28, 34, 34, 12],
+        [30, 34, 36, 12],
+        [-28, 58, 34, 11],
+        [30, 58, 36, 11],
+      ]) {
+        (P(V, 3.6, k, '#f1efe6', w, 1.8, U), P(V + 0.1, 0.7, k + 0.1, '#1b6a4a', w, 3.2, U), F.tel('te', w - V / 2, w + V / 2, U - k / 2, U + k / 2, 3.6, 1.7, 0.8));
+        for (let q = 0; q < 6; q++) P(2.6, 1.3, 0.08, '#39525e', w - V / 2 + 4 + (q * (V - 8)) / 5, 1.8, U - k / 2 - 0.03);
+      }
+      (P(0.35, 5, 0.35, '#8b9397', -17, 2.5, 15), P(0.35, 5, 0.35, '#8b9397', -31, 2.5, 15), P(14.6, 2.6, 0.3, '#f3f2ea', -24, 4.1, 15));
+      F.placa('EMBRAPA', 14, 1.5, -24, 4.6, 14.82, 0, '#f3f2ea', '#1b4f8a');
+      F.placa('SU\xCDNOS E AVES', 14, 0.9, -24, 3.35, 14.82, 0, '#1b6a4a', '#fff');
+      for (let w = 0; w < 3; w++) F.silo(1.3, 3.6, 54 + w * 3.4, 44, '#c9cdc9');
+    },
     me = {
+      em: [EM, 'na frente da'],
       av: [S, 'na entrada do'],
       su: [E, 'na frente da'],
       si: [R, 'na porteira do'],
@@ -2043,7 +2078,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
           (P(22, 0.14, 3.6, '#5f6468', -8, 0.07, 32), P(22, 0.5, 0.2, '#e2b52a', -8, 0.4, 30.1), P(22, 0.5, 0.2, '#e2b52a', -8, 0.4, 33.9));
           for (let w = 0; w < 7; w++) re(F, -62 + w * 5.2, 104, k_ds / 2, w % 3 ? 0 : 2);
           for (let w = 0; w < 3; w++) re(F, -76, 24 + w * 5, 0, 2);
-          (F.placa('COOPERATIVA ALTO URUGUAI', 30, 2.2, 47, 7.4, 49.9, 0, '#2f6b3f', '#fff'),
+          (F.placa('COP\xC9RDIA', 30, 2.2, 47, 7.4, 49.9, 0, '#2f6b3f', '#fff'),
             F.placa('RECEBIMENTO DE GR\xC3OS', 10, 1, -6, 8.2, 70.4, 0, '#efe6d0', '#14323a'));
         },
         'na frente da',
@@ -2079,10 +2114,10 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
           (I(1.2, 1.5, 30, '#c9cdd3', 40, 15, 112, 14), P(16, 6, 10, '#efe6d0', 60, 3, 24), P(16.2, 0.8, 10.2, '#1f4f8c', 60, 5.4, 24));
           for (let w = 0; w < 5; w++) P(1.7, 1.3, 0.08, '#39525e', 54 + w * 3, 2.2, 18.96);
           for (let w = 0; w < 5; w++) re(F, -74, 22 + w * 5, 0, w % 2 ? 2 : 1);
-          (F.placa('FRIGOR\xCDFICO DO OESTE', 34, 2.6, -12, 11.2, 53.8, 0, '#1f4f8c', '#fff'),
-            F.placa('EXPEDI\xC7\xC3O  DOCAS 1 A 12', 14, 1, -12, 6.3, 48.9, 0, '#efe6d0', '#14323a'));
+          (F.placa('COOPERCARGA', 34, 2.6, -12, 11.2, 53.8, 0, '#1f4f8c', '#fff'),
+            F.placa('TERMINAL DE CARGAS', 14, 1, -12, 6.3, 48.9, 0, '#efe6d0', '#14323a'));
         },
-        'na frente do',
+        'no terminal da',
         2,
       ],
       pg: [
@@ -2131,16 +2166,16 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     [505, -1, 'si', 'S\xEDtio do Pinhal'],
     [690, 1, 'av', 'Avi\xE1rio Boa Vista'],
     [1040, -1, 'su', 'Granja Tr\xEAs Pinheiros'],
-    [1340, -1, 'ra', 'Ra\xE7\xF5es Planalto'],
+    [1340, -1, 'ra', 'Ra\xE7\xF5es Sadia'],
     [1480, 1, 'ma', 'Madeireira Arauc\xE1ria'],
     [1620, -1, 'la', 'Latic\xEDnio Serrano'],
     [3720, -1, 'av', 'Avi\xE1rio Rio do Peixe'],
     [3900, -1, 'su', 'Granja Bela Vista'],
     [4300, -1, 'me', 'Metal\xFArgica Oeste'],
-    [4480, 1, 'si', 'S\xEDtio Recanto'],
+    [4480, 1, 'em', 'Embrapa Su\xEDnos e Aves'],
     [4760, -1, 'vi', 'Vila Oper\xE1ria'],
-    [1335, 1, 'co', 'Cooperativa Alto Uruguai'],
-    [3615, 1, 'fg', 'Frigor\xEDfico do Oeste'],
+    [1335, 1, 'co', 'Cop\xE9rdia'],
+    [3615, 1, 'fg', 'Coopercarga'],
     [3810, 1, 'pg', 'Posto Roda Viva'],
   ])
     T(F, P, w, `${me[I][1]} ${w}`, me[I][0], me[I][2] || 0);
@@ -3254,7 +3289,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           },
           xt = '#ecebe6',
           gn = '#c9ccc9',
-          ln = '#1f6b45',
+          ln = '#c8281f',
           pn = '#8b9397';
         {
           let en = new THREE.Mesh(
@@ -3286,7 +3321,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           Mt(-17, -12, 13.2, 16.8));
         for (let en of [-10, 10]) (vt(dt, 0.5, 6.2, 0.5, xt, en, 3.1, 13.5), vt(dt, 0.9, 0.5, 0.9, gn, en, 0.25, 13.5));
         (vt(dt, 21, 0.9, 1.3, ln, 0, 6.4, 13.5),
-          yt(['FRIGOR\xCDFICO'], 13, 0.7, ln, '#fff', 0, 6.4, 12.83, k_vi, 0.82),
+          yt(['SADIA'], 13, 0.7, ln, '#fff', 0, 6.4, 12.83, k_vi, 0.82),
           vt(dt, 88, 13, 44, xt, 14, 6.5, 84),
           vt(dt, 88.1, 1.4, 44.1, ln, 14, 11.3, 84),
           vt(dt, 88.1, 1.2, 44.1, '#9a9c98', 14, 0.6, 84),
@@ -3298,7 +3333,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           for (let Da of [-1.8, 1.8]) vt(dt, 0.3, 1, 0.3, '#d9a520', ra + Da, 1.6, 61.85);
           vt(dt, 0.2, 5.6, 0.2, pn, ra + 4.75, 2.8, 57.1);
         }
-        (yt(['FRIGOR\xCDFICO'], 22, 1.9, xt, ln, 14, 8.7, 61.93, k_vi, 0.8),
+        (yt(['SADIA'], 22, 1.9, xt, ln, 14, 8.7, 61.93, k_vi, 0.8),
           Mt(-30, 58, 59.4, 106),
           vt(dt, 30, 21, 30, '#e4e6e4', -49, 10.5, 90),
           vt(dt, 30.1, 1.6, 30.1, ln, -49, 19.4, 90));
@@ -3694,41 +3729,31 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           dt.cx(0.6, 0.12, 0.12, '#5a432c', ae, 12.3, je - 5));
       }),
       Xt());
-    let ke = (ae, je, we) =>
-      Cn(ae, -7.2, (De, $e, Xe) => {
-        let Je = new THREE.Group(),
-          lt = new THREE.Mesh(
-            new THREE.PlaneGeometry(3, 1.5),
-            new THREE.MeshBasicMaterial({
-              map: e(512, 256, (ct, yt, Mt) => {
-                ((ct.fillStyle = '#1f6b45'),
-                  ct.fillRect(0, 0, yt, Mt),
-                  (ct.strokeStyle = '#fff'),
-                  (ct.lineWidth = 8),
-                  ct.strokeRect(10, 10, yt - 20, Mt - 20),
-                  (ct.fillStyle = '#fff'),
-                  (ct.font = '800 62px Arial'),
-                  ct.fillText(je, 34, 104, 440),
-                  ct.fillText(we, 34, 196, 440));
-              }),
-            }),
-          );
-        lt.position.y = 2.6;
-        let vt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), new THREE.MeshStandardMaterial({ color: '#8b9397' }));
-        (vt.position.set(0, 1.2, -0.05),
-          Je.add(lt, vt),
-          Je.position.set(De, k_zi + k_Sa(De, $e), $e),
-          (Je.rotation.y = Xe - k_vi / 2),
-          Gn.add(Je));
-      });
-    for (let [ae, je, we] of [
-      [491, 'LINHA PINHAL', 'LINHA CARAVAGGIO'],
-      [906, 'LINHA SURUVI', 'SERRARIA'],
-      [3236, 'L. STA. CATARINA', 'ARMAZ\xC9M'],
-      [4176, 'LINHA VIT\xD3RIA', 'LINHA GUARANI'],
+    // sentido 1 acompanha a contagem da estrada; -1 e a mao contraria
+    let ke = (ae, L1, se = 1) =>
+        Cn(ae, 7.8 * se, (De, $e, Xe) => {
+          let Je = placaE(e, { w: 4.8, hr: L1.length > 1 ? 0.78 : 0.95, pe: 1.7, linhas: L1 });
+          (Je.position.set(De, k_zi + k_Sa(De, $e), $e), (Je.rotation.y = Xe - (k_vi / 2) * se), Gn.add(Je));
+        }),
+      ld = (ae, x2, z2, se) => {
+        let De = (((Math.round(ae / l) + v) % o) + o) % o;
+        return setaPara(d[De].x * se, d[De].z * se, x2 - s[De].x, z2 - s[De].z);
+      };
+    // trevo de cada linha: aviso antes, nos dois sentidos
+    for (let ae of LI.trevos)
+      for (let je of [1, -1])
+        ke(
+          ae.m - 130 * je,
+          ae.v.slice(0, 3).map(we => [we.n, distE(we.d + 130), ld(ae.m, ae.x, ae.z, je)]),
+          je,
+        );
+    for (let ae of S) for (let je of [1, -1]) ke(ae.m - 270 * je, [['POSTO', '250 m'], [ae.estrada ? 'DIESEL  RESTAURANTE' : 'GASOLINA  DIESEL']], je);
+    for (let [ae, je] of [
+      [1335, ['COP\xC9RDIA', 'RA\xC7\xD5ES SADIA']],
+      [3615, ['COOPERCARGA']],
+      [4480, ['EMBRAPA', 'SU\xCDNOS E AVES']],
     ])
-      ke(ae - 60, je, we);
-    for (let ae of S) ke(ae.m - 270, 'POSTO  250 m', ae.estrada ? 'DIESEL  RESTAURANTE' : 'GASOLINA  DIESEL');
+      for (let we of [1, -1]) ke(ae - 230 * we, je.map((De, $e) => ($e ? [De] : [De, '200 m'])), we);
     {
       let ae = 0,
         je = 0;
@@ -3737,10 +3762,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           $e = k_zs(De.x, De.z);
         ($e && !ae && (ae = we * l), $e && (je = we * l));
       }
-      (ke(ae - 270, 'CONC\xD3RDIA  250 m', 'CENTRO'), ke(je + 70, 'FRIGOR\xCDFICO  700 m', 'R. SEN. ATT\xCDLIO FONTANA'));
+      (ke(ae - 270, [['CONC\xD3RDIA', '250 m', 'f'], ['CENTRO', '', 'f'], ['SADIA', '', 'f']]), ke(je + 70, [['SADIA', '700 m', 'f'], ['R. SEN. ATT\xCDLIO FONTANA']]), ke(je + 270, [['CONC\xD3RDIA', '250 m', 'f'], ['CENTRO', '', 'f']], -1));
     }
-    (ke(f[2].m - 270, 'FRIGOR\xCDFICO  250 m', 'ENTRADA DE CARRETAS'),
-      ke(c - 330, 'MEC\xC2NICA REAL  300 m', 'CAMINH\xD5ES E CARRETAS'),
+    (ke(f[2].m - 270, [['SADIA', '250 m'], ['ENTRADA DE CARRETAS']]),
+      ke(c - 330, [['MEC\xC2NICA REAL', '300 m'], ['CAMINH\xD5ES E CARRETAS']]),
       Xt());
     {
       let ae = 0,
@@ -4018,12 +4043,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     vTx = '',
     vCr = null,
     ponto = Ce => {
+      Ce = { 'Cooperativa Alto Uruguai': 'Cop\xE9rdia', 'Ra\xE7\xF5es Planalto': 'Ra\xE7\xF5es Sadia' }[Ce] || Ce;
+      if (Ce == 'sadia') return { x: PATIO.x, z: PATIO.z, r: 24, n: 'Sadia do centro' };
       let tt = LI.sit.find(Rt => Rt.id == Ce);
       if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, terra: 1 };
       let ft = Ce == 'frig' ? 2 : Ce == 'posto0' ? 0 : Ce == 'posto1' ? 1 : -1;
       if (ft >= 0) {
         let [Rt, St] = f[ft].w(0, ft == 2 ? 30 : 23);
-        return { x: Rt, z: St, r: ft == 2 ? 24 : 17, n: ['Posto Trevo', 'Posto Serra Alta', 'Frigor\xEDfico'][ft] };
+        return { x: Rt, z: St, r: ft == 2 ? 24 : 17, n: ['Posto Trevo', 'Posto Serra Alta', 'Frigor\xEDfico Sadia'][ft] };
       }
       let Rt = h.find(St => St.n.endsWith(Ce)) || h[0],
         St = Math.sign(Rt.d || 1) * 7.5;

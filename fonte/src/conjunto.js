@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildCar } from './cars.js';
 import { criaMalha } from './gente.js';
+import { sadia } from './pesados2.js';
 import { k_Kn, k_bl, k_Hu, k_mi, k_pa, k_qo } from './chao.js';
 
 function k_x1(t, e) {
@@ -206,87 +207,168 @@ function k_ZI(t, e, n, a, i) {
     }))
   );
 }
-function faixaBau(t, e, n, a, i, r, o = 3.9) {
-  let s = [-1, 1],
-    c = null,
-    l = '#f2f1ec',
-    d = '#dedcd3',
-    u = '#f2c400',
-    f = n + 1.25,
-    m = a - 0.15,
+/* Silo graneleiro de racao: tremonha afunilada com nervuras, faixa reta em cima,
+   coluna atras com curva e o tubo deitado sobre as tampas. Medidas tiradas de foto. */
+function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
+  const L2 = [-1, 1],
+    br = '#eceae2',
+    cl = '#d6d3c8',
+    cz = '#aab0b3',
+    pt = '#1b1d1f',
+    al = '#d3d7d9',
+    f = n + 1.02,
+    m = a - 0.1,
     h = m - f,
     p = (f + m) / 2,
-    A = n + 0.55;
+    A = n + 0.52,
+    y1 = 0.14,
+    y2 = 1.3,
+    y3 = 2.22,
+    z1 = 0.36,
+    z2 = 1.265,
+    inc = Math.atan2(z2 - z1, y2 - y1),
+    lad = Math.hypot(z2 - z1, y2 - y1),
+    nerv = Math.max(6, Math.round(h / 0.62));
   {
-    let g = new THREE.Shape();
-    ([
-      [-0.32, 0.05],
-      [0.32, 0.05],
-      [1.26, 1.35],
-      [1.26, 2.15],
-      [0.8, 2.78],
-      [-0.8, 2.78],
-      [-1.26, 2.15],
-      [-1.26, 1.35],
-    ].forEach((x, M) => (M ? g.lineTo(x[0], i + x[1]) : g.moveTo(x[0], i + x[1]))),
-      g.closePath());
-    let _ = new THREE.ExtrudeGeometry(g, { depth: h, bevelEnabled: !1 });
-    (_.rotateY(k_Kn / 2), e.p(_, l, f, 0, 0));
+    const g = new THREE.Shape();
+    [[-z1, y1], [z1, y1], [z2, y2], [z2, y3], [0.62, y3 + 0.17], [-0.62, y3 + 0.17], [-z2, y3], [-z2, y2]].forEach((x, k) => (k ? g.lineTo(x[0], i + x[1]) : g.moveTo(x[0], i + x[1])));
+    g.closePath();
+    const q = new THREE.ExtrudeGeometry(g, { depth: h, bevelEnabled: !1 });
+    (q.rotateY(k_Kn / 2), e.p(q, br, f, 0, 0));
   }
-  (e.cx(h, 0.3, 0.62, d, p, i + 0.16, 0), e.cx(h - 0.1, 0.05, 1.5, '#b9bec3', p, i + 2.81, 0));
-  for (let g = f + 1.2; g < m - 0.6; g += 2.3) e.cx(0.9, 0.12, 0.9, d, g, i + 2.88, 0);
-  for (let g of s) {
-    (e.cx(h, 0.05, 0.05, d, p, i + 2.15, g * 1.27), e.cx(h, 0.05, 0.05, d, p, i + 1.35, g * 1.27));
-    for (let b = f + 0.35; b < m; b += 1.05) e.cx(0.06, 0.78, 0.05, d, b, i + 2.47, g * 1.04, -g * 0.63);
-    for (let b = f + 0.35; b < m; b += 1.05)
-      (e.cx(0.07, 1.3, 0.36, d, b, i + 0.72, g * 0.93, g * 0.66), e.cx(0.16, 0.07, 0.02, '#c8102e', b, i + 1.5, g * 1.275));
-    for (let b = f; b <= m + 0.01; b += h / 8) e.cx(0.04, 0.62, 0.04, d, b, i + 3.1, g * 0.78);
-    (e.cx(h, 0.04, 0.04, d, p, i + 3.4, g * 0.78), e.cx(h, 0.03, 0.03, d, p, i + 3.1, g * 0.78));
-  }
-  (e.cil(0.23, 0.23, 3.3, l, A, i + 1.65, 0, 0, 0, 0, 16),
-    e.cil(0.4, 0.4, 0.2, u, A, i + 0.42, 0, 0, 0, 0, 18),
-    e.cx(0.9, 0.5, 0.8, '#8b9397', A + 0.1, i + 0.05, 0),
-    e.cx(o > 4 ? 1.5 : 1.7, 0.58, 0.48, '#b9bec3', n + o, i - 0.43, 1.01));
-  for (let g of [0.62, 0.98]) e.cx(0.05, 2.9, 0.05, u, n + 0.12, i + 1.45, g);
-  for (let g = 0; g < 8; g++) e.cx(0.04, 0.04, 0.36, u, n + 0.12, i + 0.25 + g * 0.36, 0.8);
-  {
-    let g = criaMalha(),
-      b = a - A + 0.2;
-    (g.cil(0.21, 0.21, b, l, b / 2, 0, 0, 0, 0, k_Kn / 2, 16),
-      g.cx(0.56, 0.56, 0.56, l, 0, 0, 0),
-      g.cx(0.3, 0.3, 0.3, u, -0.1, 0.32, 0),
-      g.cil(0.2, 0.26, 0.6, l, b - 0.1, -0.3, 0, 0, 0, 0, 12),
-      g.cx(0.5, 0.08, 0.5, u, b - 0.1, -0.62, 0),
-      g.osso([0.3, -0.5, 0], [2.6, -0.12, 0], 0.07, '#8b9397', 0.05),
-      g.osso([0.35, 0.3, 0.12], [1.6, 0.24, 0.12], 0.025, '#17181a'));
-    let _ = g.fim({ roughness: 0.5 }),
-      x = new THREE.Group(),
-      M = new THREE.Group();
-    (x.position.set(A, i + 3.3, 0), x.add(M), M.add(_), t.add(x), (c = { y: x, p: M }));
-  }
-  if (r)
-    for (let g of s) {
-      let b = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.8, 0.56),
-        new THREE.MeshStandardMaterial({
-          roughness: 0.6,
-          map: r(512, 104, (_, x, M) => {
-            ((_.fillStyle = '#f2f1ec'),
-              _.fillRect(0, 0, x, M),
-              (_.strokeStyle = '#c8102e'),
-              (_.lineWidth = 8),
-              _.beginPath(),
-              _.ellipse(x / 2, M / 2, x / 2 - 8, M / 2 - 8, 0, 0, 7),
-              _.stroke(),
-              (_.fillStyle = '#1f4f8c'),
-              (_.font = '900 54px Arial'),
-              (_.textAlign = 'center'),
-              _.fillText('MR GRAN\xC9IS', x / 2, M / 2 + 19));
-          }),
-        }),
-      );
-      (b.position.set(f + 1.9, i + 1.75, g * 1.285), (b.rotation.y = g > 0 ? 0 : k_Kn), t.add(b));
+  // calha da rosca e bocas embaixo
+  e.cx(h + 0.5, 0.2, 0.5, cl, p - 0.25, i + 0.1, 0);
+  for (const g of L2) {
+    // dobras da chapa e nervuras finas da tremonha
+    (e.cx(h + 0.05, 0.07, 0.06, br, p, i + y2, g * (z2 + 0.012)), e.cx(h + 0.05, 0.08, 0.07, br, p, i + y3, g * (z2 + 0.005)));
+    e.cx(h, 0.05, 0.08, cl, p, i + y1 + 0.03, g * (z1 + 0.03));
+    for (let b = 0; b <= nerv; b++) e.cx(0.035, lad - 0.03, 0.1, b % nerv ? cl : br, f + 0.03 + ((h - 0.06) * b) / nerv, i + (y1 + y2) / 2 - 0.03, g * ((z1 + z2) / 2 + 0.035), g * inc);
+    // travessas em diagonal
+    const nd = Math.max(2, Math.round(h / 3.2));
+    for (let b = 0; b < nd; b++) {
+      const x = f + (h * (b + 0.5)) / nd;
+      for (const u of L2) e.osso([x + u * 0.12, i + 0.08, g * 1.02], [x + u * 0.62, i + y2 - 0.2, g * 1.2], 0.016, cz, 0.016);
     }
+    // corrimao baixo
+    for (const y of [0.24, 0.4]) e.cx(h - 0.3, 0.025, 0.025, cz, p, i + y3 + y, g * 0.86);
+    for (let b = 0, k = Math.round(h / 1.3); b <= k; b++) e.cx(0.025, 0.34, 0.025, cz, f + 0.15 + ((h - 0.3) * b) / k, i + y3 + 0.24, g * 0.86);
+  }
+  // tampas de carga
+  for (let b = 0, k = Math.max(3, Math.round(h / 1.9)); b < k; b++) {
+    const x = f + (h * (b + 0.5)) / k;
+    (e.cx(1.0, 0.07, 0.82, cl, x, i + y3 + 0.2, 0), e.cx(0.12, 0.05, 0.06, pt, x, i + y3 + 0.24, 0.42));
+  }
+  // refletivo e sujeira na parede de tras
+  for (const b of [-1.05, -0.62, -0.19, 0.24, 0.67, 1.08]) e.cx(0.02, 0.055, 0.2, '#c21f2a', f - 0.012, i + y2 + 0.05, b);
+  // escada
+  for (const g of [0.82, 1.16]) e.cx(0.035, 2.7, 0.035, cz, f - 0.13, i + 1.2, g);
+  for (let g = 0; g < 9; g++) e.cx(0.03, 0.025, 0.34, cz, f - 0.13, i + 0.05 + g * 0.29, 0.99);
+  // base da coluna: caixa da rosca, coroa de giro, volante preto e caixa de comando
+  (e.cil(0.2, 0.32, 0.5, br, A, i + 0.42, 0, 0, 0, 0, 16),
+    e.cx(0.62, 0.34, 0.62, cl, A, i + 0.1, 0),
+    e.cil(0.3, 0.3, 0.07, '#5a6064', A, i + 0.7, 0, 0, 0, 0, 18),
+    e.cil(0.195, 0.195, 1.75, br, A, i + 1.58, 0, 0, 0, 0, 18),
+    e.cil(0.225, 0.225, 0.05, cz, A, i + 1.5, 0, 0, 0, 0, 18),
+    e.cx(0.26, 0.78, 0.4, br, A - 0.3, i + 0.02, 0.36, 0, 0, -0.35),
+    e.cx(0.26, 0.24, 0.36, br, A + 0.12, i + 0.88, -0.52),
+    e.osso([A - 0.05, i + 0.7, 0.3], [A - 0.3, i + 0.7, 0.5], 0.025, pt, 0.025));
+  e.p(new THREE.TorusGeometry(0.17, 0.025, 6, 16).rotateY(k_Kn / 2), pt, A - 0.3, i + 0.7, 0.5);
+  for (const g of [-0.62, -0.52, -0.42]) e.osso([A + 0.05, i + 1, g], [A - 0.02, i + 1.14, g], 0.012, pt, 0.012);
+  // mangueiras com barriga
+  for (const g of [0, 0.07]) {
+    const v = [[A + 0.3, i + 2.75, -0.2 - g], [A + 0.12, i + 2.1, -0.34 - g], [A + 0.05, i + 1.5, -0.42 - g], [A + 0.1, i + 1, -0.5 - g]];
+    for (let k = 0; k < 3; k++) e.osso(v[k], v[k + 1], 0.014, pt, 0.014);
+  }
+  const x = new THREE.Group(),
+    M = new THREE.Group(),
+    c = { y: x, p: M },
+    R = 0.4,
+    hy = 0.72, // altura da dobradica acima do giro
+    ct = a - A - R - 0.15,
+    cai = Math.asin((i + 2.44 + hy - (i + y3 + 0.62)) / ct);
+  {
+    // parte que gira: ponta da coluna e a curva
+    const g = criaMalha();
+    (g.cil(0.195, 0.195, hy - R + 0.04, br, 0, (hy - R) / 2, 0, 0, 0, 0, 18), g.cil(0.235, 0.235, 0.09, '#8b9195', 0, 0.02, 0, 0, 0, 0, 18), g.cil(0.225, 0.225, 0.05, cz, 0, hy - R, 0, 0, 0, 0, 18));
+    g.p(new THREE.TorusGeometry(R, 0.195, 12, 9, k_Kn / 2).rotateZ(k_Kn / 2), br, R, hy - R, 0);
+    (g.cil(0.23, 0.23, 0.07, '#8b9195', R, hy, 0, 0, 0, k_Kn / 2, 18), g.cil(0.11, 0.11, 0.46, cz, R * 0.42, hy - 0.04, 0, k_Kn / 2, 0, 0, 12), g.osso([0.2, 0.1, 0.12], [1.5, hy - 0.3, 0.12], 0.035, cz, 0.035));
+    (x.position.set(A, i + 2.44, 0), x.add(g.fim({ roughness: 0.55 })));
+  }
+  {
+    // tubo deitado: desce um pouco ate a frente
+    const g = criaMalha(),
+      q = new THREE.Group();
+    g.cil(0.17, 0.17, ct, br, ct / 2, 0, 0, 0, 0, k_Kn / 2, 18);
+    for (const k of [0.04, 0.5, 0.97]) g.cil(0.2, 0.2, 0.05, k == 0.5 ? '#8b9195' : cl, ct * k, 0, 0, 0, 0, k_Kn / 2, 18);
+    (g.cil(0.15, 0.19, 0.3, br, ct - 0.12, -0.2, 0, 0, 0, 0, 14), g.cil(0.16, 0.13, 0.05, pt, ct - 0.12, -0.36, 0, 0, 0, 0, 14));
+    (g.osso([0.25, 0.22, 0.1], [ct * 0.55, 0.2, 0.1], 0.014, pt, 0.014), (q.rotation.z = -cai), q.add(g.fim({ roughness: 0.55 })), M.add(q));
+    (M.position.set(R, hy, 0), x.add(M), t.add(x));
+  }
+  // berco onde o tubo descansa
+  for (const k of [0.45, 0.86]) {
+    const X = A + R + ct * k,
+      Y = i + 2.44 + hy - Math.sin(cai) * ct * k - 0.2;
+    for (const g of L2) e.osso([X, i + y3 + 0.15, g * 0.5], [X, Y + 0.12, g * 0.19], 0.02, cz, 0.02);
+    e.cx(0.07, 0.04, 0.4, cz, X, Y, 0);
+  }
+  // para-lama inteirico, protetor lateral de aluminio e para-choque zebrado (so no caminhao)
+  const rd = (t.userData.wheels || []).map(q => q.position.x).filter(q => q < p + 0.6);
+  if (rd.length) {
+    const x0 = Math.min(...rd) - 0.62,
+      x1 = Math.max(...rd) + 0.62,
+      yp = i - 0.03;
+    for (const g of L2) {
+      (e.cx(x1 - x0, 0.035, 0.66, br, (x0 + x1) / 2, yp, g * 0.95), e.cx(x1 - x0, 0.12, 0.03, br, (x0 + x1) / 2, yp - 0.05, g * 1.27));
+      e.cx(0.035, 0.56, 0.66, br, x1 + 0.13, yp - 0.24, g * 0.95, 0, 0, 0.5);
+      x0 - n > 0.25 && e.cx(0.035, 0.4, 0.66, br, x0 - 0.09, yp - 0.17, g * 0.95, 0, 0, -0.5);
+      const c0 = x1 + 0.32,
+        c1 = Math.min(c0 + (o > 4 ? 2.1 : 2.5), a - 0.9);
+      for (const y of [0.56, 0.84]) e.cx(c1 - c0, 0.11, 0.035, al, (c0 + c1) / 2, y, g * 1.25);
+      for (const q of [c0 + 0.12, c1 - 0.12]) e.cx(0.05, i - 0.6, 0.05, '#3a4045', q, (i + 0.55) / 2, g * 1.2);
+    }
+    e.cx(0.1, 0.14, 2.36, '#eef0ee', n - 0.08, 0.6, 0);
+    for (let b = 0; b < 8; b++) e.cx(0.104, 0.142, 0.15, '#c21f2a', n - 0.08, 0.6, -1.05 + b * 0.3);
+    for (const g of [-0.42, 0.42]) e.cx(0.1, i - 0.7, 0.1, '#2a2f33', n - 0.02, (i + 0.55) / 2, g);
+  }
+  // faixa reta: marca pintada, ferrugem escorrida e refletivo
+  if (r) {
+    const LG = 1024,
+      AL = Math.max(64, Math.round((LG * 0.86) / h)),
+      mt = [0, 1].map(
+        k =>
+          new THREE.MeshStandardMaterial({
+            roughness: 0.6,
+            polygonOffset: !0,
+            polygonOffsetFactor: -1,
+            map: r(LG, AL, (q, w, H) => {
+              let se = 91 + k * 37;
+              const S = () => ((se = (se * 16807) % 2147483647), se / 2147483647),
+                pm = w / h;
+              ((q.fillStyle = br), q.fillRect(0, 0, w, H), (q.fillStyle = '#c9c5b8'), q.fillRect(0, H * 0.4, w, Math.max(1, pm * 0.02)));
+              for (let b = 0; b < 30 + h * 5; b++) {
+                const u = S() * w,
+                  z = (0.15 + S() * 0.6) * H,
+                  y = S() < 0.7 ? 0 : H * 0.42,
+                  G = q.createLinearGradient(0, y, 0, y + z);
+                (G.addColorStop(0, `rgba(${S() < 0.5 ? '150,92,48' : '120,112,96'},${0.1 + S() * 0.28})`), G.addColorStop(1, 'rgba(140,100,70,0)'), (q.fillStyle = G), q.fillRect(u, y, 1 + S() * pm * 0.035, z));
+              }
+              const cx = w / 2,
+                e2 = H * 0.8;
+              if (mc == 'sadia') {
+                const u = e2 / 560;
+                (q.save(), q.translate(cx - 365 * u, H * 0.06 - 70 * u), q.scale(u, u), sadia(q, '#c8281f', '#c8281f', 0), q.restore());
+              } else {
+                ((q.fillStyle = '#17703f'), (q.textAlign = 'center'), (q.textBaseline = 'middle'), (q.font = `italic 900 ${(H * 0.62) | 0}px "Arial Narrow",Arial`), q.fillText('COP\xC9RDIA', cx, H * 0.47, w * 0.8));
+              }
+              for (let u = 0, b = 0; u < w; u += pm * 0.3, b++) ((q.fillStyle = b % 2 ? '#e9e9e6' : '#c21f2a'), b % 4 < 2 && q.fillRect(u, H - pm * 0.065, pm * 0.3, pm * 0.055));
+            }),
+          }),
+      );
+    for (const g of L2) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(h, 0.86), mt[g > 0 ? 0 : 1]);
+      (b.position.set(p, i + (y2 + y3) / 2, g * (z2 + 0.006)), (b.rotation.y = g > 0 ? 0 : k_Kn), t.add(b));
+    }
+  }
   return c;
 }
 let k_KS = {
@@ -384,7 +466,7 @@ function k__1(t, e, n) {
     for (let c of [-0.43, 0.43]) i.cx(o, 0.16, 0.1, '#2a2f33', s, a[3] - 0.05, c);
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
-  t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e);
+  t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, 3.9, 'sadia');
   let r = i.fim({ roughness: 0.6 });
   return (t.add(r), t);
 }
@@ -551,7 +633,7 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0 }) {
     let b = new THREE.Mesh(r.lonaG, new THREE.MeshStandardMaterial({ color: '#2f5d8a', roughness: 0.85, side: 2 }));
     (b.position.set(h, p + 1.35 - 0.42, 0), b.scale.set(1, 0.62, 1), (b.castShadow = !0), i.add(b), (r.lona = b));
   }
-  {
+  if (t != 'racao') {
     let b = t == 'fria' || t == 'tanq' ? l.c : '#f6f1e2',
       _ = t == 'fria' && a,
       x = t == 'gran' ? 6.2 : t == 'basc' ? 5.6 : _ ? 8.6 : 6.4,

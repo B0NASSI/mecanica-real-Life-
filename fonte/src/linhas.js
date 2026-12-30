@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { quadro, sadia } from './pesados2.js';
+import { placa as placaE, aviso, setaPara, dist as distE } from './placas.js';
 
 /* Interior de Concordia: estradas de chao, morros e comunidades.
    Ligacoes reais: Vitoria fica no caminho da Guarani, e uma secundaria liga a Guarani a Santa Catarina.
@@ -47,7 +48,14 @@ const SI = [
   { id: 'guarani', n: 'Leiteria Linha Guarani', t: 1, p: [-660, -150], l: 1, k: 'leite', dono: 'Euclides M. Zanin', vila: 'LINHA GUARANI', cl: 'Seu Olivo' },
   { id: 'catarina', n: 'Armaz\xE9m Linha Santa Catarina', t: 2, p: [-1002, -20], l: 1, k: 'silo', vila: 'LINHA SANTA CATARINA', cl: 'Claudir' },
   { id: 'suruvi', n: 'Serraria Linha Suruvi', t: 3, p: [-660, 930], l: 1, k: 'serra', vila: 'LINHA SURUVI', cl: 'Ademar' },
+  { id: 'tverm', n: 'Granja Terra Vermelha', t: 0, p: [-525, 290], l: 1, k: 'porco', cl: 'Ivanir' },
+  { id: 'sbras', n: 'Granja Linha S\xE3o Br\xE1s', t: 1, p: [-580, -322], l: 1, k: 'porco', cl: 'Gentil' },
+  { id: 'outubro', n: 'Avi\xE1rio Linha Tr\xEAs de Outubro', t: 2, p: [-1034, -330], l: 1, k: 'aves', cl: 'Marlene' },
+  { id: 'sluiz', n: 'Leiteria Linha S\xE3o Luiz', t: 3, p: [-880, 915], l: 1, k: 'leite', cl: 'Darci' },
 ];
+
+const CURTO = { pinhal: 'LINHA PINHAL', carav: 'L. CARAVAGGIO', vitoria: 'LINHA VIT\xD3RIA', guarani: 'LINHA GUARANI', catarina: 'L. STA. CATARINA', suruvi: 'LINHA SURUVI', tverm: 'TERRA VERMELHA', sbras: 'L. S\xC3O BR\xC1S', outubro: 'TR\xCAS DE OUTUBRO', sluiz: 'L. S\xC3O LUIZ' },
+  LONGO = { tverm: 'TERRA VERMELHA', sbras: 'LINHA S\xC3O BR\xC1S', outubro: 'LINHA TR\xCAS DE OUTUBRO', sluiz: 'LINHA S\xC3O LUIZ', vitoria: 'LINHA VIT\xD3RIA' };
 
 export function criaLinhas({ P, nr, N, ds, i0, CH }) {
   const no = m => (((Math.round(m / ds) + i0) % N) + N) % N,
@@ -189,7 +197,16 @@ export function criaLinhas({ P, nr, N, ds, i0, CH }) {
     }
     return (campo = { k, m, nx });
   };
+  // o que cada trevo da rodovia anuncia, do mais perto ao mais longe
+  const trevos = [];
+  for (const l of L)
+    for (const [k, e0, i1] of [[l.a, 0, 9], [l.b, l.q.length - 1, l.q.length - 10]]) {
+      if (k == null) continue;
+      const v = sit.filter(s => s.t == l.i || (l.i != 3 && s.t != 3)).map(s => ({ n: CURTO[s.id], d: mede(s.x, s.z).m[vizinho(l.q[e0].x, l.q[e0].z)], t: s.t })).filter(s => s.d < 2600 && (s.t == l.i || s.d < 1500)).sort((a, b) => a.d - b.d);
+      trevos.push({ m: ((((k - i0) % N) + N) % N) * ds, l: l.i, i0: e0, i1, x: l.q[i1].x, z: l.q[i1].z, v });
+    }
   return {
+    trevos,
     L,
     sit,
     ocup,
@@ -210,11 +227,11 @@ export function criaLinhas({ P, nr, N, ds, i0, CH }) {
       }
       return (i < 0 && o.push([tx, tz]), { f, o });
     },
-    desenha: q => desenha(q, { L, sit, tg, CH, perto }),
+    desenha: q => desenha(q, { L, sit, tg, CH, perto, trevos, km: (x, z, s) => mede(s.x, s.z).m[vizinho(x, z)], P }),
   };
 }
 
-function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, perto }) {
+function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, perto, trevos, km, P }) {
   let se = 77123;
   const R = () => {
       se = (se + 1831565813) | 0;
@@ -317,6 +334,101 @@ function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, per
       }
       bloco(g);
     }
+  }
+  /* placas das linhas: tudo virado para quem vem dirigindo */
+  {
+    // i: ponto da linha; dir: sentido de quem le (1 = para o fim da linha); fica na mao direita
+    const poe = (l, i, dir, g, fora = 5.5) => {
+        i = Math.max(0, Math.min(l.q.length - 1, Math.round(i)));
+        const [tx, tz] = tg(l, i),
+          x = l.q[i].x - tz * dir * fora,
+          z = l.q[i].z + tx * dir * fora,
+          G = new THREE.Group();
+        (g.position.set(x, CH + alt(x, z), z), (g.rotation.y = Math.atan2(-tx * dir, -tz * dir)), G.add(g), bloco(G));
+      },
+      us = [];
+    // cada comunidade: nome grande na chegada, dos dois lados, e a propriedade no portao
+    for (const s of sit) {
+      const l = L[s.t],
+        nm = s.vila || LONGO[s.id],
+        pas = 78 / l.d,
+        ex = s.id == 'guarani' ? [['SEDE BRUM']] : [];
+      s.dono && us.push([s.t, s.i - 10], [s.t, s.i - 14], [s.t, s.i - 6]);
+      for (const dir of [1, -1]) {
+        const i = s.i - dir * pas;
+        if (i < 6 || i > l.q.length - 7) continue;
+        (poe(l, i, dir, placaE(tex, { w: 4.2, hr: 0.92, pe: 1.35, madeira: 1, linhas: [[nm], ...ex] })), us.push([s.t, i]));
+        // portao da propriedade: seta para o lado certo
+        const j = s.i - (dir * 24) / l.d,
+          [tx, tz] = tg(l, Math.round(j));
+        s.dono || poe(l, j, dir, placaE(tex, { w: 3.6, hr: 0.6, pe: 1.2, cor: 'b', madeira: 1, linhas: [[s.n.replace(/ (Linha )?[^ ]+( [^ ]+)*$/, '').toUpperCase() || s.n.toUpperCase(), '', setaPara(tx * dir, tz * dir, s.nx, s.nz)], [(s.cl || '').toUpperCase()]] }));
+        us.push([s.t, j]);
+      }
+    }
+    // boca de cada linha na rodovia: placa dupla, lida por quem passa nos dois sentidos
+    for (const t of trevos) {
+      const l = L[t.l],
+        k = Math.round(t.i0 ? l.b : l.a),
+        a = P[k],
+        b = P[(k + 3) % P.length],
+        h = hy(b.x - a.x, b.z - a.z),
+        rx = (b.x - a.x) / h,
+        rz = (b.z - a.z) / h,
+        q = l.q[t.i0 ? t.i0 - 2 : 2],
+        vx = t.x - l.q[t.i0].x,
+        vz = t.z - l.q[t.i0].z,
+        n = Math.min(4, t.v.length),
+        fz = sg => t.v.slice(0, n).map(s => [s.n, distE(s.d), setaPara(rx * sg, rz * sg, vx, vz)]),
+        g = placaE(tex, { w: 3.9, hr: 0.6, pe: 1.5, madeira: 1, linhas: fz(1), verso: fz(-1) }),
+        x = q.x + rx * 13,
+        z = q.z + rz * 13,
+        G = new THREE.Group();
+      (g.position.set(x, CH + alt(x, z), z), (g.rotation.y = Math.atan2(-rx, -rz)), G.add(g), bloco(G));
+      // quem volta da linha le o caminho da cidade
+      const dir = t.i0 ? 1 : -1,
+        cid = [-1520, 130],
+        fx = cid[0] - a.x,
+        fz2 = cid[1] - a.z,
+        lado = fx * rx + fz2 * rz > 0 ? 1 : -1;
+      poe(l, t.i0 ? t.i0 - 34 / l.d : 34 / l.d, dir, placaE(tex, { w: 3.6, hr: 0.62, pe: 1.5, linhas: [['CONC\xD3RDIA', '', setaPara(-vx, -vz, rx * lado, rz * lado)], ['RODOVIA', '30 m']] }));
+      poe(l, t.i0 ? t.i0 - 48 / l.d : 48 / l.d, -dir, aviso(tex, '40'), 4.6);
+    }
+    // encontro das tres linhas
+    const cr = [
+      { l: 0, fim: 1, n: ['tverm', 'pinhal', 'carav'] },
+      { l: 1, fim: 1, n: ['guarani', 'sbras', 'vitoria'] },
+      { l: 2, fim: 0, n: ['catarina', 'outubro'] },
+    ].map(c => {
+      const l = L[c.l],
+        i = c.fim ? l.q.length - 9 : 8,
+        j = c.fim ? l.q.length - 1 : 0;
+      return { ...c, l, i, vx: l.q[i].x - l.q[j].x, vz: l.q[i].z - l.q[j].z };
+    });
+    for (const c of cr) {
+      const [qx, qz] = [-c.vx, -c.vz],
+        ls = [];
+      for (const o of cr)
+        if (o != c)
+          for (const id of o.n.slice(0, 2).sort((a, b) => km(J[0], J[1], sit.find(s => s.id == a)) - km(J[0], J[1], sit.find(s => s.id == b)))) ls.push([CURTO[id], distE(km(J[0], J[1], sit.find(s => s.id == id))), setaPara(qx, qz, o.vx, o.vz)]);
+      poe(c.l, c.fim ? c.l.q.length - 1 - 30 / c.l.d : 30 / c.l.d, c.fim ? 1 : -1, placaE(tex, { w: 3.9, hr: 0.6, pe: 1.4, madeira: 1, linhas: ls }));
+    }
+    // curvas fechadas e gado
+    for (const l of L) {
+      let u = -99;
+      for (let i = 14; i < l.q.length - 14; i++) {
+        const a = tg(l, i - 4),
+          b = tg(l, i + 4),
+          g = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+        if (Math.abs(g) < 0.5 || (i - u) * l.d < 70) continue;
+        u = i;
+        for (const dir of [1, -1]) {
+          const j = i - (dir * 34) / l.d;
+          if (j < 9 || j > l.q.length - 9 || us.some(q => q[0] == l.i && Math.abs(q[1] - j) * l.d < 14)) continue;
+          (poe(l, j, dir, aviso(tex, g * dir > 0 ? 'cd' : 'ce'), 4.8), us.push([l.i, j]));
+        }
+      }
+    }
+    for (const s of sit) if (s.k == 'leite') for (const dir of [1, -1]) poe(L[s.t], s.i - (dir * 104) / L[s.t].d, dir, aviso(tex, 'boi'), 4.8);
   }
   // lavouras (na mesma grade do morro, para colar no chao) e capoes de mato
   {
@@ -500,18 +612,13 @@ function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, per
       ((s._e = '#d7c79c'), cx(20, 3.6, 12, '#d7c79c', 8, 1.8, b - 6), telh(20, 12, 8, 3.6, b - 6, 0.36, '#a9aeac'), cx(4, 2.6, 0.08, '#7b3b22', 8, 1.3, b + 0.05));
       for (const q of [-6, 6]) cx(1.8, 1.1, 0.08, '#33454d', 8 + q, 1.9, b + 0.05);
       placa(['SAL\xC3O COMUNIT\xC1RIO'], 7, 0.7, '#1f6b45', '#fff', ...at(W(8, b + 0.14), y0 + 3.05), s, an);
-      placa([s.vila], 5.4, 0.9, '#1f6b45', '#fff', ...at(W(26, -6.8), y0 + 2.1), s, an);
-      for (const q of [-2.4, 2.4]) cx(0.12, 2.6, 0.12, '#8b9397', 26 + q, 1.3, -6.95);
       for (const q of [-1, 1]) {
         const g0 = 46 + q * 17;
         for (const w of [-2.2, 2.2]) cx(0.1, 2.2, 0.1, '#f4f4f0', g0, 1.1, b - 8 + w);
         cx(0.1, 0.1, 4.5, '#f4f4f0', g0, 2.2, b - 8);
       }
       for (let i = 0; i < 4; i++) araucaria(d, ...at(W(-32 - i * 7, b - 12 + (i % 2) * 9), y0), 0.9 + R() * 0.5, R);
-      s.id == 'guarani' && placa(['SEDE BRUM', 'PQ. FRITZ PLAUMANN'], 3.6, 1.3, '#7a4a26', '#fff', ...at(W(-30, -6.8), y0 + 1.9), s, an);
     }
-    placa([s.n.toUpperCase()], 6.2, 0.75, '#f1ecdd', '#22343a', ...at(W(33, 6.4), y0 + 1.7), s, an + Math.PI);
-    for (const q of [-2.6, 2.6]) cx(0.12, 1.8, 0.12, '#6b523a', 33 + q, 0.9, 6.5);
     // placa do integrado, de frente para quem vem dos dois lados
     if (s.dono) {
       const ip = s.i - 10,
