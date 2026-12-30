@@ -38,6 +38,8 @@ troca('lights_physical_pars_fragment', 'reflectedLight.directDiffuse += irradian
   a == b && console.error('leve: sombra');
   ShaderChunk[k] = b;
 }
+// sombra desligada (estrada): nem le o mapa
+troca('shadowmap_pars_fragment', 'bool frustumTest = inFrustum', 'bool frustumTest = shadowIntensity > 0.0 && inFrustum');
 troca('lights_fragment_begin', '( directLight.visible && receiveShadow ) ? getShadow', '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow');
 troca('lights_fragment_maps', 'irradiance += getIBLIrradiance( geometryNormal );', 'vec3 irrAmb = getIBLIrradiance( geometryNormal ); irradiance += irrAmb;');
 troca(

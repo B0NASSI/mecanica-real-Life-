@@ -2871,7 +2871,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
                     : T[G.t]) || null;
       if (!me) continue;
       let Z = me.G.clone();
-      (Z.position.set(G.x, s + c(G.x, G.z), G.z), (Z.rotation.y = G.a), t.add(Z), X.push({ g: Z, x: G.x, z: G.z, v: 1 }));
+      (Z.position.set(G.x, s + c(G.x, G.z), G.z), (Z.rotation.y = G.a), t.add(Z), X.push({ g: Z, x: G.x, z: G.z, v: 1, a: G.a, M: me }));
     }
   }
   let re = 0,
@@ -2996,6 +2996,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
   }
   return {
     passo: Me,
+    parados: X,
     perto: (ve, G, $) => {
       let me = [];
       for (let Z of N)

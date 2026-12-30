@@ -373,6 +373,7 @@ function luzGalpao(t, e = []) {
   return {
     sun: n,
     hemi: a,
+    parado: 0, // na estrada nao desenha sombra
     dentro: e,
     passo(o, s, c, l) {
       let d = Math.min(1, o * 3);
@@ -383,7 +384,7 @@ function luzGalpao(t, e = []) {
       (n.target.position.set(u, 0, f),
         n.position.set(u + k_gv.x * 130, k_gv.y * 130, f + k_gv.z * 130),
         n.target.updateMatrixWorld(),
-        i++ % (l ? (k_Fa ? 3 : 1) : k_Fa ? 30 : 6) == 0 && (n.shadow.needsUpdate = !0));
+        this.parado || i++ % (l ? (k_Fa ? 3 : 1) : k_Fa ? 30 : 6) == 0 && (n.shadow.needsUpdate = !0));
     },
   };
 }

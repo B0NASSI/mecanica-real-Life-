@@ -191,22 +191,58 @@ export function criaSala(X) {
     g.ch = '';
   }
   // junta tudo por material e guarda as caixas do frangueiro separadas
-  function funde(m, chave) {
-    let L = pronto.get(chave);
-    if (!L) {
-      const u = m.userData,
-        G = juntaPorMaterial([m]),
-        I = [];
-      m.traverse(q => q.isInstancedMesh && I.push(q));
-      for (const q of I) G.add(q);
-      m.traverse(q => q.isMesh && !q.isInstancedMesh && q.geometry.dispose());
-      L = { G, frg: u.frg, h: u.height || 3.2, len: u.length || 7 };
-      pronto.set(chave, L);
-    }
-    // o mesmo modelo pode estar em uso por outro amigo: clona so os nos
-    const o = L.G.parent ? L.G.clone() : L.G;
+  function funde(m) {
+    const u = m.userData,
+      G = juntaPorMaterial([m]),
+      I = [];
+    m.traverse(q => q.isInstancedMesh && I.push(q));
+    for (const q of I) G.add(q);
+    m.traverse(q => q.isMesh && !q.isInstancedMesh && q.geometry.dispose());
+    return { G, frg: u.frg, h: u.height || 3.2, len: u.length || 7 };
+  }
+  // o cavalo ou caminhao e, se tiver, a carreta: [chave, como fazer]
+  const pecas = i => [
+    [
+      [i.m, i.g, i.c, i.t ? 1 : 0].join(),
+      () => {
+        const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
+        i.g && k__1(m, X.tex, 0, i.g);
+        return m;
+      },
+    ],
+    ...(i.t ? [['c' + i.t, () => criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0 })]] : []),
+  ];
+  const feita = ([k, f]) => pronto.get(k) || (pronto.set(k, funde(f())), pronto.get(k));
+  function usa(q) {
+    const L = feita(q),
+      // o mesmo modelo pode estar em uso por outro amigo: clona so os nos
+      o = L.G.parent && !L.aq ? L.G.clone() : L.G;
+    L.aq && fimAq(L);
     return { o, frg: o == L.G ? L.frg : null, h: L.h, len: L.len };
   }
+  // Montar um caminhao segura a tela por um instante. Entao e feito assim que o amigo entra,
+  // uma peca por vez, e ja mandado para a placa de video escondido debaixo do chao.
+  function fimAq(L) {
+    L.aq = 0;
+    L.G.traverse(q => (q.frustumCulled = !0));
+    L.G.position.y = 0;
+    L.G.parent && L.G.parent.remove(L.G);
+  }
+  setInterval(() => {
+    if (!con || document.hidden) return;
+    for (const L of pronto.values()) if (L.aq && --L.aq == 0) return fimAq(L);
+    for (const g of gente.values())
+      if (g.i && !g.o)
+        for (const q of pecas(g.i))
+          if (!pronto.has(q[0]))
+            try {
+              const L = feita(q);
+              ((L.aq = 2), (L.G.position.y = -400), L.G.traverse(e => (e.frustumCulled = !1)), X.cena.add(L.G));
+              return;
+            } catch {
+              return;
+            }
+  }, 300);
   const ENG = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 };
   function monta(g) {
     const i = g.i,
@@ -215,14 +251,9 @@ export function criaSala(X) {
       some(g);
       g.ch = ch;
       try {
-        const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
-        i.g && k__1(m, X.tex, 0, i.g);
-        const a = funde(m, [i.m, i.g, i.c, i.t ? 1 : 0].join());
+        const [a, b] = pecas(i).map(q => usa(q));
         ((g.o = a.o), (g.f = a.frg), (g.h = a.h), (g.len = a.len));
-        if (i.t) {
-          const c = funde(criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0 }), 'c' + i.t);
-          ((g.r = c.o), (g.f = c.frg || g.f));
-        }
+        if (b) ((g.r = b.o), (g.f = b.frg || g.f));
       } catch {
         ((g.o = new THREE.Group()), (g.h = 3), (g.len = 7));
       }
@@ -427,7 +458,7 @@ export function criaSala(X) {
       return online;
     },
     gente,
-    farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, hl: g.len / 2, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
+    farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
     // pontos no mapa
     pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, c: g.cor, n: g.i.n })),
     // lugar na fila de saida, para nao nascer um dentro do outro

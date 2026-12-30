@@ -80,6 +80,28 @@ gl_FragColor=vec4(o,1.);}`,
   pts.visible = false;
   pts.renderOrder = 5;
   cena.add(pts);
+  // mancha escura embaixo de cada veiculo, no lugar da sombra do sol
+  const MM = 48,
+    man = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: X.mancha, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      MM,
+    ),
+    mE = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  let nM = 0;
+  man.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  ((man.frustumCulled = false), (man.visible = false), (man.renderOrder = 1), cena.add(man));
+  function mancha(R, x, z, hx, hz, hl, hw) {
+    if (nM >= MM) return;
+    const [M, a, b, c] = mE,
+      f = hl * 0.7,
+      y1 = R.alto(x + hx * f, z + hz * f),
+      y0 = R.alto(x - hx * f, z - hz * f),
+      l = hl * 2.24,
+      w = hw * 3;
+    (a.set(hx, (y1 - y0) / (2 * f), hz).multiplyScalar(l), b.set(-hx * (y1 - y0) / (2 * f), 1, -hz * (y1 - y0) / (2 * f)), c.set(-hz * w, 0, hx * w));
+    (M.makeBasis(a, b, c), M.setPosition(x, (y0 + y1) / 2 + 0.025, z), man.setMatrixAt(nM++, M));
+  }
   let nP = 0;
   function luz(x, y, z, r, g, b, dx, dz, tam) {
     if (nP >= MAXP) return;
@@ -268,6 +290,7 @@ gl_FragColor=vec4(o,1.);}`,
   function entra() {
     ligada = 1;
     document.body.classList.add('rr');
+    ((X.SOL.parado = 1), (sol.shadow.intensity = spot.shadow.intensity = 0), (man.visible = true));
     base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, spn: spot.penumbra, sc: spot.color.clone() };
     postes || plantaPostes(X.rua());
     postes.g.visible = true;
@@ -278,6 +301,7 @@ gl_FragColor=vec4(o,1.);}`,
     solta();
     ligada = 0;
     document.body.classList.remove('rr');
+    ((X.SOL.parado = 0), (sol.shadow.intensity = 1), (sol.shadow.needsUpdate = spot.shadow.needsUpdate = true), (man.visible = false));
     cena.environmentIntensity = 1.15;
     cena.backgroundIntensity = base.bg;
     cena.fog.color.copy(base.fog);
@@ -334,12 +358,13 @@ gl_FragColor=vec4(o,1.);}`,
       spot.position.set(px, y + 1.25, pz);
       spot.target.position.set(ax, R.alto(ax, az) + (al ? 0.9 : -0.1), az);
       spot.target.updateMatrixWorld();
-      ((spot.angle = al ? 0.62 : 0.6), (spot.penumbra = 0.85), (spot.decay = 1.05), (spot.shadow.intensity = 0), spot.color.set('#ffe6bd'));
+      ((spot.angle = al ? 0.62 : 0.6), (spot.penumbra = 0.85), (spot.decay = 1.05), spot.color.set('#ffe6bd'));
       spot.intensity = (al ? 520 : 230) * Math.max(k, al ? 0.25 : 0);
     } else spot.intensity = 0;
     lampadas(al ? 2.2 : 1.1 * k, 0.9 * k);
     // pontos
-    nP = 0;
+    ((nP = 0), (nM = 0));
+    Math.abs(p.X) < 9 && Math.abs(p.Z) < 9 || mancha(R, p.X, p.Z, hx, hz, hl, (u.width || 1.8) / 2);
     const T = R.transito,
       H = X.altura();
     uH.value = H;
@@ -349,13 +374,28 @@ gl_FragColor=vec4(o,1.);}`,
       const q = R.reboque.position,
         a = R.yaw,
         rl = 11.2;
+      mancha(R, q.x - Math.cos(a) * 5.3, q.z + Math.sin(a) * 5.3, Math.cos(a), -Math.sin(a), 6.6, 1.25);
       veic(q.x - Math.cos(a) * rl, y, q.z + Math.sin(a) * rl, Math.cos(a), -Math.sin(a), 0, 1.25, 0, 1, 0, 1);
     }
     if (T)
       for (const q of T.perto(p.X, p.Z, 420)) {
+        Math.abs(q.x - p.X) + Math.abs(q.z - p.Z) < 200 && mancha(R, q.x, q.z, q.tx, q.tz, q.hl, q.hw);
         const fl = q.v.pis != null && piscou(t - q.v.pis);
         (k > 0.03 || fl) && veic(q.x, R.alto(q.x, q.z), q.z, q.tx, q.tz, q.hl, q.hw, fl, q.v.M.tipo > 0);
       }
+    if (T)
+      for (const q of T.parados)
+        if (q.v && Math.abs(q.x - p.X) + Math.abs(q.z - p.Z) < 200) {
+          const c = Math.cos(q.a),
+            s = -Math.sin(q.a),
+            e = q.M.cx || 0;
+          mancha(R, q.x + c * e, q.z + s * e, c, s, q.M.L / 2, q.M.W / 2);
+        }
+    for (const g of X.outros()) {
+      mancha(R, g.x, g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.2);
+      g.r && mancha(R, g.x - Math.cos(g.q) * 7, g.z + Math.sin(g.q) * 7, Math.cos(g.q), -Math.sin(g.q), 6.6, 1.25);
+    }
+    ((man.count = nM), (man.instanceMatrix.needsUpdate = true), (man.material.opacity = 0.8 - 0.4 * k));
     for (const g of X.outros()) (k > 0.03 || g.al) && veic(g.x, R.alto(g.x, g.z), g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.1, g.al, 1, 1, !g.r);
     if (k > 0.05 && postes)
       for (const [x, py, z] of postes.L) Math.abs(x - cam.position.x) + Math.abs(z - cam.position.z) < 480 && luz(x, py, z, 0.9 * k, 0.68 * k, 0.38 * k, 0, 0, 1.5);

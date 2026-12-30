@@ -4785,7 +4785,7 @@ function quadro(n) {
     (o === car &&
       (somb.position.set(o.position.x, o.position.y + 0.008, o.position.z),
       (somb.rotation.z = o.rotation.y),
-      (somb.visible = o.position.x < 9)),
+      (somb.visible = Math.abs(o.position.x) < 9 && Math.abs(o.position.z) < 9)),
       cameraDentro(cam, k_Oc.v / 3.6, k_Oc.st, o, ruaTela.c),
       PES.vivos(dt),
       PATIO.quadro(dt, cam, mode),
@@ -5092,7 +5092,7 @@ let VIDA = criaVida({
   get sala() { return SALA; },
 });
 const NOITE = criaNoite({
-  cena, spot: sol, sol: k_xT.sun, ceu: k_xT.hemi, l3, dentro: () => !!k_Zo.on, tex, diz, ef,
+  cena, SOL: k_xT, mancha: somb.material.map, spot: sol, sol: k_xT.sun, ceu: k_xT.hemi, l3, dentro: () => !!k_Zo.on, tex, diz, ef,
   rua: () => k_Oc,
   carro: () => ruaTela.car,
   motor: () => MOTOR_DE[(ruaTela.c || {}).mod] || 'om352',
@@ -5100,6 +5100,7 @@ const NOITE = criaNoite({
   altura: () => rd.domElement.height,
 });
 const SALA = criaSala({
+  cena,
   noite: NOITE,
   folha, topo, ev, diz, ef, tex,
   ver: +(((document.currentScript || {}).src || '').match(/v=(\d+)/) || [])[1] || 0,
