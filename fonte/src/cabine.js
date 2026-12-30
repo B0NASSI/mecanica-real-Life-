@@ -225,6 +225,7 @@ function criaPainelCarro(t, e, n) {
       [-0.01, 0.085],
       [0.13, 0.065],
     ])
+      (x && me < 0.1) ||
       (Ae.rb(0.018, me > 0.1 ? 0.17 : 0.1, Z, 0.006, k_Qu, Me, oe, E + me, 0, 0, 0.55),
         Ae.osso([Me + 0.02, oe + 0.02, E + me], [Me + 0.1, oe + 0.24, E + me], 0.009, '#3c4144'));
     let ve = r.x - (M ? 0.16 : 0.24),
@@ -478,96 +479,249 @@ function criaPainelCarro(t, e, n) {
       C('#303234', '#3f4550', 0.62),
       (N.estilo = 'almofada'));
   } else if (x) {
-    let X = n,
-      re = k_dA(n, 0.7),
-      Ae = u({ roughness: 0.34, metalness: 0.08 });
-    (Ae.p(
-      new THREE.CylinderGeometry(0.17, 0.17, T * 2 + 0.18, 26, 1, !1, 0, k_Rn * 2),
-      X,
-      y + 0.1,
-      v - 0.055,
-      0,
-      k_Rn / 2,
-      0,
-      0,
-      [1.25, 1, 0.95],
+    // Mercedes 1113, copiado da foto da cabine real. x para a frente, y para cima, z para a direita
+    let tinta = k_dA(n, 0.92),
+      pt = '#17191a',
+      cou = '#202325',
+      // o painel dobra para tras perto das colunas, senao fura o para-brisa curvo
+      dob = z => 0.17 * Math.pow(Math.max(0, Math.abs(z) - 0.74) / 0.16, 1.5),
+      calha = (perf, z0, z1, nz = 28) => {
+        let P = [],
+          I = [],
+          np = perf.length;
+        for (let i = 0; i <= nz; i++) {
+          let z = z0 + ((z1 - z0) * i) / nz;
+          for (let [a, b] of perf) P.push(a - dob(z), b, z);
+        }
+        for (let i = 0; i < nz; i++)
+          for (let k = 0; k < np - 1; k++) {
+            let q = i * np + k;
+            I.push(q, q + np, q + 1, q + 1, q + np, q + np + 1);
+          }
+        let g = new THREE.BufferGeometry();
+        return (g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), g.setIndex(I), g.computeVertexNormals(), g);
+      },
+      chapa = u({ roughness: 0.52, metalness: 0.03, side: THREE.DoubleSide });
+    // chapa pintada: topo, quina arredondada, face inclinada e aba de baixo
+    (chapa.p(
+      calha([[2.4, 1.772], [2.3, 1.766], [2.272, 1.762], [2.256, 1.752], [2.247, 1.738], [2.243, 1.728], [2.2, 1.61], [2.158, 1.497], [2.153, 1.484], [2.144, 1.478], [2.14, 1.472], [2.14, 1.452], [2.146, 1.446], [2.19, 1.446]], -0.93, 0.93, 44),
+      tinta,
     ),
-      Ae.rb(0.36, 0.05, T * 2 + 0.18, 0.02, X, y + 0.26, v + 0.075, 0),
-      Ae.pronto());
-    let Me = u();
-    (Me.rb(0.03, 0.035, T * 2 + 0.16, 0.012, k_Qu, y - 0.105, v - 0.13, 0),
-      Me.rb(0.08, 0.36, T * 2 + 0.14, 0.02, '#1b1d1e', y + 0.12, v - 0.34, 0),
-      Me.rb(0.74, 0.5, 0.5, 0.12, '#1d1f20', y - 0.3, S + 0.2, 0.06),
-      Me.pronto(o, { roughness: 0.95 }));
-    let oe = f(y - 0.215, v - 0.045, E - 0.03, 0.52),
-      ve = new THREE.Shape();
-    (ve.moveTo(-0.3, -0.105),
-      ve.lineTo(0.3, -0.105),
-      ve.quadraticCurveTo(0.315, 0.03, 0.2, 0.095),
-      ve.quadraticCurveTo(0, 0.15, -0.2, 0.095),
-      ve.quadraticCurveTo(-0.315, 0.03, -0.3, -0.105));
-    let G = new THREE.ExtrudeGeometry(ve, {
-        depth: 0.035,
-        bevelEnabled: !0,
-        bevelSize: 0.008,
-        bevelThickness: 0.008,
-        bevelSegments: 2,
-        curveSegments: 14,
-      }),
-      $ = u({ roughness: 0.6 });
-    ($.p(G, '#101213', 0, 0, -0.045), $.rb(0.24, 0.016, 0.012, 0.004, '#1f2224', -0.14, -0.09, 0.004));
-    for (let I = 0; I < 4; I++) $.cx(0.02, 0.006, 0.004, '#e8e6dc', -0.225 + I * 0.055, -0.09, 0.011);
-    ($.cil(0.016, 0.017, 0.018, '#1b1e20', -0.255, -0.045, 0.006, k_Rn / 2),
-      $.cil(0.016, 0.017, 0.018, '#1b1e20', -0.262, 0.015, 0.006, k_Rn / 2),
-      $.cil(0.017, 0.018, 0.018, '#b5271c', -0.205, -0.062, 0.008, k_Rn / 2),
-      $.cil(0.013, 0.014, 0.016, '#1b1e20', 0.245, -0.01, 0.006, k_Rn / 2),
-      $.cx(0.006, 0.03, 0.012, '#2b2f31', 0.215, -0.01, 0.008),
-      $.pronto(oe),
-      m(oe, -0.135, 0.005, 0.074, mostrador({ max: 120, p: 20, n: 'km/h', odo: 1 }), 'kmh', 120, { pc: '#f2f0e6' }),
-      m(
-        oe,
-        0.01,
-        0.028,
-        0.044,
-        mostrador({ max: 3500, p: 500, div: 100, sub: 1, pula: 2, n: 'rpm', fs: 44, verde: [1300, 2200], verm: [2900, 3500] }),
-        'rpm',
-        3500,
-        { pc: '#f2f0e6' },
-      ),
-      m(oe, 0.13, 0.018, 0.058, relogioDigital(), null),
-      h(oe, 0.13, 0.018, 0.058, k_Rn * 0.62, k_Rn * 0.38, 'ar', 10),
-      h(oe, 0.13, 0.018, 0.058, -k_Rn * 0.1, k_Rn * 0.16, 'agua', 120),
-      h(oe, 0.13, 0.018, 0.058, -k_Rn * 0.62, -k_Rn * 0.38, 'comb', 1),
-      h(oe, 0.13, 0.018, 0.058, k_Rn * 1.12, k_Rn * 0.84, 'oleo', 8));
-    for (let I = 0; I < 7; I++)
-      p(
-        oe,
-        -0.095 + I * 0.031,
-        0.098 - Math.abs(I - 3) * 0.0025,
-        ['#d23a26', '#d23a26', '#2fb36f', '#2b6bd0', '#2fb36f', '#d23a26', '#d23a26'][I],
-        0.009,
-      ).scale.set(1.2, 0.8, 0.4);
-    let me = f(y - 0.165, v - 0.03, E + 0.52, 0.5),
-      Z = u({ roughness: 0.6 });
-    (Z.rb(0.25, 0.22, 0.1, 0.02, '#3b3e40', 0, 0, -0.045),
-      Z.p(new THREE.TorusGeometry(0.045, 0.0035, 6, 28), '#1b1d1e', 0, -0.02, 0.006, 0, 0, 0, [1.25, 0.85, 1]),
-      Z.rb(0.085, 0.018, 0.014, 0.008, '#1b1d1e', 0, 0.075, 0.008));
-    for (let I of [-0.175, 0.175])
-      (Z.rb(0.03, 0.15, 0.016, 0.008, '#141617', I, 0, -0.002), Z.rb(0.022, 0.03, 0.02, 0.006, '#2b2f31', I, 0.045, 0.01));
-    (Z.rb(0.27, 0.19, 0.1, 0.045, '#2f3234', 0.36, 0, -0.049),
-      Z.p(new THREE.TorusGeometry(0.024, 0.007, 8, 16, k_Rn), '#1b1d1e', 0.36, 0.08, 0.008),
-      Z.pronto(me));
-    let F = u(),
-      P = [y - 0.05, r.y + 0.62, E + 0.1];
-    for (let I = 1; I <= 90; I++) {
-      let w = I / 90,
-        U = E + 0.1 + w * 0.42,
-        V = r.y + 0.62 - Math.sin(w * k_Rn) * 0.075,
-        k = w * k_Rn * 2 * 16,
-        q = [y - 0.05 + Math.cos(k) * 0.014, V + Math.sin(k) * 0.014, U];
-      (F.osso(P, q, 0.0035, '#101213'), (P = q));
+      chapa.pronto());
+    let esc = u({ roughness: 0.9, side: THREE.DoubleSide });
+    // borracha do vidro, vao escuro embaixo do painel, caixas de roda e forro do pe
+    (esc.p(calha([[2.37, 1.79], [2.335, 1.796], [2.312, 1.786], [2.305, 1.768]], -0.93, 0.93, 44), '#0e1011'),
+      esc.p(calha([[2.19, 1.45], [2.26, 1.44], [2.3, 1.36], [2.34, 1.02]], -0.93, 0.93, 30), '#101213'));
+    for (let q of [-1, 1]) esc.rb(1.3, 0.42, 0.52, 0.05, '#191b1c', 1.86, 1.205, q * 0.82);
+    esc.pronto();
+    let par = u({ metalness: 0.7, roughness: 0.35 });
+    for (let i = 0; i < 9; i++) par.cil(0.0045, 0.0045, 0.004, '#8b9397', 2.139, 1.462, -0.7 + i * 0.175, 0, 0, k_Rn / 2, 1, 8);
+    par.pronto();
+
+    // quadro de instrumentos
+    let A0 = 0.35,
+      oe = f(2.2, 1.607, E, A0),
+      fo = new THREE.Shape();
+    (fo.moveTo(-0.285, -0.118),
+      fo.lineTo(0.2, -0.118),
+      fo.quadraticCurveTo(0.232, -0.112, 0.24, -0.07),
+      fo.quadraticCurveTo(0.256, 0.055, 0.16, 0.098),
+      fo.quadraticCurveTo(0.03, 0.134, -0.12, 0.112),
+      fo.quadraticCurveTo(-0.262, 0.088, -0.296, 0),
+      fo.quadraticCurveTo(-0.314, -0.07, -0.305, -0.1),
+      fo.quadraticCurveTo(-0.3, -0.118, -0.285, -0.118));
+    let q1 = u({ roughness: 0.66 });
+    (q1.p(new THREE.ExtrudeGeometry(fo, { depth: 0.02, bevelEnabled: !0, bevelSize: 0.009, bevelThickness: 0.009, bevelSegments: 3, curveSegments: 16 }), pt, 0, 0, -0.008),
+      // copinho fundo de cada relogio
+      q1.p(new THREE.TorusGeometry(0.082, 0.011, 10, 44), '#24282a', -0.118, -0.018, 0.022),
+      q1.p(new THREE.TorusGeometry(0.069, 0.009, 10, 44), '#24282a', 0.13, 0.004, 0.022));
+    // botoes redondos riscados, chave e puxadores
+    for (let [a, b, c] of [
+      [-0.252, 0.022, 0.0165],
+      [-0.238, -0.088, 0.0165],
+      [-0.2, -0.09, 0.015],
+      [0.215, -0.062, 0.013],
+    ]) {
+      (q1.cil(c, c * 1.12, 0.018, '#2a2e30', a, b, 0.03, k_Rn / 2), q1.cil(c * 0.62, c * 0.7, 0.012, '#0f1112', a, b, 0.043, k_Rn / 2));
+      for (let i = 0; i < 6; i++) q1.cx(0.003, c * 2, 0.012, '#3b4043', a, b, 0.032, 0, 0, (i / 6) * k_Rn);
     }
-    (F.pronto(), j(y - 0.03, v + 0.138, E + 0.47, 0.25, -0.42), C('#17191a', '#242728', 0.6), (N.estilo = 'dois'));
+    (q1.cil(0.012, 0.012, 0.004, '#050606', -0.257, -0.028, 0.022, k_Rn / 2),
+      q1.cil(0.0105, 0.012, 0.014, '#d9cfb4', -0.212, 0.074, 0.03, k_Rn / 2),
+      q1.cx(0.052, 0.03, 0.002, '#e4e8ea', 0.012, 0.03, 0.0225),
+      q1.cx(0.052, 0.01, 0.002, '#3f73c4', 0.012, 0.045, 0.0232),
+      q1.cx(0.04, 0.003, 0.002, '#8b9397', 0.012, 0.03, 0.0235),
+      q1.cx(0.034, 0.003, 0.002, '#8b9397', 0.009, 0.022, 0.0235),
+      q1.cx(0.05, 0.007, 0.003, '#7a6a4a', 0.01, -0.095, 0.022),
+      q1.pronto(oe));
+    let q2 = u({ metalness: 0.85, roughness: 0.22 });
+    (q2.p(new THREE.TorusGeometry(0.0145, 0.003, 8, 24), k_Ms, -0.228, 0.05 - 0.002, 0.023),
+      q2.cil(0.0135, 0.0135, 0.006, '#3a2f22', -0.228, 0.048, 0.022, k_Rn / 2),
+      q2.cx(0.004, 0.017, 0.022, k_Ms, -0.228, 0.048, 0.032),
+      q2.cil(0.006, 0.008, 0.02, k_Ms, -0.155, 0.083, 0.03, k_Rn / 2),
+      q2.bola(0.0095, k_Ms, -0.155, 0.083, 0.043),
+      q2.cil(0.009, 0.011, 0.016, k_Ms, 0.092, 0.086, 0.028, k_Rn / 2),
+      q2.cil(0.006, 0.006, 0.02, k_Ms, 0.162, 0.082, 0.03, k_Rn / 2),
+      q2.bola(0.008, k_Ms, 0.162, 0.088, 0.043),
+      q2.cil(0.007, 0.007, 0.01, '#e8e6dc', -0.206, -0.05, 0.027, k_Rn / 2),
+      q2.pronto(oe));
+    p(oe, -0.228, -0.056, '#a01f24', 0.0105).position.z = 0.026;
+    // velocimetro com o conta-giros dentro
+    let velo = k_v6(512, 512, (t, w) => {
+        let c = w / 2,
+          an = v => k_Ku + v * k_Su,
+          risco = (v, a, b, l, cor = '#eceae0') => {
+            let q = an(v);
+            ((t.strokeStyle = cor), (t.lineWidth = l), t.beginPath(), t.moveTo(c + Math.cos(q) * a, c + Math.sin(q) * a), t.lineTo(c + Math.cos(q) * b, c + Math.sin(q) * b), t.stroke());
+          },
+          arco = (r, a, b, l, cor) => ((t.strokeStyle = cor), (t.lineWidth = l), t.beginPath(), t.arc(c, c, r, an(a), an(b)), t.stroke());
+        ((t.fillStyle = '#0d0f10'), t.beginPath(), t.arc(c, c, c - 2, 0, 7), t.fill());
+        for (let i = 0; i <= 24; i++) risco(i / 24, 244, i % 4 ? (i % 2 ? 228 : 220) : 206, i % 4 ? 4 : 9);
+        ((t.fillStyle = '#eceae0'), (t.textAlign = 'center'), (t.textBaseline = 'middle'), (t.font = '700 46px Arial'));
+        for (let i = 0; i <= 6; i++) t.fillText(String(i * 20), c + Math.cos(an(i / 6)) * 168, c + Math.sin(an(i / 6)) * 168);
+        (arco(118, 13 / 35, 22 / 35, 14, '#2fb36f'), arco(118, 29 / 35, 1, 14, '#d23a26'));
+        for (let i = 0; i <= 14; i++) risco(i / 14, 126, i % 2 ? 114 : 106, 4);
+        t.font = '700 24px Arial';
+        for (let i = 0; i <= 7; i++) t.fillText(String(i * 5), c + Math.cos(an(i / 7)) * 86, c + Math.sin(an(i / 7)) * 86);
+        ((t.font = '700 22px Arial'), t.fillText('km/h', c, c + 150), t.fillText('x100', c, c + 66));
+        ((t.fillStyle = '#000'), t.fillRect(c - 66, c + 176, 132, 36), (t.fillStyle = '#eceae0'), (t.font = '700 30px "Courier New",monospace'), t.fillText('158617', c, c + 195));
+      }),
+      gira = (r, k, max, cor, z) => {
+        let F = new THREE.Group(),
+          P = u({ emissive: '#ffffff', emissiveIntensity: 0.12 });
+        (F.position.set(-0.118, -0.018, z), P.cx(r, r * 0.055, 0.002, cor, r * 0.5, 0, 0), P.cil(0.007, 0.007, 0.005, '#d8d6cc', 0, 0, 0.001, k_Rn / 2), P.pronto(F), oe.add(F), s.push({ p: F, k, max, v: 0 }));
+      };
+    let rel = new THREE.Group();
+    ((rel.position.z = 0.017), oe.add(rel));
+    (m(rel, -0.118, -0.018, 0.074, velo, 'kmh', 120, { pc: '#f4f2ea', aro: '#3b4043' }), gira(0.036, 'rpm', 3500, '#ff5a35', 0.029));
+    // relogio conjugado: ar em cima, temperatura, diesel e oleo
+    (m(rel, 0.13, 0.004, 0.061, relogioDigital(), null, 0, { aro: '#c9ced0' }),
+      h(rel, 0.13, 0.004, 0.061, k_Rn * 0.62, k_Rn * 0.38, 'ar', 10),
+      h(rel, 0.13, 0.004, 0.061, -k_Rn * 0.1, k_Rn * 0.16, 'agua', 120),
+      h(rel, 0.13, 0.004, 0.061, -k_Rn * 0.62, -k_Rn * 0.38, 'comb', 1),
+      h(rel, 0.13, 0.004, 0.061, k_Rn * 1.12, k_Rn * 0.84, 'oleo', 8));
+    // teclas e luzes de aviso em cima
+    let luz = k_v6(560, 64, (t, w, H) => {
+        ((t.fillStyle = '#0b0c0d'), t.fillRect(0, 0, w, H), (t.textAlign = 'center'), (t.textBaseline = 'middle'));
+        [['#3a3f43', '\u21c4'], ['#3a3f43', '\u2600'], ['#2f7fd0', '\u25d0'], ['#3a3f43', '\u2b58'], ['#c02a2e', 'STOP'], ['#3a3f43', '+ \u2212'], ['#3a3f43', '\u26a0']].forEach(([cor, tx], i) => {
+          ((t.fillStyle = cor), t.fillRect(i * 80 + 4, 5, 72, 54), (t.fillStyle = '#ffffff22'), t.fillRect(i * 80 + 4, 5, 72, 16));
+          ((t.fillStyle = '#eef1f2'), (t.font = `700 ${tx.length > 2 ? 24 : 34}px Arial`), t.fillText(tx, i * 80 + 40, 34));
+        });
+      }),
+      fai = d(new THREE.Mesh(new THREE.PlaneGeometry(0.196, 0.0225), new THREE.MeshStandardMaterial({ map: luz, roughness: 0.4, emissive: '#fff', emissiveMap: luz, emissiveIntensity: 0.3 })), oe);
+    (l.push(luz), fai.position.set(-0.024, 0.093, 0.0225), (fai.rotation.z = -0.03));
+
+    // meio do painel: radio, tampa com o oval e as duas grades em pe
+    let me = f(2.201, 1.607, 0.075, A0),
+      Z = u({ roughness: 0.5 });
+    (Z.rb(0.32, 0.096, 0.03, 0.012, '#1c1f20', 0, 0.066, 0.002),
+      Z.rb(0.32, 0.135, 0.036, 0.016, '#232728', 0, -0.054, 0.002),
+      Z.p(new THREE.TorusGeometry(0.052, 0.003, 8, 36), '#0c0e0f', 0, -0.052, 0.02, 0, 0, 0, [1.5, 0.86, 1]),
+      Z.cil(0.05, 0.05, 0.003, '#2b2f31', 0, -0.052, 0.019, k_Rn / 2, 0, 0, [1.48, 1, 0.84], 30));
+    for (let q of [-0.192, 0.192]) {
+      Z.rb(0.036, 0.215, 0.022, 0.01, '#121415', q, 0, 0.002);
+      for (let i = 0; i < 11; i++) Z.cx(0.024, 0.005, 0.008, '#33383a', q, -0.082 + i * 0.0165, 0.0135, 0.5);
+    }
+    // porta-luvas abaulado, com puxador cromado
+    let lu = f(2.196, 1.607, 0.545, A0);
+    Z.pronto(me);
+    let L1 = u({ roughness: 0.36 });
+    (L1.rb(0.4, 0.2, 0.09, 0.044, '#1d2021', 0, 0.012, 0.004), L1.rb(0.37, 0.05, 0.05, 0.022, '#15181a', 0, -0.085, 0.004), L1.pronto(lu));
+    let L2 = u({ metalness: 0.85, roughness: 0.25 });
+    (L2.cx(0.38, 0.0035, 0.004, '#aeb4b7', 0, -0.062, 0.04),
+      L2.cil(0.011, 0.013, 0.012, k_Ms, 0, 0.088, 0.044, k_Rn / 2),
+      L2.rb(0.034, 0.008, 0.014, 0.003, k_Ms, 0, 0.088, 0.054),
+      L2.pronto(lu));
+    j(2.2035, 1.676, 0.075, A0);
+
+    // tampa do motor em courvin vinho, aba preta do meio e assoalho
+    let mo = u({ roughness: 0.88 });
+    (mo.rb(0.62, 0.42, 0.46, 0.09, '#43262e', 2.02, 1.21, 0.08),
+      mo.rb(0.3, 0.02, 0.32, 0.008, '#4d2d36', 1.94, 1.422, 0.08),
+      mo.rb(0.07, 0.2, 0.42, 0.02, cou, 2.17, 1.385, 0.08, 0, 0, -0.35),
+      mo.rb(0.5, 0.05, 0.05, 0.015, '#15181a', 1.98, 1.02, -0.16));
+    for (let i = 0; i < 5; i++) mo.cx(0.28, 0.003, 0.004, '#311a21', 1.94, 1.434, -0.04 + i * 0.06);
+    mo.pronto();
+
+    // banco inteirico com a capa de tecido e banco do motorista cinza
+    let felpa = (cor, risca) =>
+        k_v6(256, 256, (t, w, H) => {
+          ((t.fillStyle = cor), t.fillRect(0, 0, w, H));
+          for (let i = 0; i < 9000; i++) {
+            let v = Math.random();
+            ((t.fillStyle = v < 0.5 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.10)'), t.fillRect(Math.random() * w, Math.random() * H, 2, risca ? 2 : 3 + v * 4));
+          }
+          if (risca) for (let i = 0; i < 40; i++) ((t.fillStyle = 'rgba(190,120,60,.35)'), t.fillRect(Math.random() * w, Math.random() * H, 3, 3));
+        }),
+      fofo = (a, b, c, X, Y, W, mat, amp, R = 0.055) => {
+        let g = new THREE.BoxGeometry(a, b, c, 14, 10, Math.round(c * 34)),
+          q = g.attributes.position,
+          cl = (v, h) => Math.max(-h, Math.min(h, v));
+        for (let i = 0; i < q.count; i++) {
+          let x = q.getX(i),
+            y = q.getY(i),
+            z = q.getZ(i),
+            ix = cl(x, a / 2 - R),
+            iy = cl(y, b / 2 - R),
+            iz = cl(z, c / 2 - R),
+            dx = x - ix,
+            dy = y - iy,
+            dz = z - iz,
+            m = Math.hypot(dx, dy, dz) || 1,
+            k = (R + Math.sin(x * 31 + z * 17) * Math.sin(z * 27 - y * 21) * amp) / m;
+          q.setXYZ(i, ix + dx * k, iy + dy * k, iz + dz * k);
+        }
+        g.computeVertexNormals();
+        return d(new THREE.Mesh(g, mat)).position.set(X, Y, W);
+      },
+      pano = (cor, r) => {
+        let q = felpa(cor, r);
+        return ((q.wrapS = q.wrapT = THREE.RepeatWrapping), q.repeat.set(2, 2), l.push(q), new THREE.MeshStandardMaterial({ map: q, bumpMap: q, bumpScale: 1.5, roughness: 1 }));
+      },
+      m1 = pano(k_dA(n, 0.6)),
+      m2 = pano('#8d9092', 1),
+      m3 = new THREE.MeshStandardMaterial({ color: '#222527', roughness: 0.7 });
+    (fofo(0.54, 0.2, 0.89, 1.5, 1.245, 0.3, m1, 0.007),
+      fofo(0.17, 0.54, 0.89, 1.24, 1.54, 0.3, m1, 0.007),
+      fofo(0.52, 0.19, 0.55, 1.5, 1.243, -0.46, m3, 0.001),
+      fofo(0.45, 0.2, 0.38, 1.49, 1.246, -0.46, m2, 0.003),
+      fofo(0.16, 0.53, 0.55, 1.24, 1.54, -0.46, m3, 0.001),
+      fofo(0.17, 0.46, 0.38, 1.243, 1.54, -0.46, m2, 0.003));
+
+    // coluna de direcao, alavanca de seta cromada, freio de mao e pedais
+    let co = u({ roughness: 0.55, metalness: 0.15 });
+    (co.osso([1.985, 1.548, E], [2.26, 1.177, E], 0.024, '#1d2022'),
+      co.osso([2.005, 1.521, E], [2.075, 1.427, E], 0.037, '#24282a'),
+      co.osso([2.1, 1.35, E - 0.06], [2.24, 1.4, E - 0.12], 0.012, '#8a6a4a'),
+      co.osso([1.72, 1.09, -0.135], [1.82, 1.4, -0.15], 0.0095, '#1a1c1d'),
+      co.bola(0.021, '#b98a7c', 1.827, 1.425, -0.151, [0.9, 1.7, 0.9]),
+      co.rb(0.03, 0.115, 0.085, 0.012, '#8e2c2c', 2.09, 1.2, E - 0.095, 0, 0, 0.55),
+      co.rb(0.03, 0.115, 0.085, 0.012, '#6f7678', 2.09, 1.2, E + 0.025, 0, 0, 0.55),
+      co.pronto());
+    let cr = u({ metalness: 0.85, roughness: 0.22 });
+    (cr.osso([2.03, 1.49, E - 0.03], [1.985, 1.51, E - 0.2], 0.0055, k_Ms), cr.bola(0.013, '#dfe3e4', 1.983, 1.511, E - 0.207), cr.pronto());
+
+    // portas em courvin preto com gomos deitados, manivela e trinco cromados
+    for (let q of [-1, 1]) {
+      let po = u({ roughness: 0.62 }),
+        z = q * 1.0;
+      po.rb(0.92, 0.66, 0.03, 0.01, '#141617', 1.63, 1.4, z + q * 0.02);
+      for (let i = 0; i < 6; i++) po.rb(0.9, [0.15, 0.1, 0.07, 0.07, 0.07, 0.13][i], 0.034, 0.014, cou, 1.63, [1.645, 1.515, 1.425, 1.35, 1.275, 1.17][i], z + q * 0.004);
+      (po.rb(0.96, 0.045, 0.07, 0.016, tinta, 1.63, 1.745, z + q * 0.02), po.pronto());
+      let cm = u({ metalness: 0.55, roughness: 0.3 }),
+        zi = z - q * 0.02;
+      (cm.cil(0.021, 0.024, 0.014, k_Ms, 1.86, 1.62, zi, k_Rn / 2),
+        cm.osso([1.86, 1.62, zi - q * 0.012], [1.852, 1.53, zi - q * 0.018], 0.0065, k_Ms),
+        cm.cil(0.009, 0.009, 0.036, '#e9e4d6', 1.852, 1.53, zi - q * 0.034, k_Rn / 2),
+        cm.cil(0.018, 0.02, 0.012, k_Ms, 1.63, 1.615, zi, k_Rn / 2),
+        cm.osso([1.63, 1.615, zi - q * 0.012], [1.55, 1.612, zi - q * 0.016], 0.0065, k_Ms),
+        cm.osso([1.72, 1.61, zi], [1.705, 1.635, zi - q * 0.022], 0.005, k_Ms),
+        cm.pronto());
+    }
+    // correntinha pendurada no vidro
+    let qs = u({ roughness: 0.8 });
+    for (let i = 0; i < 24; i++) qs.p(new THREE.TorusGeometry(0.006, 0.0016, 5, 8), '#6d7478', 2.1, 2.26 - i * 0.0095, -0.8, 0, i % 2 ? k_Rn / 2 : 0, 0, [0.75, 1, 1]);
+    qs.pronto();
+    ((N.estilo = 'mb'), (N.r = 0.272), (N.x = -0.043), (N.y = -0.025), (N.p = -0.05));
   } else if (e == 'valmet') N.estilo = 'tres';
   else {
     let X = /besouro|kombi/.test(e),
@@ -637,7 +791,7 @@ function criaPainelCarro(t, e, n) {
       Ae = re.count,
       Me = new Float32Array(Ae * 3),
       oe = new THREE.Color(_ || !M ? '#8d8c86' : '#a7a294'),
-      ve = new THREE.Color(_ ? '#3a3c3e' : M || /besouro|kombi/.test(e) ? k_dA(n, 0.62) : '#2b2d2f');
+      ve = new THREE.Color(_ ? '#3a3c3e' : M || /besouro|kombi/.test(e) ? k_dA(n, x ? 0.85 : 0.62) : '#2b2d2f');
     for (let G = 0; G < Ae; G++) {
       let $ = re.getY(G) > 0.55 ? oe : ve;
       Me.set([$.r, $.g, $.b], G * 3);
@@ -646,6 +800,7 @@ function criaPainelCarro(t, e, n) {
       (ne = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.85, side: THREE.BackSide })));
   }
   let Q = t.children.filter(X => X.name == 'painel');
+  o.name = 'interior';
   return {
     G: o,
     n0: N,
@@ -690,7 +845,7 @@ function criaVolante(t, e) {
       }
       (m.translate(f / 2 + 0.02, 0, 0), m.rotateZ(s), n.p(m, a));
     },
-    o = i == 'almofada' ? 0.0175 : i == 'dois' ? 0.0165 : 0.0125;
+    o = i == 'mb' ? 0.0112 : i == 'almofada' ? 0.0175 : i == 'dois' ? 0.0165 : 0.0125;
   if ((n.p(new THREE.TorusGeometry(t, o, 12, 56), a), i == 'quatro')) {
     for (let s of [k_Rn * 0.36, k_Rn * 0.8, k_Rn * 1.36, k_Rn * 1.8]) r(s, 0.02, 0.014, 0.012);
     (n.cil(0.036, 0.04, 0.03, a, 0, 0, -0.002, k_Rn / 2),
@@ -701,6 +856,18 @@ function criaVolante(t, e) {
     (n.cil(0.044, 0.05, 0.028, a, 0, 0, -0.002, k_Rn / 2),
       n.cil(0.034, 0.034, 0.01, e.aro2 ? '#b9a06a' : a, 0, 0, 0.014, k_Rn / 2),
       n.cil(0.026, 0.026, 0.012, e.miolo || a, 0, 0, 0.016, k_Rn / 2));
+  } else if (i == 'mb') {
+    // dois raios caidos que abrem perto do aro, miolo alto com a estrela
+    for (let s of [-0.2, k_Rn + 0.2]) (r(s, 0.036, 0.052, 0.013, -0.004), n.osso([Math.cos(s) * 0.05, Math.sin(s) * 0.05, 0.002], [Math.cos(s) * (t - 0.012), Math.sin(s) * (t - 0.012), 0.001], 0.0095, a));
+    (n.cil(0.05, 0.043, 0.05, '#2b2f32', 0, 0, -0.012, k_Rn / 2, 0, 0, 1, 32),
+      n.cil(0.043, 0.05, 0.012, '#2b2f32', 0, 0, 0.019, k_Rn / 2, 0, 0, 1, 32),
+      n.cil(0.034, 0.034, 0.006, '#08090a', 0, 0, 0.0255, k_Rn / 2, 0, 0, 1, 32),
+      n.p(new THREE.TorusGeometry(0.0315, 0.0023, 8, 36), '#c9ced0', 0, 0, 0.029));
+    for (let s = 0; s < 3; s++) {
+      let c = k_Rn / 2 + (s * 2 * k_Rn) / 3,
+        l = new THREE.ConeGeometry(0.0062, 0.031, 4);
+      (l.translate(0, 0.0155, 0), l.scale(1, 1, 0.45), n.p(l, '#d5dadc', 0, 0, 0.029, 0, 0, c - k_Rn / 2));
+    }
   } else if (i == 'dois') {
     for (let s of [-0.1, k_Rn + 0.1]) r(s, 0.075, 0.04, 0.018);
     (n.p(rbox(t * 0.66, t * 0.34, 0.03, 0.014), a, 0, -0.016, 0.002),

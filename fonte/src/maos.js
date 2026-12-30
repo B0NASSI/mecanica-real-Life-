@@ -236,9 +236,9 @@ function criaMaoCena() {
     entra(p, A) {
       if (((s = p), (i = p.userData.vol), !i)) return !1;
       (l !== p && (c && c.fora(), (c = criaPainelCarro(p, p.userData.id, A || '#2f6b5a')), (l = p)),
-        h(i.r, c ? c.n0 : {}),
+        h((c && c.n0.r) || i.r, c ? c.n0 : {}),
         c && c.entra(),
-        n.position.set(i.x - 0.012, i.y, i.z));
+        n.position.set(i.x - 0.012 + ((c && c.n0.x) || 0), i.y + ((c && c.n0.y) || 0), i.z));
       let g = new k_hA(-1, i.tilt, 0).normalize(),
         b = m.clone().cross(g).normalize(),
         _ = g.clone().cross(b);
@@ -265,7 +265,7 @@ function criaMaoCena() {
       (o && o.forEach(M => (M.visible = Math.abs(_) + Math.abs(x) < 0.22)), s.updateMatrixWorld(!0));
       let M = Math.min(1, g / 28) * 0.0032;
       (p.position.set(u.x, u.y + Math.sin(A * 31) * M + Math.sin(A * 17) * M * 0.7, u.z), s.localToWorld(p.position));
-      let y = -0.2 + x,
+      let y = -0.2 + ((c && c.n0.p) || 0) + x,
         v = b + _,
         T = new k_hA(u.x + Math.cos(v) * Math.cos(y) * 6, u.y + Math.sin(y) * 6, u.z + Math.sin(v) * Math.cos(y) * 6);
       (s.localToWorld(T), p.lookAt(T));
