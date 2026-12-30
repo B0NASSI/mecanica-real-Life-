@@ -52,7 +52,8 @@ function sujaMaterial(
       f && (t.defines.DCO = ''),
       Object.assign(m, {
         tD: { value: k_v0(s + '.webp') },
-        tN: { value: k_v0(s + '_n.webp') },
+        // no celular o relevo nao e lido pela placa: nem baixa
+        tN: { value: k_Fa ? null : k_v0(s + '_n.webp') },
         dT: { value: 1 / c },
         dK: { value: l },
         dKn: { value: d },

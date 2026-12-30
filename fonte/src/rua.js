@@ -1,4 +1,4 @@
-import { raleia } from './raleia.js';
+import { raleia, indexa } from './raleia.js';
 import * as THREE from 'three';
 import { k_Fc } from './radio.js';
 import { k_Fa, sujaMaterial, k_v0, k_WS } from './chao.js';
@@ -3447,6 +3447,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (De.material.dispose(), (De.material = je), (De.castShadow = we), Gn.add(De));
       },
       Zt = ae => {
+        ae.traverse(x => x.isMesh && !x.isInstancedMesh && !x.geometry.groups.length && indexa(x.geometry));
         let je = new THREE.Box3().setFromObject(ae).getBoundingSphere(new THREE.Sphere());
         (i.add(ae), y.push({ g: ae, x: je.center.x, z: je.center.z, r: je.radius }));
       },

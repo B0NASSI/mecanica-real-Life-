@@ -2,6 +2,48 @@ import * as THREE from 'three';
 // Emagrece a copia distante de um veiculo: vertices da mesma celulinha viram um so e os
 // triangulos que somem dentro dela sao jogados fora. O carro de perto nunca passa por aqui.
 // Tabelas de espalhamento em vetores: roda no meio do jogo sem dar tranco.
+// junta vertices exatamente iguais de uma malha solta: mesma imagem, menos memoria e menos conta
+export function indexa(g) {
+  const A = Object.values(g.attributes),
+    n = g.attributes.position.count;
+  if (g.index || n < 300 || Object.keys(g.morphAttributes).length || A.some(a => !(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute)) return g;
+  let T = 1024;
+  while (T < n * 1.5) T *= 2;
+  const M = T - 1,
+    tab = new Int32Array(T).fill(-1),
+    B = A.map(a => [new Int32Array(a.array.buffer, a.array.byteOffset, a.array.length), a.itemSize]),
+    id = new Uint32Array(n),
+    de = new Uint32Array(n);
+  let nv = 0;
+  for (let i = 0; i < n; i++) {
+    let h = 2166136261;
+    for (const [v, s] of B) for (let k = 0; k < s; k++) h = Math.imul(h ^ v[i * s + k], 16777619) ^ (h >>> 13);
+    h = (h ^ (h >>> 16)) & M;
+    for (; ; h = (h + 1) & M) {
+      const j = tab[h];
+      if (j < 0) {
+        ((tab[h] = i), (de[nv] = i), (id[i] = nv++));
+        break;
+      }
+      let ig = 1;
+      for (const [v, s] of B) for (let k = 0; ig && k < s; k++) ig = v[i * s + k] === v[j * s + k] ? 1 : 0;
+      if (ig) {
+        id[i] = id[j];
+        break;
+      }
+    }
+  }
+  if (nv > n * 0.8) return g;
+  for (const k in g.attributes) {
+    const a = g.attributes[k],
+      s = a.itemSize,
+      v = new Float32Array(nv * s);
+    for (let i = 0; i < nv; i++) for (let c = 0; c < s; c++) v[i * s + c] = a.array[de[i] * s + c];
+    g.setAttribute(k, new THREE.BufferAttribute(v, s, a.normalized));
+  }
+  g.setIndex(new THREE.BufferAttribute(nv > 65535 ? id : new Uint16Array(id), 1));
+  return g;
+}
 export function raleia(g, cel, guarda) {
   const P = g.attributes.position.array,
     N = g.attributes.normal.array,

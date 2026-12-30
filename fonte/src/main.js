@@ -810,6 +810,7 @@ function aquece() {
     if (aqQ > 8 && !PATIO.prepara()) aqE = 1;
   } else if (aqE == 1) {
     aqE = 2;
+    poeOrdem();
     const f = () => ((aqE = 3), (aqN = aqV.length));
     rd.compileAsync(cena, cam).then(f, f);
   } else if (aqE == 3) {
@@ -4771,8 +4772,48 @@ function quadro(n) {
     camera(dt),
     aquece(),
     mode == 'casa' && (PES.escolhe(), PES.marcas(innerWidth, innerHeight)),
-    rd.render(cena, cam),
-    passoMaos(dt));
+    pinta(dt));
+}
+/* So desenha o pedaco da tela que o painel nao cobre. Com tudo parado (menu aberto, motor desligado,
+   camera quieta e sem toque ha pouco) desenha um quadro sim, um nao: imagem igual, celular mais frio. */
+let tocou = 0,
+  pula = 0,
+  mvA = new THREE.Matrix4();
+for (const e of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(e, () => (tocou = performance.now()), { capture: !0, passive: !0 });
+function pinta(dt) {
+  const s = $('sh'),
+    w = innerWidth,
+    h = innerHeight,
+    A = cam.matrixWorld.elements,
+    B = mvA.elements;
+  let quieta = 1;
+  for (let i = 0; i < 16; i++) Math.abs(A[i] - B[i]) > 2e-4 && (quieta = 0);
+  mvA.copy(cam.matrixWorld);
+  const parado = quieta && $('sh').offsetHeight > 60 && !s.classList.contains('hide') && /^(casa|motor|chassi|cambio|eletrica|tuning|patio)$/.test(mode) && !(eng && eng.rpm > 5) && !(seg && seg.on) && !parts.length && performance.now() - tocou > 2000;
+  pulaA += dt;
+  if (parado && (pula = !pula)) return;
+  if (!s.classList.contains('hide') && mode != 'capa' && s.offsetHeight > 60) {
+    const r = s.getBoundingClientRect();
+    // painel embaixo (em pe) ou na direita (deitado); 6 px de folga para a borda
+    if (r.width > w * 0.9 && r.bottom > h - 2 && r.top > 40) (rd.setScissor(0, Math.max(0, h - r.top - 6), w, r.top + 6), rd.setScissorTest(!0));
+    else if (r.height > h * 0.9 && r.right > w - 2 && r.left > 40) (rd.setScissor(0, 0, r.left + 6, h), rd.setScissorTest(!0));
+  }
+  (rd.render(cena, cam), rd.setScissorTest(!1), rd.setScissor(0, 0, w, h));
+  (passoMaos(Math.min(0.1, pulaA)), (pulaA = 0));
+}
+let pulaA = 0;
+// terreno da rua por ultimo: o que esta na frente ja tampou, e a placa nao pinta duas vezes.
+// na oficina nao: la a parede e que esconde o galpao
+function poeOrdem() {
+  const poe = m => {
+    if (!m.isMesh || m.renderOrder || m.isInstancedMesh || Array.isArray(m.material)) return;
+    const q = m.material,
+      g = m.geometry;
+    if (q.transparent || q.polygonOffset || !q.depthTest || !q.depthWrite || q.side == THREE.BackSide) return;
+    g.boundingSphere || g.computeBoundingSphere();
+    g.boundingSphere && g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() > 6.5 && !m.castShadow && (m.renderOrder = 4);
+  };
+  k_Oc.W.traverse(poe);
 }
 let k_N6 = 0;
 let k_P1 = 0;
