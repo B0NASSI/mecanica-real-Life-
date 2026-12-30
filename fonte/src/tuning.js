@@ -44,12 +44,18 @@ const PT = {
     p: 1500,
     so: 'diesel',
   },
+  pente: {
+    n: 'Pente na turbina',
+    d: 'Chapa soldada no escape, logo depois da turbina. Ela assobia alto e o som desce devagar quando tira o p\xE9. Prende um pouco o escape: perde 2% de for\xE7a em alta.',
+    p: 280,
+    so: 'diesel',
+  },
   pneu: { n: 'Pneu esportivo', d: 'Agarra 15% mais na largada.', p: 1200, g: 'pne' },
   slick: { n: 'Pneu de arrancada', d: 'Agarra 40% mais. S\xF3 para prova.', p: 2600, g: 'pne' },
   cambio: { n: 'Diferencial curto', d: 'Sai mais forte e perde velocidade final.', p: 1400 },
   alivio: { n: 'Al\xEDvio de peso', d: 'Bancos leves e nada sobrando: 8% mais leve.', p: 650 },
 };
-const cabeD = (k, t) => ['escape', 'direto', 'bomba', 'cambio'].includes(k) || (k == 'turbo1' && !TURBO(t));
+const cabeD = (k, t) => ['escape', 'direto', 'bomba', 'pente', 'cambio'].includes(k) || (k == 'turbo1' && !TURBO(t));
 const cabe = (k, t) => (DIESEL(t) ? cabeD(k, t) : PT[k].so != 'diesel' && (!PT[k].so || INJ(t)));
 const nomeT = (k, t) => (DIESEL(t) && k == 'turbo1' ? 'Kit turbo diesel' : typeof PT[k].n == 'string' ? PT[k].n : PT[k].n[t]);
 const RODAS = {
@@ -113,6 +119,10 @@ const otimo = (c, b) => {
     bar = i.turbo1 || i.turbo2 ? (b ?? tn(c).bar) : 0;
   return { mist: 0.12 + 0.35 * bar, pont: 1 - 9 * bar + (i.comando ? 2 : 0) };
 };
+// carro sai com flutter; caminhao e trator, so se a pessoa escolher
+const comFlut = c => ((DIESEL(c.t) ? c.tn.flut === 1 : c.tn.flut !== 0) ? 1 : 0),
+  semFlut = c => (DIESEL(c.t) ? 'Normal' : 'Espirro (tchiii)'),
+  somT = (c, n) => (n ? 'flutter' : DIESEL(c.t) ? 'sopro' : 'alivio');
 function prepDe(c) {
   const T = c.tn;
   if (!T) return null;
@@ -158,6 +168,7 @@ function prepDe(c) {
     const u = r / rm;
     let m = 1 + (on('escape') ? 0.05 : on('direto') ? 0.085 : 0) * sm(0.3, 0.8, u);
     (on('comando') && (m += 0.13 * sm(0.45, 0.85, u) - 0.07 * sm(0.45, 0.2, u) * sm(0.12, 0.2, u)),
+      on('pente') && (tb || TURBO(c.t)) && (m -= 0.02 * sm(0.4, 0.8, u)),
       on('admissao') && (m += 0.1 * sm(0.3, 0.75, u)),
       on('bomba') && (m += 0.17 * sm(0.25, 0.55, u)),
       on('cabecote') && (m += 0.09 * sm(0.35, 0.85, u)),
@@ -178,7 +189,8 @@ function prepDe(c) {
     prot,
     brabo: on('comando') ? 1 : 0,
     furo: on('direto') ? 0.75 : on('escape') ? 0.3 : 0,
-    flut: T.flut === 0 ? 0 : 1,
+    flut: comFlut(c),
+    pente: on('pente') ? 1 : 0,
     asp: on('admissao') ? 1 : on('comando') ? 0.4 : 0,
   };
 }
@@ -888,11 +900,11 @@ function criaTuning(X) {
         nav +
           lista() +
           Object.keys(PT)
-            .filter(k => !['pneu', 'slick', 'cambio'].includes(k) && (k != 'alivio' || !DIESEL(c.t)) && cabe(k, c.t))
+            .filter(k => !['pneu', 'slick', 'cambio'].includes(k) && (k != 'alivio' || !DIESEL(c.t)) && (k != 'pente' || TURBO(c.t) || t.i.turbo1) && cabe(k, c.t))
             .map(it)
             .join('') +
           (t.i.turbo1 || t.i.turbo2
-            ? `<h3>Turbo ao tirar o p\xE9</h3><div class="g2" style="margin-bottom:10px"><button id="w1" class="${t.flut === 0 ? 'l' : 'on'}">Flutter (tu-tu-tu)</button><button id="w0" class="${t.flut === 0 ? 'on' : 'l'}">Espirro (tchiii)</button></div>`
+            ? `<h3>Turbo ao tirar o p\xE9</h3><div class="g2" style="margin-bottom:10px"><button id="w1" class="${comFlut(c) ? 'on' : 'l'}">Flutter (tu-tu-tu)</button><button id="w0" class="${comFlut(c) ? 'l' : 'on'}">${semFlut(c)}</button></div>`
             : '') +
           '<button id="din" class="p big" style="width:100%">Ir para o dinam\xF4metro</button>',
       );
@@ -939,7 +951,7 @@ function criaTuning(X) {
       nv['w' + n] = () => {
         ((t.flut = n), X.eng.setPrep(prepDe(c)), guarda());
         const s = $('sh').scrollTop;
-        (tela(), ($('sh').scrollTop = s), ef(n ? 'flutter' : 'alivio', { g: 0.8 }));
+        (tela(), ($('sh').scrollTop = s), ef(somT(c, n), { g: 0.8 }));
       };
     ((nv.din = dino),
       (nv.mola = () => {
@@ -978,10 +990,10 @@ function criaTuning(X) {
           ? 'Acima de 0,65 bar use pist\xF5es e bielas forjados.'
           : '';
     folha(
-      `<h2>${nomeT(k, c.t)}</h2><p>${o.d}</p>${av ? `<p class="no"><b>${av}</b></p>` : ''}${/^turbo/.test(k) && inst ? `<h3>Quando tira o p\xE9</h3><div class="g2" style="margin-bottom:8px"><button id="v0" class="${t.flut === 0 ? 'on' : 'l'}">Espirro (tchiii)</button><button id="v1" class="${t.flut === 0 ? 'l' : 'on'}">Flutter (tu-tu-tu)</button></div>` : ''}${riv ? `<p>Entra no lugar de: ${nomeT(riv, c.t).toLowerCase()}.</p>` : ''}<button id="${inst ? 'tir' : 'ins'}" class="${inst ? 'l' : 'p'} big" style="width:100%">${inst ? 'Tirar e guardar' : t.o[k] ? 'Instalar' : `Comprar e instalar, ${din(preco(k))}`}</button>`,
+      `<h2>${nomeT(k, c.t)}</h2><p>${o.d}</p>${av ? `<p class="no"><b>${av}</b></p>` : ''}${/^turbo/.test(k) && inst ? `<h3>Quando tira o p\xE9</h3><div class="g2" style="margin-bottom:8px"><button id="v0" class="${comFlut(c) ? 'l' : 'on'}">${semFlut(c)}</button><button id="v1" class="${comFlut(c) ? 'on' : 'l'}">Flutter (tu-tu-tu)</button></div>` : ''}${riv ? `<p>Entra no lugar de: ${nomeT(riv, c.t).toLowerCase()}.</p>` : ''}<button id="${inst ? 'tir' : 'ins'}" class="${inst ? 'l' : 'p'} big" style="width:100%">${inst ? 'Tirar e guardar' : t.o[k] ? 'Instalar' : `Comprar e instalar, ${din(preco(k))}`}</button>`,
     );
     const vv = n => () => {
-      ((t.flut = n), X.eng.setPrep(prepDe(c)), guarda(), peca(k), ef(n ? 'flutter' : 'alivio', { g: 0.8 }));
+      ((t.flut = n), X.eng.setPrep(prepDe(c)), guarda(), peca(k), ef(somT(c, n), { g: 0.8 }));
     };
     ev({
       v0: vv(0),

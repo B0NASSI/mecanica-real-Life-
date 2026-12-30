@@ -111,13 +111,13 @@ export function criaNucleo(sr) {
   let bk = null, lt = null, ltg = [1, 1, 1, 1, 1, 1], gvS = null, esp = null;
   let T = null, n = 4, nome = '';
   let tA, tB, tS, sil, sil2, modos, apitos, adm, valv, fan, tq, pinoB, bateB, dzB, dzN, hpD, escHP, escBP, admN, tiqB, sopB;
-  const alvo = { rpm: 0, carga: 0, acel: 0, pino: 0, rico: 0, pobre: 0, atraso: 0, furo: 0, correia: 0, bate: 0, motorArr: 0, vol: 1, sala: 1, queima: 0, turbo: 0, asp: 0, eixo: 0, tub: 0, vento: 0 };
+  const alvo = { rpm: 0, carga: 0, acel: 0, pino: 0, rico: 0, pobre: 0, atraso: 0, furo: 0, correia: 0, bate: 0, motorArr: 0, vol: 1, sala: 1, queima: 0, turbo: 0, asp: 0, eixo: 0, pente: 0, tub: 0, vento: 0 };
   const s = {}; for (const k in alvo) s[k] = alvo[k]; s.vol = 0;
   let pf = [1, 1, 1, 1, 1, 1], qq = [1, 1, 1, 1, 1, 1], tec = [0, 0, 0, 0, 0, 0], vaz = [0, 0, 0, 0, 0, 0];
   const ini = new Float64Array(6), amp = new Float64Array(6), chama = new Float64Array(6), tiq = new Float64Array(12);
   // estado que muda a cada amostra vive num objeto só (variável solta de closure aloca memória a cada escrita)
   const V = { tbW: 0.5, ronco: 0.5, maoL: 1, tbF: 0.5, fase: 0.5, rpm1: 0.5, rpm2: 0.5, tranco: 0.5, trMed: 0.5, lento: 0.5, galA: 0.5, correiaF: 0.5, corA: 0.5, corM: 0.5, mesh: 0.5, vf: 0.5, dcx: 0.5, dcy: 0.5, marrom: 0.5, pop: 0.5, popV: 0.5, popN: 0.5, esp: 0.5, espV: 0.5, popS: 0.5, espS: 0.5, gTroca: 0.5, dzE: 0.5, amG: 0.5, amAlvo: 0.5, amX: 0.5, l2: 0.5, l3: 0.5, pa: 0.5, pq: 0.5, pr: 0.5, pn: 0.5, pd: 0.5, pv: 0.5, la: 0.5, lb: 0.5 }; for (const k in V) V[k] = 0; V.gTroca = 1;
-  const tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
+  const pnB = BP(1800, 5), tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
   const espB = BP(620, 1.1), espC = BP(1900, 0.9);
   let trocar = null;
   const suj = LP(6500), popL = LP(260), chi = BP(2300, 0.7), fanB = BP(700, 0.55), arrB = BP(1500, 0.8), sibBP = BP(4200, 0.8), pres = HP(260);
@@ -170,6 +170,8 @@ export function criaNucleo(sr) {
     f_nada() { grao('r', 0, 0.10, 0.10, 900, 700, 1, 0.03, 1); },
     lata() { for (let i = 0; i < 6; i++) { grao('t', i * 0.075 + rnd() * 0.02, 0.05, 0.16, 2600 + rnd() * 500); grao('r', i * 0.075, 0.02, 0.2, 1900, 0, 3); } },
     alivio(o) { const g = o.g || 0.6; const d = 0.22 + 0.28 * g; grao('r', 0, d, 0.95 * g, 6200, 2300, 0.9, 0.006, 1); grao('r', 0, d * 0.8, 0.55 * g, 2900, 1100, 1.3, 0.006, 1); grao('r', 0, 0.03, 0.5 * g, 900, 500, 1.2, 0.002); grao('t', 0.01, d * 0.7, 0.05 * g, 3600, 1500, 1, 0.02, 1); },
+    // turbo de caminhão: sem válvula e sem flutter, só o ar da admissão esvaziando, baixo e curto
+    sopro(o) { const g = o.g || 0.6, d = 0.26 + 0.2 * g; grao('r', 0, d, 0.26 * g, 2100, 800, 0.8, 0.035, 1); grao('r', 0, d * 0.8, 0.12 * g, 4200, 1900, 0.9, 0.04, 1); },
     // turbo sem válvula de alívio: a pressão volta em golpes pelo compressor, "stu-tu-tu-tu"
 // gravação do flutter: pressão alta toca desde o começo; pressão baixa entra no terceiro sopro, mais fraca
     flutter(o) { if (!FL) return; const g = Math.max(0.25, min(1, (o.g || 0.6) * 1.3)); for (const f of fls) f.fim = 1; fls.push({ t: g < 0.5 ? 0.229 * 32000 : 0, n: 0, v: (0.5 + 0.5 * g) * (g < 0.5 ? 1.3 : 1), r: 32000 / sr * (o.d ? 0.88 : 1) * (0.97 + 0.06 * rnd()), e: 0, fim: 0 }); if (fls.length > 3) fls.shift(); },
@@ -210,10 +212,10 @@ export function criaNucleo(sr) {
     // cortes que mudam devagar: uma vez por bloco
     const rr = V.rpm2;
     sil.f(T.silF * (1 + 1.1 * s.carga) * (1 - 0.3 * s.rico) * (1 - 0.22 * s.atraso), T.silQ);
-    fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6);
+    fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6); if (s.pente > 0.01) pnB.f(380 + 2350 * s.eixo, 5);
     const AM = G && T.am, xr = AM ? max(0, min(1, (rr + 120 * s.carga - AM.x[0]) / (AM.x[1] - AM.x[0]))) : 0, xb1 = sin(xr * PI / 2), xa1 = Math.cos(xr * PI / 2);
     for (let i = 0; i < N; i++) {
-      s.turbo += (alvo.turbo - s.turbo) * kL; s.eixo += (alvo.eixo - s.eixo) * kL; s.tub += (alvo.tub - s.tub) * kL; s.vento += (alvo.vento - s.vento) * kL; s.asp += (alvo.asp - s.asp) * kL;
+      s.turbo += (alvo.turbo - s.turbo) * kL; s.eixo += (alvo.eixo - s.eixo) * kL; s.pente += (alvo.pente - s.pente) * kL; s.tub += (alvo.tub - s.tub) * kL; s.vento += (alvo.vento - s.vento) * kL; s.asp += (alvo.asp - s.asp) * kL;
       s.carga += (alvo.carga - s.carga) * kL; s.acel += (alvo.acel - s.acel) * kL; s.pino += (alvo.pino - s.pino) * kL; s.rico += (alvo.rico - s.rico) * kL; s.pobre += (alvo.pobre - s.pobre) * kL; s.atraso += (alvo.atraso - s.atraso) * kL; s.furo += (alvo.furo - s.furo) * kL; s.correia += (alvo.correia - s.correia) * kL; s.bate += (alvo.bate - s.bate) * kL; s.motorArr += (alvo.motorArr - s.motorArr) * kL; s.vol += (alvo.vol - s.vol) * kL; s.sala += (alvo.sala - s.sala) * kL; s.queima += (alvo.queima - s.queima) * kL;
       V.rpm1 += (alvo.rpm - V.rpm1) * kR; V.rpm2 += (V.rpm1 - V.rpm2) * kR;
       let x = 0; const bruto = rnb(); V.marrom += (bruto - V.marrom) * 0.12;
@@ -323,6 +325,12 @@ export function criaNucleo(sr) {
           V.tbW += (rnb() - V.tbW) * 0.0009; V.tbF += ((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo) * (1 + 0.05 * V.tbW + 0.006 * sin(TAU * V.fase * 2)) / sr; if (V.tbF > 1) V.tbF -= 1;
           const e2 = s.eixo * s.eixo, g = e2 * (0.25 + 0.75 * s.carga) * (T.tg || 1);
           x += g * (0.050 * sin(TAU * V.tbF) + 0.022 * sin(TAU * V.tbF * 0.5) + 0.012 * sin(TAU * V.tbF * 1.5)) + tbB.p(bruto) * g * 0.85 + tbS.p(bruto) * s.turbo * (0.25 + 0.75 * s.carga) * 0.75;
+        }
+        // -- pente: a chapa logo depois da turbina corta o gas e canta. Sobe com o eixo e desce devagar quando tira o pe
+        if (s.pente > 0.01 && s.eixo > 0.02) {
+          V.pnF = (V.pnF || 0) + (380 + 2350 * s.eixo) * (1 + 0.035 * V.tbW) / sr; if (V.pnF > 1) V.pnF -= 1;
+          const g = 3.6 * s.pente * Math.pow(s.eixo, 1.3) * (0.5 + 0.5 * s.carga) * (0.86 + 0.14 * sin(TAU * V.fase * 6)), q = TAU * V.pnF;
+          x += g * (0.15 * sin(q) + 0.055 * sin(2 * q + 0.4) + 0.03 * sin(3 * q)) + pnB.p(bruto) * g * 0.8;
         }
         // -- vento e pneu na pista
         // -- mecânica
@@ -725,7 +733,7 @@ export class Motor {
   audio() {
     const d = this._d, e = this.est;
     return {
-      tipo: this.tipo, rpm: this.rpm, carga: this.map, acel: this.ab, pino: this.pn, rico: lim(deg(0.2, 1, d.ric), 0, 1), pobre: lim(d.pob, 0, 1), atraso: lim(-d.a / 16, 0, 1), furo: Math.max(1 - e.escape, this.P ? this.P.furo || 0 : 0), turbo: this._Tb ? lim((this.bo || 0) / Math.max(1.1, this._Tb.bar), 0, 1) : 0, asp: this.P ? this.P.asp || 0 : 0, eixo: this.eixo || 0, tub: this._Tb ? 1 : 0, vento: this.vento || 0,
+      tipo: this.tipo, rpm: this.rpm, carga: this.map, acel: this.ab, pino: this.pn, rico: lim(deg(0.2, 1, d.ric), 0, 1), pobre: lim(d.pob, 0, 1), atraso: lim(-d.a / 16, 0, 1), furo: Math.max(1 - e.escape, this.P ? this.P.furo || 0 : 0), turbo: this._Tb ? lim((this.bo || 0) / Math.max(1.1, this._Tb.bar), 0, 1) : 0, asp: this.P ? this.P.asp || 0 : 0, eixo: this.eixo || 0, pente: this._Tb && this.P && this.P.pente ? 1 : 0, tub: this._Tb ? 1 : 0, vento: this.vento || 0,
       correia: e.correia < 0.04 ? 0 : lim((1 - e.correia) * 1.25 - 0.12, 0, 1) * (0.5 + 0.5 * Math.min(1, this.map + (this.arranque || this.tLig < 1.5 ? 0.7 : 0))), bate: e.bateMotor,
       motorArr: this.arranque && e.bateria >= 0.3 && this.rpm < this.D.arranque[1] * 1.6 ? 1 : 0,
       queima: this.chave && this.rpm > 60 && this.t - this.queimou < 0.35 ? 1 : 0, pf: this.D.corte && this.rpm > this.D.corte ? this._pf.map(() => 0) : this._pf.slice(), q: this._q.slice(), tec: this._tec.slice(), vaz: e.cil.map(c => lim((0.75 - c.comp) / 0.6, 0, 1))
@@ -792,7 +800,7 @@ export class Som {
     const e = []; if (this._m !== m) { this._m = m; this._c = { l: m.nAli || 0, p: m.nPop, s: m.nEsp, c: m.nClac, a: m.arranque }; }
     const c = this._c;
     if (m.nPop !== c.p) e.push({ t: 'pop', g: m.gPop }); if (m.nEsp !== c.s) e.push({ t: 'espirro', g: 1 }); if (m.nClac !== c.c || (m.arranque && !c.a && m.est.bateria > 0.06)) e.push({ t: 'ef', nome: 'clac' });
-    if ((m.nAli || 0) !== c.l) e.push({ t: 'ef', nome: m.P && m.P.flut || m.die ? 'flutter' : 'alivio', o: { g: m.gAli, d: m.die ? 1 : 0 } }); c.l = m.nAli || 0;
+    if ((m.nAli || 0) !== c.l) e.push({ t: 'ef', nome: m.P && m.P.flut ? 'flutter' : m.die ? 'sopro' : 'alivio', o: { g: m.gAli, d: m.die ? 1 : 0 } }); c.l = m.nAli || 0;
     c.p = m.nPop; c.s = m.nEsp; c.c = m.nClac; c.a = m.arranque;
     this._manda(e.length ? { p: m.audio(), e } : { p: m.audio() });
   }

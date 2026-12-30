@@ -860,7 +860,9 @@ function camera(dt) {
       (l2.set(O.t.x + Math.cos(O.yaw) * c * O.d, O.t.y + Math.sin(O.pit) * O.d, O.t.z + Math.sin(O.yaw) * c * O.d),
       mode != 'patio'
         ? ((l2.x = cl(l2.x, -8.5, k_Es ? Math.min(10.5, -9.7 - k_Es.x) : mode == 'capa' ? 8.5 : 10.5)),
-          (l2.z = k_Es ? cl(l2.z, -3.7, 3.7) : cl(l2.z, -7.4, 8.4)))
+          (l2.z = k_Es ? cl(l2.z, -3.7, 3.7) : cl(l2.z, -7.4, 8.4)),
+          // fora do vao do portao tem parede em x = 9,1
+          k_Es || mode == 'capa' || (l2.x = Math.min(l2.x, 8.75 + 1.75 * cl(3.4 - Math.abs(l2.z), 0, 1))))
         : PATIO.limite(l2),
       mode == 'capa')
     )
