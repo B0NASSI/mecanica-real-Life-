@@ -1556,7 +1556,7 @@ function casa() {
       a4: entrega,
       prm: telaProntos,
       v1: () => VIDA.tela(),
-      vo: () => SALA.tela(casa),
+      amg: () => SALA.tela(casa),
       b1: clientesGalpao,
       b2: classif,
       b3: garagem,

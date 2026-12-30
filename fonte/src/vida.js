@@ -148,7 +148,7 @@ export function criaVida(X) {
       ev({
         ...(na || !sem() ? {} : evR),
         vi: () => (na ? fechaRua() : X.dirigir()),
-        vo: () => X.sala.tela(() => tela()),
+        amg: () => X.sala.tela(() => tela()),
         vd(e) {
           const multa = Math.round(o.pay * (o.st ? 0.3 : 0.1));
           if (!s) return ((s = 1), (e.textContent = `Multa de ${din(multa)}?`));
@@ -168,7 +168,7 @@ export function criaVida(X) {
     const h = {
       ...(na || !sem() ? {} : evR),
       vf: fechaRua,
-      vo: () => X.sala.tela(() => tela()),
+      amg: () => X.sala.tela(() => tela()),
       vl: loja,
       vq() {
         const v = Math.min(V.parc, V.div);

@@ -465,6 +465,6 @@ export function criaSala(X) {
     get vez() {
       return con ? [...gente.keys(), id].sort().indexOf(id) : 0;
     },
-    botao: () => (url() ? `<button class="it" id="vo" style="padding:12px"><div><b>Rodar com amigos</b><small>${con ? `Sala ${cod}, ${gente.size + 1} ${gente.size ? 'motoristas' : 'motorista'}.` : 'Crie uma sala e passe o c\xF3digo.'}</small></div></button>` : ''),
+    botao: () => (url() ? `<button class="sla" id="amg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6.500" cy="17.500" r="2"/><circle cx="16.500" cy="17.500" r="2"/></svg><div><b>Rodar com amigos</b><small>${con ? `Sala ${cod}, ${gente.size + 1} ${gente.size ? 'motoristas' : 'motorista'}.` : 'Crie uma sala e passe o c\xF3digo.'}</small></div><i></i></button>` : ''),
   };
 }
