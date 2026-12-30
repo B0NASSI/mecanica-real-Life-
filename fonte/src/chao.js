@@ -372,6 +372,7 @@ function luzGalpao(t, e = []) {
     r = e.map(o => o.intensity);
   return {
     sun: n,
+    hemi: a,
     dentro: e,
     passo(o, s, c, l) {
       let d = Math.min(1, o * 3);

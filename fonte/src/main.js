@@ -10,6 +10,7 @@ import { CAR_INFO, buildCar } from './cars.js';
 import { criaVida } from './vida.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
+import { criaNoite } from './noite.js';
 import { criaSala } from './sala.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
 import { extra, pedidoPrep, macio, veste, prepDe, caracol, confere, criaTuning, carga, tn } from './tuning.js';
@@ -4126,6 +4127,7 @@ function ruaTela(t, e) {
       k_Zo.sai(),
       (k_Zo.on = 0),
       k_Oc.sai(),
+      NOITE.sai(),
       c.desliga(),
       (cam.far = 120),
       (cam.near = 0.05),
@@ -4787,6 +4789,7 @@ function quadro(n) {
       cameraDentro(cam, k_Oc.v / 3.6, k_Oc.st, o, ruaTela.c),
       PES.vivos(dt),
       PATIO.quadro(dt, cam, mode),
+      NOITE.passo(dt, cam),
       cam.updateProjectionMatrix(),
       rd.render(cena, cam));
     return;
@@ -5079,12 +5082,21 @@ let VIDA = criaVida({
   },
   pausa(v) {
     ((k_Oc.pausa = v), $('pd').classList.toggle('hide', !!v), v || topo('Vida na Estrada', C.nome, () => ruaTela.fim(null)));
-    for (let i of ['cvw', 'gps', 'rdb', 'sal']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
   },
   grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
   get sala() { return SALA; },
 });
+const NOITE = criaNoite({
+  cena, spot: sol, sol: k_xT.sun, ceu: k_xT.hemi, l3, dentro: () => !!k_Zo.on, tex, diz, ef,
+  rua: () => k_Oc,
+  carro: () => ruaTela.car,
+  motor: () => MOTOR_DE[(ruaTela.c || {}).mod] || 'om352',
+  outros: () => SALA.farois(),
+  altura: () => rd.domElement.height,
+});
 const SALA = criaSala({
+  noite: NOITE,
   folha, topo, ev, diz, ef, tex,
   ver: +(((document.currentScript || {}).src || '').match(/v=(\d+)/) || [])[1] || 0,
   rua: () => k_Oc,
@@ -5227,6 +5239,7 @@ setTimeout(() => {
   (capa(), requestAnimationFrame(quadro));
 }, 30);
 window.oficina = {
+  NOITE,
   SALA,
   get VIDA() {
     return VIDA;

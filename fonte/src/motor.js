@@ -150,6 +150,12 @@ export function criaNucleo(sr) {
     if (graos.length > 90) graos.shift();
     graos.push({ tipo, t: -t0, dur, g, f0, f1: f1 || f0, q: q || 1, atk: atk || 0.0012, sus: sus || 0, ph: 0, b: tipo === 'r' ? BP(f0, q || 1) : null, k: 0 });
   }
+  // um ciclo da buzina: caminhao com os harmonicos medios fortes (latao), carro mais nasal
+  const onda = A => { const w = new Float32Array(1025); let m = 0; for (let i = 0; i < 1025; i++) { let v = 0; for (let n = 0; n < A.length; n++) v += A[n] * Math.sin(TAU * (n + 1) * i / 1024 + n * n * 0.7); w[i] = v; m = Math.max(m, Math.abs(v)); } for (let i = 0; i < 1025; i++) w[i] /= m; return w; };
+  // tres cornetas a ar, a "verdureira": notas e harmonicos medidos numa buzina de verdade
+  const dB = a => a.map(v => Math.pow(10, v / 20));
+  const CN = [[-6, -8, -7, -8, -10, -15, -22, -20, -26], [-6, -2, -8, -5, -13, -14, -16, -21, -27], [-14, 0, -6, -9, -8, -11, -20, -24]].map(a => onda(dB(a)));
+  const BZC = onda([0.6, 0.5, 0.75, 0.55, 0.5, 0.32, 0.2, 0.12, 0.06]), CNT = { sc113: 1, sc111: 0.975, fnm: 0.95, om352: 1.03, mwm4: 1.055 }, bzs = [];
   const EF = {
     chave(o) { const m = o.n || 5; for (let i = 0; i < m; i++) { const t = i * 0.052 + rnd() * 0.004, f = 2900 + rnd() * 350; grao('r', t, 0.016, 0.55, f, f, 5); grao('t', t, 0.02, 0.10, f * 1.62, f * 1.6); grao('t', t, 0.014, 0.10, 880); } },
     torque() { grao('r', 0, 0.02, 0.8, 1900, 0, 3); grao('t', 0, 0.09, 0.35, 1480, 1440); grao('t', 0, 0.05, 0.3, 310, 240); grao('r', 0.045, 0.014, 0.45, 3300, 0, 4); grao('t', 0.045, 0.06, 0.16, 2210); },
@@ -196,7 +202,13 @@ export function criaNucleo(sr) {
     // sangria: a bombinha manual da alimentadora
     bombinha() { grao('r', 0, 0.05, 0.3, 900, 600, 1.5, 0.01); grao('t', 0.02, 0.05, 0.25, 240, 170); grao('r', 0.09, 0.06, 0.2, 2400, 1700, 1.2, 0.01); },
     clac() { grao('r', 0, 0.02, 0.8, 1300, 0, 2); grao('t', 0, 0.05, 0.45, 260, 170); grao('t', 0, 0.045, 0.14, 1750); },
-    buzina(o) { const f = o.tipo === 'seis' ? [345, 432] : o.tipo === 'injet' ? [415, 500] : o.tipo === 'cinco' ? [405, 490] : o.tipo === 'quatro' ? [440] : o.tipo === 'ohv' ? [370, 455] : o.tipo === 'ohc' ? [425] : o.tipo === 'sc111' ? [208, 262] : o.tipo === 'sc113' ? [196, 247, 294] : o.tipo === 'fnm' ? [220, 277] : o.tipo === 'om352' ? [294, 370] : o.tipo === 'mwm4' ? [345, 432] : o.tipo === 'mwm3' ? [410] : [388]; const d = o.dur || 0.55; for (const x of f) grao('b', 0, d, f.length > 1 ? 0.24 : 0.36, x, x, 1, 0.012, 1); }
+    // corneta: soa enquanto o dedo segura (on 1 / on 0) ou por um tempo certo (dur)
+    buzina(o) {
+      if (o.on === 0) { for (const z of bzs) if (z.on) z.fim = z.t; return; }
+      const T = { seis: [345, 432], injet: [415, 500], cinco: [405, 490], quatro: [440], ohv: [370, 455], ohc: [425], mwm3: [410] };
+      const c = CNT[o.tipo], f = c ? [610 * c, 758 * c, 822 * c] : T[o.tipo] || [388]; if (bzs.length > 4) bzs.shift();
+      bzs.push({ f, ph: f.map(() => rnd()), p2: f.map(() => rnd()), w: f.map((_, k) => (c ? CN[k] : BZC)), a: c ? 1 : 0, on: o.on ? 1 : 0, t: 0, e: 0, fim: o.on ? 7 : (o.dur || 0.55), v: (o.g || 1) * (c ? 0.42 : 0.36) / Math.sqrt(f.length) });
+    },
   };
 
   function aciona(e) {
@@ -395,6 +407,12 @@ export function criaNucleo(sr) {
           x += v * e * o.g * 0.8;
         }
       }
+      for (let k = bzs.length - 1; k >= 0; k--) {
+        const z = bzs[k]; z.t += 1 / sr; if (z.t > z.fim) { z.e *= 1 - (z.a ? 48 : 26) / sr; if (z.e < 0.002) { bzs.splice(k, 1); continue; } } else z.e += (1 - z.e) * (z.a ? 170 : 130) / sr;
+        const gl = 0.975 + 0.025 * z.e, dt = z.a ? 1.0008 : 1.0035, m2 = z.a ? 0.3 : 0.5; let v = 0;
+        for (let n = 0; n < z.f.length; n++) { const d = z.f[n] * gl / sr, w = z.w[n]; if ((z.ph[n] += d) >= 1) z.ph[n] -= 1; if ((z.p2[n] += d * dt) >= 1) z.p2[n] -= 1; v += w[(z.ph[n] * 1024) | 0] + m2 * w[(z.p2[n] * 1024) | 0]; }
+        x += (v * (z.a ? 1 + 0.45 * Math.exp(-z.t * 40) : 1) + (z.a ? bruto * 0.12 : 0)) * z.e * z.v;
+      }
       // -- corta contínua, volume, sala e limitador suave
       V.dcy = x - V.dcx + (1 - 280 / sr) * V.dcy; V.dcx = x; x = suj.p(V.dcy) * 0.35 + V.dcy * 0.65;
       // onde o assobio esta: anda com o som solto e volta aos poucos acelerando, para nao recomecar do agudo num toque curto
@@ -414,7 +432,7 @@ export function criaNucleo(sr) {
       L[i] = 0.94 * Math.tanh(x + rl); R[i] = 0.94 * Math.tanh(x + rrr);
     }
   }
-  return { param, aciona, bloco, banco, som2, som3, get rpm() { return V.rpm2; }, get ocioso() { return V.rpm2 < 3 && !graos.length && !fls.length; } };
+  return { param, aciona, bloco, banco, som2, som3, get rpm() { return V.rpm2; }, get ocioso() { return V.rpm2 < 3 && !graos.length && !fls.length && !bzs.length; } };
 }
 
 const FONTE = () => 'const criaNucleo=' + criaNucleo.toString() + `;

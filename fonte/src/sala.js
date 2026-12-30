@@ -32,7 +32,6 @@ export function criaSala(X) {
     tP = 0,
     uP = '',
     parado = 0,
-    bz = 0,
     bat = 0,
     relo = 0,
     aberta = null,
@@ -127,6 +126,8 @@ export function criaSala(X) {
           g.b.length > 12 && g.b.shift();
           g.bz != null && v[5] != g.bz && (g.som = 1);
           g.bz = v[5];
+          const fa = v[6] || 0;
+          (g.fa != null && fa >> 1 != g.fa >> 1 && (g.pis = relo), (g.fa = fa));
           fora && aberta && desenha();
         },
       });
@@ -271,7 +272,7 @@ export function criaSala(X) {
     ((tP += dt), (parado += dt));
     if (tP > 0.125) {
       tP = 0;
-      const p = [e.X.toFixed(2), e.Z.toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), bz].join(',');
+      const p = [e.X.toFixed(2), e.Z.toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), X.noite.bz, X.noite.farol].join(',');
       if (online && (p != uP || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000)), (uP = p), (parado = 0));
       const i = JSON.stringify(info());
       i != tI && ((tI = i), con.info(JSON.parse(i)));
@@ -290,13 +291,10 @@ export function criaSala(X) {
     if (!pn) {
       pn = document.createElement('div');
       pn.id = 'sal';
-      pn.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 206 : 268}px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none`;
+      pn.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 254 : 318}px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none`;
       pn.innerHTML =
-        '<button id="slH" style="pointer-events:auto;min-height:44px;padding:6px 16px;border-radius:22px;background:#0b1c1ee0;color:#fff;font:700 14px Barlow,Arial">Buzina</button><div id="slL" style="background:#0b1c1ed0;color:#fff;border-radius:6px;padding:5px 9px;font:600 14px/1.35 Barlow,Arial"></div>';
+        '<div id="slL" style="background:#0b1c1ed0;color:#fff;border-radius:6px;padding:5px 9px;font:600 14px/1.35 Barlow,Arial"></div>';
       document.body.append(pn);
-      pn.querySelector('#slH').onpointerdown = e => {
-        (e.preventDefault(), bz++, (bz %= 1000), ef('buzina', { tipo: X.motor((X.carro() || {}).mod || 'm1113b'), dur: 0.7 }));
-      };
       pn.t = 0;
     }
     if ((pn.t -= dt) > 0) return;
@@ -393,6 +391,7 @@ export function criaSala(X) {
       return online;
     },
     gente,
+    farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, hl: g.len / 2, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
     // pontos no mapa
     pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, c: g.cor, n: g.i.n })),
     // lugar na fila de saida, para nao nascer um dentro do outro

@@ -1,0 +1,394 @@
+// dia e noite, farois, luz alta e buzina na estrada
+import * as THREE from 'three';
+const FA = 'mrlife-hora';
+const lim = (x, a, b) => Math.max(a, Math.min(b, x)),
+  sv = (a, b, x) => ((x = lim((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
+  mix = (a, b, k) => a + (b - a) * k;
+const MAXP = 220;
+
+function criaNoite(X) {
+  const { cena, spot, sol, ceu, l3 } = X;
+  let modo = '',
+    ligada = 0,
+    k = 0,
+    crep = 0,
+    base = null,
+    ui = null,
+    alta = 0, // dedo segurando
+    pisca = 9, // tempo desde o ultimo toque
+    conta = 0,
+    bz = 0,
+    segB = 0,
+    tU = 0,
+    t = 0,
+    pilha = [],
+    postes = null;
+  try {
+    modo = localStorage.getItem(FA) || '';
+  } catch {}
+  // um dia dura 24 minutos de relogio: 16 de sol e 8 de noite. Pelo relogio real, os amigos da sala veem a mesma hora.
+  function hora() {
+    if (modo == 'dia') return 11;
+    if (modo == 'noite') return 22;
+    const m = (Date.now() / 6e4) % 24;
+    return m < 16 ? 6 + (m / 16) * 12.5 : (18.5 + ((m - 16) / 8) * 11.5) % 24;
+  }
+  const escuro = h => (h > 12 ? sv(17.7, 19.6, h) : 1 - sv(4.9, 6.6, h));
+
+  // ---------- ceu: soma estrelas e o clarao do por do sol por cima da foto
+  const U = { k: { value: 0 }, c: { value: 0 }, s: { value: new THREE.Vector3() } };
+  const domo = new THREE.Mesh(
+    new THREE.SphereGeometry(50, 32, 20),
+    new THREE.ShaderMaterial({
+      uniforms: U,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
+      fragmentShader: `precision highp float;varying vec3 d;uniform float k,c;uniform vec3 s;
+float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+void main(){vec3 n=normalize(d);float y=n.y;vec3 o=mix(vec3(.05,.075,.13),vec3(.008,.014,.045),smoothstep(0.,.55,y))*k*step(-.02,y);
+vec3 g=n*95.;vec3 i=floor(g);float r=h(i);if(r>.985&&y>.12){vec3 f=fract(g)-.5;o+=vec3(.9,.95,1.)*smoothstep(.34,.0,length(f))*k*(.35+.65*fract(r*913.))*smoothstep(.12,.3,y);}
+vec3 m=normalize(vec3(-.5,.42,-.75));float q=dot(n,m);o+=k*(vec3(.95,.93,.82)*smoothstep(.99915,.9994,q)+vec3(.12,.14,.2)*pow(max(q,0.),160.));
+float l=max(dot(normalize(vec2(n.x,n.z)),normalize(s.xz)),0.);o+=c*(vec3(.62,.24,.05)*exp(-abs(y-.03)*7.)*(.35+.65*l*l)+vec3(.16,.05,.10)*exp(-max(y,0.)*3.));
+gl_FragColor=vec4(o,1.);}`,
+    }),
+  );
+  domo.frustumCulled = false;
+  domo.visible = false;
+  cena.add(domo);
+
+  // ---------- pontos de luz (farois, lanternas e postes) num desenho so
+  const gp = new THREE.BufferGeometry(),
+    aP = new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3).setUsage(THREE.DynamicDrawUsage),
+    aC = new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3).setUsage(THREE.DynamicDrawUsage),
+    aD = new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  gp.setAttribute('position', aP);
+  gp.setAttribute('cor', aC);
+  gp.setAttribute('dir', aD); // x,z para onde aponta e tamanho
+  const uH = { value: 800 },
+    pts = new THREE.Points(
+      gp,
+      new THREE.ShaderMaterial({
+        uniforms: { H: uH },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader:
+          'attribute vec3 cor,dir;varying vec3 c;uniform float H;void main(){vec3 v=cameraPosition-position;float l=length(v);float f=dot(dir.xy,dir.xy)<.1?1.:smoothstep(.05,.75,dot(normalize(v.xz),dir.xy));c=cor*f*clamp(1.2-l/520.,0.,1.);vec4 m=viewMatrix*vec4(position+v/l*.35,1.);gl_Position=projectionMatrix*m;gl_PointSize=f<.01?0.:clamp(dir.z*H/-m.z,2.5,H*.16);}',
+        fragmentShader: 'precision mediump float;varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;float a=max(0.,1.-r);gl_FragColor=vec4(c*(a*a*a*.8+smoothstep(.3,.08,r)),1.);}',
+      }),
+    );
+  pts.frustumCulled = false;
+  pts.visible = false;
+  pts.renderOrder = 5;
+  cena.add(pts);
+  let nP = 0;
+  function luz(x, y, z, r, g, b, dx, dz, tam) {
+    if (nP >= MAXP) return;
+    const i = nP++ * 3;
+    ((aP.array[i] = x), (aP.array[i + 1] = y), (aP.array[i + 2] = z), (aC.array[i] = r), (aC.array[i + 1] = g), (aC.array[i + 2] = b), (aD.array[i] = dx), (aD.array[i + 1] = dz), (aD.array[i + 2] = tam));
+  }
+  // um veiculo: centro, direcao, meio comprimento, meia largura
+  function veic(x, y, z, hx, hz, hl, hw, alto, grande, fr = 1, tr = 1) {
+    const w = hw * 0.76,
+      f = alto ? 1.5 : 0.8 * k,
+      v = 0.75 * k;
+    for (const s of [-1, 1]) {
+      const px = -hz * s * w,
+        pz = hx * s * w;
+      fr && f > 0.03 && luz(x + hx * hl + px, y + (grande ? 0.95 : 0.7), z + hz * hl + pz, f, f * 0.93, f * 0.74, hx, hz, alto ? 1.9 : 0.95);
+      tr && v > 0.03 && luz(x - hx * hl + px, y + (grande ? 0.9 : 0.8), z - hz * hl + pz, v, v * 0.09, v * 0.05, -hx, -hz, 0.5);
+    }
+  }
+  const piscou = q => (q < 0.17 || (q > 0.33 && q < 0.52) ? 1 : 0);
+
+  // ---------- postes nas empresas, vilas e no posto
+  function plantaPostes(R) {
+    const L = [],
+      P = [...R.lugares.map(p => R.ponto(p.n)), ...['posto0', 'posto1', 'frig', 'sadia'].map(R.ponto)].map(p => [p.x, p.z]);
+    for (const [x, z] of P) {
+      const [bx, bz, a] = R.beira(x, z);
+      if (Math.hypot(bx - x, bz - z) > 150) continue;
+      // do outro lado da estrada, para nao fechar a entrada
+      const c = Math.cos(a),
+        s = -Math.sin(a),
+        l = Math.sign((x - bx) * -s + (z - bz) * c) || 1;
+      for (const d of [-17, 17]) {
+        const px = bx + c * d + s * l * 9.5,
+          pz = bz + s * d - c * l * 9.5;
+        if (L.some(q => Math.hypot(q[0] - px, q[1] - pz) < 20) || P.some(q => Math.hypot(q[0] - px, q[1] - pz) < 9)) continue;
+        L.push([px, pz, Math.atan2(-s * l, c * l)]);
+      }
+    }
+    const g = new THREE.Group(),
+      mast = new THREE.CylinderGeometry(0.07, 0.12, 7.6, 7).translate(0, 3.8, 0),
+      braco = new THREE.BoxGeometry(0.09, 0.09, 2.2).translate(0, 7.5, 1),
+      cab = new THREE.BoxGeometry(0.3, 0.1, 0.7).translate(0, 7.46, 2.2),
+      cinza = new THREE.MeshStandardMaterial({ color: '#8a8f90', roughness: 0.6, metalness: 0.3 }),
+      vid = new THREE.MeshStandardMaterial({ color: '#d8dad2', roughness: 0.4, emissive: '#ffd9a0', emissiveIntensity: 0 }),
+      poca = new THREE.MeshBasicMaterial({
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        map: X.tex(128, 128, (x, w, h) => {
+          const q = x.createRadialGradient(64, 64, 2, 64, 64, 63);
+          (q.addColorStop(0, 'rgba(255,205,130,.5)'), q.addColorStop(0.45, 'rgba(255,190,110,.2)'), q.addColorStop(1, 'rgba(255,180,90,0)'), (x.fillStyle = q), x.fillRect(0, 0, w, h));
+        }),
+      }),
+      chao = new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2).translate(0, 0.05, 3.4),
+      M = new THREE.Matrix4(),
+      put = (geo, m) => {
+        const I = new THREE.InstancedMesh(geo, m, L.length);
+        L.forEach(([x, z, a], i) => I.setMatrixAt(i, M.makeRotationY(a).setPosition(x, R.alto(x, z), z)));
+        ((I.frustumCulled = false), g.add(I));
+        return I;
+      };
+    // vilas do interior: um poste ao lado do salao
+    for (const q of R.LI.sit) {
+      const [x, z, a] = [q.ox + q.tx * 19 - q.nx * 6.5, q.oz + q.tz * 19 - q.nz * 6.5, Math.atan2(q.nx, q.nz)];
+      L.push([x, z, a]);
+    }
+    if (L.length) (put(mast, cinza), put(braco, cinza), put(cab, vid));
+    // debaixo das coberturas dos postos de combustivel
+    const cob = R.bombas.map(q => [q.x, q.z]).filter(q => q.every(Number.isFinite));
+    if (L.length) {
+      const N = L.length;
+      const I = (g.poca = new THREE.InstancedMesh(chao, poca, N + cob.length)),
+        S = new THREE.Vector3(1.5, 1, 1.5);
+      L.forEach(([x, z, a], i) => I.setMatrixAt(i, M.makeRotationY(a).setPosition(x, R.alto(x, z), z)));
+      cob.forEach(([x, z], i) => I.setMatrixAt(N + i, M.makeScale(S.x, 1, S.z).setPosition(x, R.alto(x, z) + 0.03, z - 5.1)));
+      ((I.frustumCulled = false), g.add(I));
+    }
+    cena.add(g);
+    postes = { g, vid, poca, L: L.map(([x, z, a]) => [x + Math.sin(a) * 2.2, R.alto(x, z) + 7.35, z + Math.cos(a) * 2.2]).concat(cob.map(([x, z]) => [x, R.alto(x, z) + 4.7, z])) };
+  }
+
+  // ---------- botoes
+  const relogio = () => {
+    const h = hora(),
+      H = h | 0;
+    return `${String(H).padStart(2, '0')}:${String((((h - H) * 6) | 0) * 10).padStart(2, '0')}`;
+  };
+  function buzina(on) {
+    if (on) {
+      ((bz = (bz + 1) % 1000), (segB = 1), X.ef('buzina', { on: 1, tipo: X.motor() }), cumprimenta());
+    } else if (segB) ((segB = 0), X.ef('buzina', { on: 0 }));
+  }
+  function farol(on) {
+    if (on) ((alta = 1), (pisca = 0), (conta = (conta + 1) % 1000), X.ef('tec', { g: 0.5 }), cumprimenta());
+    else alta = 0;
+  }
+  function monta() {
+    const b = 'pointer-events:auto;min-height:44px;min-width:44px;padding:6px 14px;border-radius:22px;background:#0b1c1ee0;color:#fff;font:700 14px Barlow,Arial;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+    ui = document.createElement('div');
+    ui.id = 'bzf';
+    ui.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 206 : 268}px + env(safe-area-inset-top,0px));display:flex;gap:6px;pointer-events:none`;
+    ui.innerHTML = `<button id="bzB" style="${b}">Buzina</button><button id="bzF" style="${b}">Luz alta</button><button id="bzH" style="${b};font-variant-numeric:tabular-nums" aria-label="Hora do dia"></button>`;
+    document.body.append(ui);
+    const seg = (id, f) => {
+      const e = ui.querySelector(id);
+      e.onpointerdown = v => {
+        v.preventDefault();
+        try {
+          e.setPointerCapture(v.pointerId);
+        } catch {}
+        f(1);
+      };
+      e.onpointerup = e.onpointercancel = e.onlostpointercapture = () => f(0);
+      e.oncontextmenu = v => v.preventDefault();
+    };
+    (seg('#bzB', buzina), seg('#bzF', farol));
+    ui.querySelector('#bzH').onclick = () => {
+      modo = modo == '' ? 'dia' : modo == 'dia' ? 'noite' : '';
+      try {
+        localStorage.setItem(FA, modo);
+      } catch {}
+      tU = 0;
+      X.diz(modo == 'dia' ? 'Sempre de dia.' : modo == 'noite' ? 'Sempre de noite.' : 'A hora passa sozinha: dia e noite.', 3);
+    };
+    tU = 0;
+  }
+  addEventListener('keydown', e => {
+    if (!ligada || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    e.code == 'KeyH' ? buzina(1) : e.code == 'KeyL' && farol(1);
+  });
+  addEventListener('keyup', e => {
+    e.code == 'KeyH' ? buzina(0) : e.code == 'KeyL' && farol(0);
+  });
+  const solta = () => (buzina(0), farol(0));
+  addEventListener('blur', solta);
+  document.addEventListener('visibilitychange', solta);
+
+  // quem vem de frente responde
+  function cumprimenta() {
+    const R = X.rua(),
+      T = R.transito,
+      p = R.pos;
+    if (!T) return;
+    const hx = Math.cos(p.psi),
+      hz = -Math.sin(p.psi);
+    let m = null,
+      md = 1e9;
+    for (const q of T.perto(p.X, p.Z, 130)) {
+      const dx = q.x - p.X,
+        dz = q.z - p.Z,
+        d = dx * hx + dz * hz;
+      if (d < 12 || q.tx * hx + q.tz * hz > -0.5 || (q.v.cum && t - q.v.cum < 25)) continue;
+      d < md && ((md = d), (m = q));
+    }
+    if (!m) return;
+    m.v.cum = t;
+    pilha.push({ v: m.v, t: t + 0.35 + Math.random() * 0.3, d: md });
+  }
+
+  // ---------- por quadro
+  const cF = new THREE.Color(),
+    NB = new THREE.Color('#0b121c'),
+    CR = new THREE.Color('#b8825c'),
+    SD = new THREE.Color(),
+    SN = new THREE.Color('#8ea6d6'),
+    SC = new THREE.Color('#ff9a55');
+  function entra() {
+    ligada = 1;
+    base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, spn: spot.penumbra, sc: spot.color.clone() };
+    postes || plantaPostes(X.rua());
+    postes.g.visible = true;
+    monta();
+  }
+  function sai() {
+    if (!ligada) return;
+    solta();
+    ligada = 0;
+    cena.environmentIntensity = 1.15;
+    cena.backgroundIntensity = base.bg;
+    cena.fog.color.copy(base.fog);
+    (sol.color.copy(base.solC), (sol.intensity = base.sol));
+    (spot.position.copy(base.sp), spot.target.position.copy(base.st), spot.color.copy(base.sc), (spot.intensity = base.si), (spot.angle = base.sa), (spot.decay = base.sd), (spot.penumbra = base.spn), (spot.shadow.intensity = 1), spot.target.updateMatrixWorld());
+    (lampadas(0, 0), (carro = null));
+    ((domo.visible = pts.visible = false), postes && (postes.g.visible = false));
+    (ui && ui.remove(), (ui = null), (pilha = []));
+  }
+  let carro = null;
+  function lampadas(f, l) {
+    if (!carro) return;
+    for (const m of carro.userData.lamps || []) m.emissiveIntensity = f;
+    const T = carro.userData.tails || [];
+    T[0] && (T[0].emissiveIntensity = 0.06 + l);
+  }
+  function passo(dt, cam) {
+    ligada || entra();
+    t += dt;
+    pisca += dt;
+    const R = X.rua(),
+      p = R.pos,
+      h = hora(),
+      alvo = escuro(h);
+    k += (alvo - k) * Math.min(1, dt * (Math.abs(alvo - k) > 0.3 ? 2.5 : 8));
+    const cc = Math.max(0, 1 - Math.abs(k - 0.42) / 0.42);
+    crep += (cc - crep) * Math.min(1, dt * 3);
+    // ceu e luz ambiente
+    const amb = mix(1, X.dentro() ? 0.24 : 0.17, k);
+    cena.environmentIntensity = 1.15 * amb;
+    cena.backgroundIntensity = (base.bg ?? 1) * mix(1, 0.035, Math.min(1, k * 1.1));
+    ceu.intensity = mix(0.6, 0.42, k);
+    l3.intensity *= mix(1, 0.35, k);
+    cena.fog.color.copy(base.fog).lerp(CR, crep * 0.6).lerp(NB, k * k * (3 - 2 * k));
+    sol.color.copy(base.solC).lerp(SC, crep * 0.85).lerp(SN, sv(0.55, 1, k));
+    sol.intensity = base.sol * mix(1, 0.2, k);
+    ((domo.visible = k > 0.01), (U.k.value = k * k), (U.c.value = crep * 0.8), U.s.value.copy(sol.position).sub(sol.target.position));
+    // meu farol
+    const al = alta || piscou(pisca) ? 1 : 0,
+      hx = Math.cos(p.psi),
+      hz = -Math.sin(p.psi),
+      c = X.carro(),
+      u = c ? c.userData : {},
+      hl = (u.length || 6) / 2,
+      fr = u.maxX || hl;
+    if (c != carro) (lampadas(0, 0), (carro = c));
+    const y = R.alto(p.X, p.Z);
+    if (k > 0.02 || al) {
+      const px = p.X + hx * (fr + 0.5),
+        pz = p.Z + hz * (fr + 0.5),
+        lon = al ? 48 : 19,
+        ax = px + hx * lon,
+        az = pz + hz * lon;
+      spot.position.set(px, y + 1.25, pz);
+      spot.target.position.set(ax, R.alto(ax, az) + (al ? 0.9 : -0.1), az);
+      spot.target.updateMatrixWorld();
+      ((spot.angle = al ? 0.62 : 0.6), (spot.penumbra = 0.85), (spot.decay = 1.05), (spot.shadow.intensity = 0), spot.color.set('#ffe6bd'));
+      spot.intensity = (al ? 520 : 230) * Math.max(k, al ? 0.25 : 0);
+    } else spot.intensity = 0;
+    lampadas(al ? 2.2 : 1.1 * k, 0.9 * k);
+    // pontos
+    nP = 0;
+    const T = R.transito,
+      H = X.altura();
+    uH.value = H;
+    const gr = (u.height || 1.5) > 1.9;
+    veic(p.X, y, p.Z, hx, hz, fr, (u.width || 1.8) / 2, al, gr, 1, !R.reboque);
+    if (R.reboque) {
+      const q = R.reboque.position,
+        a = R.yaw,
+        rl = 11.2;
+      veic(q.x - Math.cos(a) * rl, y, q.z + Math.sin(a) * rl, Math.cos(a), -Math.sin(a), 0, 1.25, 0, 1, 0, 1);
+    }
+    if (T)
+      for (const q of T.perto(p.X, p.Z, 420)) {
+        const fl = q.v.pis != null && piscou(t - q.v.pis);
+        (k > 0.03 || fl) && veic(q.x, R.alto(q.x, q.z), q.z, q.tx, q.tz, q.hl, q.hw, fl, q.v.M.tipo > 0);
+      }
+    for (const g of X.outros()) (k > 0.03 || g.al) && veic(g.x, R.alto(g.x, g.z), g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.1, g.al, 1, 1, !g.r);
+    if (k > 0.05 && postes)
+      for (const [x, py, z] of postes.L) Math.abs(x - cam.position.x) + Math.abs(z - cam.position.z) < 480 && luz(x, py, z, 0.9 * k, 0.68 * k, 0.38 * k, 0, 0, 1.5);
+    for (const a of [aP, aC, aD]) a.needsUpdate = true;
+    gp.setDrawRange(0, nP);
+    pts.visible = nP > 0;
+    if (postes) ((postes.vid.emissiveIntensity = 2.2 * k), (postes.poca.opacity = k), postes.g.poca && (postes.g.poca.visible = k > 0.04));
+    // respostas
+    for (let i = pilha.length - 1; i >= 0; i--) {
+      const q = pilha[i];
+      if (t < q.t) continue;
+      pilha.splice(i, 1);
+      q.v.pis = t;
+      q.v.M.tipo > 0 && X.ef('buzina', { tipo: 'sc113', dur: 0.35, g: lim(1.1 - q.d / 150, 0.2, 0.8) });
+    }
+    if ((tU -= dt) < 0 && ui) {
+      tU = 0.5;
+      ui.querySelector('#bzH').textContent = modo == 'dia' ? 'Dia' : modo == 'noite' ? 'Noite' : relogio();
+      ui.style.visibility = R.pausa ? 'hidden' : '';
+      R.pausa && (segB || alta) && solta();
+    }
+    if (ui && ui.al != al) ((ui.al = al), (ui.querySelector('#bzF').style.background = al ? '#2f6fe0' : '#0b1c1ee0'));
+  }
+  return {
+    passo,
+    sai,
+    piscou,
+    hora,
+    get k() {
+      return k;
+    },
+    get bz() {
+      return bz;
+    },
+    get farol() {
+      return conta * 2 + alta;
+    },
+    set modo(m) {
+      ((modo = m), (tU = 0));
+    },
+    pilha,
+    get postes() {
+      return postes;
+    },
+  };
+}
+export { criaNoite };

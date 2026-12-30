@@ -4063,8 +4063,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   }
   let Fe = { KeyW: 'a', ArrowUp: 'a', KeyS: 'f', ArrowDown: 'f', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd' };
   (addEventListener('keydown', Ce => {
-    if (oe && !Ce.repeat && !ue && (Ce.code == 'KeyT' || Ce.code == 'KeyH')) {
-      (Ce.code == 'KeyT' ? (z && z.f ? ne() : Q()) : oe.ef('buzina', { tipo: oe.c.t, dur: 0.7 }), Ce.preventDefault());
+    if (oe && !Ce.repeat && !ue && Ce.code == 'KeyT') {
+      (z && z.f ? ne() : Q(), Ce.preventDefault());
       return;
     }
     !oe || !Fe[Ce.code] || ((te[Fe[Ce.code]] = 1), oe.pd.classList.add('tc'), Ce.preventDefault());
