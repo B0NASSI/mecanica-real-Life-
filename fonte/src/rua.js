@@ -4216,7 +4216,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       if (!vEl) {
         ((vEl = document.createElement('button')),
           (vEl.id = 'frt'),
-          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 154px);min-height:44px;padding:5px 11px;border-radius:12px;background:#0d1a1dd0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
+          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 212px);min-height:44px;padding:5px 11px;border-radius:12px;background:#0d1a1dd0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
           document.body.append(vEl),
           (vEl.onclick = () => {
             Math.abs(me) < 1.2 ? ft.abre() : oe.diz('Pare o caminh\xE3o para ver os fretes.', 3);

@@ -4889,7 +4889,11 @@ let k_N6 = 0;
 let k_P1 = 0;
 let botaoVista = () => {
   let t = $('cvw');
-  t.textContent = porDentro ? 'Ver por fora' : 'Ver de dentro';
+  t.setAttribute('aria-label', porDentro ? 'Ver por fora' : 'Ver de dentro');
+  // mostra para onde vai: o caminhao por fora ou o volante
+  t.innerHTML = porDentro
+    ? '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 16.500V7h11v9.500M13.500 10h4l4 3.500v3h-1.500M4 16.500H2.500M9.500 16.500h5.500"/><circle cx="6.700" cy="17" r="2.300"/><circle cx="17.500" cy="17" r="2.300"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.300"/><path d="M3.300 10.500 9.800 11.400M20.700 10.500l-6.500.9M12 14.300V21"/></svg>';
 };
 function cameraDentro(t, e, n, a = car, i = C) {
   let r = porDentro && a && a.userData.vol;

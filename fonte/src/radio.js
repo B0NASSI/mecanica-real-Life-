@@ -711,14 +711,15 @@ function criaRadio(t) {
   }
   function _e() {
     if (te) return;
-    let ie = innerHeight < 480 ? '140px' : '200px',
+    let ie = innerHeight < 480 ? '126px' : '194px',
       ce =
         'position:fixed;z-index:4;right:calc(10px + env(safe-area-inset-right,0px));top:calc(' + ie + ' + env(safe-area-inset-top,0px));';
     ((te = document.createElement('button')),
       (te.id = 'rcb'),
-      (te.textContent = 'R\xE1dio'),
+      te.setAttribute('aria-label', 'R\xE1dio'),
+      (te.innerHTML = '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6 8 17 3"/><circle cx="8.500" cy="14" r="2.700"/><path d="M14.500 12h3.500M14.500 16h3.500"/></svg>'),
       (te.style.cssText =
-        ce.replace('10px', '124px') + 'min-height:44px;padding:6px 14px;font-size:13px;background:#0d1a1dc0;display:none'),
+        ce + 'display:none'),
       document.body.append(te),
       (Oe = document.createElement('div')),
       (Oe.id = 'rcp'),

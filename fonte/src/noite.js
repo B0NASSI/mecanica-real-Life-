@@ -257,6 +257,7 @@ gl_FragColor=vec4(o,1.);}`,
     SC = new THREE.Color('#ff9a55');
   function entra() {
     ligada = 1;
+    document.body.classList.add('rr');
     base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, spn: spot.penumbra, sc: spot.color.clone() };
     postes || plantaPostes(X.rua());
     postes.g.visible = true;
@@ -266,6 +267,7 @@ gl_FragColor=vec4(o,1.);}`,
     if (!ligada) return;
     solta();
     ligada = 0;
+    document.body.classList.remove('rr');
     cena.environmentIntensity = 1.15;
     cena.backgroundIntensity = base.bg;
     cena.fog.color.copy(base.fog);
