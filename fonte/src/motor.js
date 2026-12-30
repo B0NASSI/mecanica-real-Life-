@@ -74,18 +74,21 @@ export function criaNucleo(sr) {
       tuboA: [6.6, 0.42, 1100], tuboB: [7.6, 0.42, 1100], tuboS: [4.6, 0.40, 1700], silF: 560, silQ: 0.9, modos: [[72, 1.3, 0.5], [130, 1.3, 1.2], [205, 1.5, 1.6], [310, 1.8, 1.3], [480, 2.2, 1.4]],
       apito: [[280, 3, 0.55], [640, 4, 0.32]], apG: 0.55, adm: [[105, 2.5], [280, 2.6]], admG: 0.5, vent: 0.25, pas: 6, valv: 0.45, vf: [1700, 3100], pinoF: [4600, 2600], dentes: 150, mot: 0.66, ge: 1.5, gr: 1.3, corpo: 3.4, hp: 85, inj: 1,
       am: { a: 'gA', b: 'gB', c: 'e3', cg: 0, x: [760, 1300], eq: [[85, 0.8, -0.35], [190, 0.7, 1.1], [420, 0.8, 0.9], [1900, 0.7, -0.25]], bt: 0.20, pul: 0.26, sat: 1.1, g: 0.185, ir: 0.10, lata: 1 } },
-    // Mercedes 352: seis menor e aspirado, sobe mais de giro, ronco limpo e contínuo
-    om352: { ordem: [0, 4, 2, 5, 1, 3], gan: [0.96, 1.03, 1.0, 1.03, 0.98, 1.0], atraso: [1.5, 0, 0, 0, 0, 1.5], via: [0, 0, 0, 1, 1, 1], sub: 9.5, ms: 0.75, cauda: 50, gordo: 0.17, irr: 0.050, jit: 0.8, rm: 2900, tg: 0, dz: [0.95, 820, 1560, 2600, 3900],
-      tuboA: [5.0, 0.52, 1400], tuboB: [5.3, 0.52, 1400], tuboS: [5.4, 0.50, 1900], silF: 660, silQ: 0.9, modos: [[90, 1.6, 0.5], [156, 2, 1.1], [255, 2.0, 1.0], [410, 3.2, 1.05], [680, 3.8, 0.55]],
-      apito: [[390, 4, 0.45], [880, 5, 0.25]], apG: 0.55, adm: [[150, 2.6], [380, 2.8]], admG: 0.9, vent: 0.5, pas: 6, valv: 0.42, vf: [1800, 3200], pinoF: [4900, 2700], dentes: 148, mot: 0.72, ge: 1.6, gr: 0.8, corpo: 1.9, hp: 85, inj: 1 },
-    // MWM de quatro cilindros: batida forte e separada, a caminhonete a diesel clássica
-    mwm4: { ordem: [0, 2, 3, 1], gan: [0.93, 1.06, 0.97, 1.03], atraso: [2, 0, 0, 2], via: [0, 0, 0, 0], sub: 10.5, ms: 0.8, cauda: 48, gordo: 0.18, irr: 0.060, jit: 1.0, rm: 2900, tg: 0, dz: [1.25, 880, 1700, 2750, 4100],
-      tuboA: [4.6, 0.52, 1500], tuboB: [4.6, 0.52, 1500], tuboS: [4.6, 0.48, 2000], silF: 700, silQ: 0.9, modos: [[82, 1.6, 0.9], [146, 2, 1.25], [250, 2.6, 1.05], [430, 3.2, 0.7]],
-      apito: [[460, 4, 0.4], [980, 5, 0.22]], apG: 0.5, adm: [[165, 2.6], [400, 2.8]], admG: 0.9, vent: 0.4, pas: 6, valv: 0.45, vf: [1900, 3400], pinoF: [5100, 2800], dentes: 140, mot: 0.78, ge: 1.85, gr: 0.8, corpo: 1.7, hp: 85, inj: 1 },
-    // três cilindros de trator: ignição a cada 240 graus, "tuc-tuc-tuc" marcado no cano de pé
-    mwm3: { ordem: [0, 2, 1], gan: [0.95, 1.06, 1.0], atraso: [2, 0, 1], via: [0, 0, 0], sub: 11, ms: 0.85, cauda: 50, gordo: 0.17, irr: 0.070, jit: 1.2, rm: 2400, tg: 0, dz: [1.3, 840, 1620, 2600, 3900],
-      tuboA: [3.4, 0.58, 1900], tuboB: [3.4, 0.58, 1900], tuboS: [3.8, 0.55, 2500], silF: 880, silQ: 1.1, modos: [[78, 1.7, 0.9], [140, 2.2, 1.3], [255, 3, 1.25], [460, 4, 0.9]],
-      apito: [[520, 5, 0.5], [1100, 6, 0.3]], apG: 0.65, adm: [[170, 2.6], [410, 2.8]], admG: 0.9, vent: 0.4, pas: 6, valv: 0.5, vf: [1900, 3300], pinoF: [5000, 2800], dentes: 136, mot: 0.78, ge: 2.0, gr: 0.8, corpo: 1.7, hp: 85, inj: 1 }
+    // Mercedes 352: mesma base gravada da Scania, sem turbina, mais leve e mais aberto
+    om352: { ordem: [0, 4, 2, 5, 1, 3], gan: [0.90, 1.09, 0.97, 1.10, 0.92, 1.02], atraso: [1.5, 0, 0.5, 0.5, 0, 1.5], via: [0, 0, 0, 1, 1, 1], sub: 11, ms: 0.95, cauda: 60, gordo: 0.23, irr: 0.050, jit: 0.7, rm: 2900, gv: 0.24, tg: 0, dz: [0.95, 560, 1050, 1750, 2900],
+      tuboA: [6.2, 0.44, 1150], tuboB: [7.0, 0.44, 1150], tuboS: [4.8, 0.42, 1700], silF: 560, silQ: 0.9, modos: [[78, 1.3, 0.6], [138, 1.4, 1.2], [215, 1.6, 1.5], [330, 1.9, 1.2], [510, 2.4, 1.0]],
+      apito: [[300, 3, 0.5], [680, 4, 0.3]], apG: 0.5, adm: [[110, 2.5], [290, 2.6]], admG: 0.42, vent: 0.28, pas: 6, valv: 0.34, vf: [1500, 2700], pinoF: [4500, 2500], dentes: 148, mot: 0.66, ge: 1.5, gr: 1.2, corpo: 3.2, hp: 80, inj: 1,
+      am: { a: 'gA', b: 'gB', c: 'e3', cg: 0.22, x: [800, 1400], eq: [[165, 0.7, 1.3], [420, 0.8, 0.8], [1100, 0.9, 0.75], [2700, 0.7, 0.9]], bt: 0.26, pul: 0.42, sat: 1.25, g: 0.20, ir: 0.10, de: 2.6 } },
+    // MWM de quatro cilindros: batida forte e separada, a gravação anda no passo de quatro explosões
+    mwm4: { ordem: [0, 2, 3, 1], gan: [0.92, 1.07, 0.96, 1.04], atraso: [2, 0, 0, 2], via: [0, 0, 0, 0], sub: 11.5, ms: 0.95, cauda: 58, gordo: 0.23, irr: 0.060, jit: 0.9, rm: 2900, gv: 0.18, tg: 0, dz: [1.1, 640, 1200, 2000, 3200],
+      tuboA: [6.0, 0.46, 1200], tuboB: [6.0, 0.46, 1200], tuboS: [4.6, 0.42, 1800], silF: 580, silQ: 0.9, modos: [[74, 1.3, 0.8], [132, 1.4, 1.3], [215, 1.7, 1.4], [340, 2.0, 1.1], [540, 2.5, 0.8]],
+      apito: [[320, 3, 0.45], [720, 4, 0.28]], apG: 0.5, adm: [[115, 2.5], [300, 2.6]], admG: 0.42, vent: 0.24, pas: 6, valv: 0.38, vf: [1600, 2900], pinoF: [4700, 2600], dentes: 140, mot: 0.7, ge: 1.6, gr: 1.15, corpo: 3.0, hp: 75, inj: 1,
+      am: { a: 'gA', b: 'gB', c: 'e3', cg: 0.30, x: [560, 1050], eq: [[150, 0.7, 1.2], [440, 0.8, 0.9], [1300, 0.9, 0.6], [2700, 0.7, 0.7]], bt: 0.40, pul: 0.46, sat: 1.3, g: 0.20, ir: 0.13, de: 2.2 } },
+    // três cilindros de trator: "tuc-tuc-tuc" grave e marcado no cano de pé
+    mwm3: { ordem: [0, 2, 1], gan: [0.93, 1.08, 1.0], atraso: [2, 0, 1], via: [0, 0, 0], sub: 12, ms: 1.0, cauda: 60, gordo: 0.24, irr: 0.070, jit: 1.1, rm: 2400, gv: 0.12, tg: 0, dz: [1.2, 620, 1150, 1900, 3000],
+      tuboA: [5.2, 0.50, 1300], tuboB: [5.2, 0.50, 1300], tuboS: [4.4, 0.46, 1900], silF: 620, silQ: 1.0, modos: [[70, 1.3, 0.9], [125, 1.5, 1.4], [205, 1.8, 1.4], [330, 2.2, 1.1]],
+      apito: [[330, 4, 0.5], [760, 5, 0.3]], apG: 0.55, adm: [[115, 2.5], [300, 2.6]], admG: 0.40, vent: 0.24, pas: 6, valv: 0.42, vf: [1600, 2900], pinoF: [4700, 2600], dentes: 136, mot: 0.7, ge: 1.7, gr: 1.15, corpo: 3.0, hp: 70, inj: 1,
+      am: { a: 'gA', b: 'gB', c: 'e3', cg: 0.25, x: [430, 860], eq: [[140, 0.7, 1.2], [460, 0.8, 1.0], [1300, 0.9, 0.9], [2700, 0.7, 0.9]], bt: 0.46, pul: 0.60, sat: 1.3, g: 0.20, ir: 0.15, de: 1.5 } }
   };
 
   // gravações reais de diesel, já fatiadas em ciclos do motor: a posição do virabrequim escolhe o ponto do som
@@ -118,7 +121,7 @@ export function criaNucleo(sr) {
   let pf = [1, 1, 1, 1, 1, 1], qq = [1, 1, 1, 1, 1, 1], tec = [0, 0, 0, 0, 0, 0], vaz = [0, 0, 0, 0, 0, 0];
   const ini = new Float64Array(6), amp = new Float64Array(6), chama = new Float64Array(6), tiq = new Float64Array(12);
   // estado que muda a cada amostra vive num objeto só (variável solta de closure aloca memória a cada escrita)
-  const V = { tbW: 0.5, ronco: 0.5, maoL: 1, tbF: 0.5, fase: 0.5, rpm1: 0.5, rpm2: 0.5, tranco: 0.5, trMed: 0.5, lento: 0.5, galA: 0.5, correiaF: 0.5, corA: 0.5, corM: 0.5, mesh: 0.5, vf: 0.5, dcx: 0.5, dcy: 0.5, marrom: 0.5, pop: 0.5, popV: 0.5, popN: 0.5, esp: 0.5, espV: 0.5, popS: 0.5, espS: 0.5, gTroca: 0.5, dzE: 0.5, amG: 0.5, amAlvo: 0.5, amX: 0.5, l2: 0.5, l3: 0.5, pa: 0.5, pq: 0.5, pr: 0.5, pn: 0.5, pd: 0.5, pv: 0.5, la: 0.5, lb: 0.5 }; for (const k in V) V[k] = 0; V.gTroca = 1;
+  const V = { fw: 0.5, fp: 0.5, tbW: 0.5, ronco: 0.5, maoL: 1, tbF: 0.5, fase: 0.5, rpm1: 0.5, rpm2: 0.5, tranco: 0.5, trMed: 0.5, lento: 0.5, galA: 0.5, correiaF: 0.5, corA: 0.5, corM: 0.5, mesh: 0.5, vf: 0.5, dcx: 0.5, dcy: 0.5, marrom: 0.5, pop: 0.5, popV: 0.5, popN: 0.5, esp: 0.5, espV: 0.5, popS: 0.5, espS: 0.5, gTroca: 0.5, dzE: 0.5, amG: 0.5, amAlvo: 0.5, amX: 0.5, l2: 0.5, l3: 0.5, pa: 0.5, pq: 0.5, pr: 0.5, pn: 0.5, pd: 0.5, pv: 0.5, la: 0.5, lb: 0.5 }; for (const k in V) V[k] = 0; V.gTroca = 1;
   const pnB = BP(760, 1.5), pnB2 = BP(760, 1.1), pnL = LP(1250, 0.6), tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
   const espB = BP(620, 1.1), espC = BP(1900, 0.9);
   let trocar = null;
@@ -217,11 +220,11 @@ export function criaNucleo(sr) {
     const rr = V.rpm2;
     sil.f(T.silF * (1 + 1.1 * s.carga) * (1 - 0.3 * s.rico) * (1 - 0.22 * s.atraso), T.silQ);
     fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6); if (s.pente > 0.01) { const f = 520 + 280 * s.eixo; pnB.f(f, 1.5); pnB2.f(f, 1.1); }
-    const AM = G && T.am, xr = AM ? max(0, min(1, (rr + 120 * s.carga - AM.x[0]) / (AM.x[1] - AM.x[0]))) : 0, xb1 = sin(xr * PI / 2), xa1 = Math.cos(xr * PI / 2);
+    const AM = G && T.am, xr = AM ? max(0, min(1, (rr * n / 6 + 120 * s.carga - AM.x[0]) / (AM.x[1] - AM.x[0]))) : 0, xb1 = sin(xr * PI / 2), xa1 = Math.cos(xr * PI / 2);
     for (let i = 0; i < N; i++) {
       s.turbo += (alvo.turbo - s.turbo) * kL; s.eixo += (alvo.eixo - s.eixo) * kL; s.pente += (alvo.pente - s.pente) * kL; s.tub += (alvo.tub - s.tub) * kL; s.vento += (alvo.vento - s.vento) * kL; s.asp += (alvo.asp - s.asp) * kL;
       s.carga += (alvo.carga - s.carga) * kL; s.acel += (alvo.acel - s.acel) * kL; s.pino += (alvo.pino - s.pino) * kL; s.rico += (alvo.rico - s.rico) * kL; s.pobre += (alvo.pobre - s.pobre) * kL; s.atraso += (alvo.atraso - s.atraso) * kL; s.furo += (alvo.furo - s.furo) * kL; s.correia += (alvo.correia - s.correia) * kL; s.bate += (alvo.bate - s.bate) * kL; s.motorArr += (alvo.motorArr - s.motorArr) * kL; s.vol += (alvo.vol - s.vol) * kL; s.sala += (alvo.sala - s.sala) * kL; s.queima += (alvo.queima - s.queima) * kL;
-      V.rpm1 += (alvo.rpm - V.rpm1) * kR; V.rpm2 += (V.rpm1 - V.rpm2) * kR;
+      V.rpm1 += ((T.gv ? alvo.rpm * (1 - T.gv * min(1, alvo.rpm / T.rm)) : alvo.rpm) - V.rpm1) * kR; V.rpm2 += (V.rpm1 - V.rpm2) * kR;
       let x = 0; const bruto = rnb(); V.marrom += (bruto - V.marrom) * 0.12;
       if (trocar) { V.gTroca -= 0.0006; if (V.gTroca <= 0) { monta(trocar); trocar = null; } } else if (V.gTroca < 1) V.gTroca = min(1, V.gTroca + 0.0006);
 
@@ -234,7 +237,7 @@ export function criaNucleo(sr) {
         V.fase += passo;
         const g = V.fase * n, gi = Math.floor(g), gAnt = Math.floor(g - passo * n);
         if (gi !== gAnt) {
-          if (V.fase >= 1) { V.fase -= 1; if (AM) { fA.vira(G[AM.a]); fB.vira(G[AM.b]); fC.vira(G[AM.c]); } }
+          if (V.fase >= 1) { V.fase -= 1; if (AM && n === 6) { fA.vira(G[AM.a]); fB.vira(G[AM.b]); fC.vira(G[AM.c]); } }
           const idx = gi % n, c = T.ordem[idx];
           V.lento += (rnb() - V.lento) * 0.3;
           const ok = s.queima > 0.5 && rnd() < pf[c];
@@ -252,7 +255,7 @@ export function criaNucleo(sr) {
           if (dzB && ok) { const k = T.dz[0] * qq[c] * (0.78 + 0.44 * rnd()) * (0.75 + 0.55 * alto + 0.25 * s.carga) * (1 - 0.35 * s.turbo) * (1 + 0.9 * s.pino) * (1 - 0.45 * s.atraso) * (0.92 + 0.16 * T.gan[c]); bate1(dzB[0], k * 0.62); bate1(dzB[1], k * 0.50); bate1(dzB[2], k * 0.34); bate1(dzB[3], k * 0.17); V.dzE = k; }
           tiq[c] = 1;
           if (AM && T.am === AM) {
-            V.amAlvo = ok ? qq[c] * (1 + AM.ir * (1.2 - alto) * (rnb() + 0.5 * V.lento)) : 0.16;
+            V.amAlvo = ok ? qq[c] * (AM.de ? 1 + AM.de * (T.gan[c] - 1) : 1) * (1 + AM.ir * (1.2 - alto) * (rnb() + 0.5 * V.lento)) : 0.16;
             if (AM.lata) { const v = T.via[c]; V.pv = (ok ? qq[c] : 0.12) * T.gan[c] * (v ? 0.80 : 1.20) * (1 + (0.07 + 0.13 * (1 - alto)) * rnb() + 0.06 * V.lento); V.pd = Math.floor(sr * ((v ? 0.0011 : 0.0001) + 0.00025 * rnd())) + 1; }
             if (ok) { const h = bat[batI = (batI + 1) & 3]; h.o = Math.floor(rnd() * G.ht.n) * G.ht.N; h.t = 0; h.v = (0.55 + 0.35 * rnd()) * 24000 / sr; h.g = AM.bt * qq[c] * (0.6 + 0.6 * rnd()) * (1 - 0.45 * alto) * (1 + 0.9 * s.pino) * (1 - 0.45 * s.atraso) * (1 - 0.3 * s.turbo); }
           }
@@ -294,7 +297,9 @@ export function criaNucleo(sr) {
         // carga alta satura o escape: ronco rasgado
         if (s.carga > 0.4) { const c = (s.carga - 0.4) * (0.5 + 0.9 * s.furo); y = y * (1 - 0.35 * c) + 0.42 * c * Math.tanh(y * 3.2); }
         if (AM && T.am === AM) {
-          V.amG += (V.amAlvo - V.amG) * kAm; const f = min(0.999999, max(0, V.fase));
+          V.amG += (V.amAlvo - V.amG) * kAm; let f = min(0.999999, max(0, V.fase));
+          // a gravação tem seis explosões por ciclo: com quatro ou três cilindros ela anda mais devagar e cada batida cai na hora certa
+          if (n !== 6) { let d = f - V.fp; if (d < 0) d += 1; V.fp = f; V.fw += d * n / 6; if (V.fw >= 1) { V.fw -= 1; fA.vira(G[AM.a]); fB.vira(G[AM.b]); fC.vira(G[AM.c]); } f = min(0.999999, V.fw); }
           let q = (xa1 > 0.001 ? fA.p(G[AM.a], f) * xa1 : 0) + (xb1 > 0.001 ? fB.p(G[AM.b], f) * xb1 : 0) + (AM.cg ? fC.p(G[AM.c], f) * AM.cg : 0);
           q *= V.amG; for (let k = 0; k < bat.length; k++) { const h = bat[k]; if (h.t < G.ht.N - 1) { const a = Math.floor(h.t), w = h.t - a, d = G.ht.d; q += h.g * (d[h.o + a] + (d[h.o + a + 1] - d[h.o + a]) * w); h.t += h.v; } }
           // sob carga cada explosão empurra mais: o som incha no ritmo da queima e rasga
