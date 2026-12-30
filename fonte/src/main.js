@@ -12,6 +12,7 @@ import { criaEstrada, dura, marcaPeca } from './estrada.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
 import { criaNoite } from './noite.js';
+import { pontosLuz } from './luzes.js';
 import { criaSala } from './sala.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
 import { extra, pedidoPrep, macio, veste, prepDe, caracol, confere, criaTuning, carga, tn } from './tuning.js';
@@ -5359,6 +5360,8 @@ setTimeout(() => {
   (capa(), requestAnimationFrame(quadro));
 }, 30);
 window.oficina = {
+  luzes: pontosLuz,
+  faz: id => buildCar(id, {}),
   NOITE,
   SALA,
   get ESTR() {

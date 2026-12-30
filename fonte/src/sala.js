@@ -2,6 +2,7 @@
    os outros aparecem como caminhoes sem colisao, 0,25 s atrasados para o movimento sair liso. */
 import * as THREE from 'three';
 import { NUVEM } from './nuvem.js';
+import { pontosLuz } from './luzes.js';
 import { criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
 import { juntaPorMaterial } from './rua.js';
 const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
@@ -193,12 +194,13 @@ export function criaSala(X) {
   // junta tudo por material e guarda as caixas do frangueiro separadas
   function funde(m) {
     const u = m.userData,
+      luz = pontosLuz(m),
       G = juntaPorMaterial([m]),
       I = [];
     m.traverse(q => q.isInstancedMesh && I.push(q));
     for (const q of I) G.add(q);
     m.traverse(q => q.isMesh && !q.isInstancedMesh && q.geometry.dispose());
-    return { G, frg: u.frg, h: u.height || 3.2, len: u.length || 7 };
+    return { G, frg: u.frg, h: u.height || 3.2, len: u.length || 7, luz };
   }
   // o cavalo ou caminhao e, se tiver, a carreta: [chave, como fazer]
   const pecas = i => [
@@ -218,7 +220,7 @@ export function criaSala(X) {
       // o mesmo modelo pode estar em uso por outro amigo: clona so os nos
       o = L.G.parent && !L.aq ? L.G.clone() : L.G;
     L.aq && fimAq(L);
-    return { o, frg: o == L.G ? L.frg : null, h: L.h, len: L.len };
+    return { o, frg: o == L.G ? L.frg : null, h: L.h, len: L.len, luz: L.luz };
   }
   // Montar um caminhao segura a tela por um instante. Entao e feito assim que o amigo entra,
   // uma peca por vez, e ja mandado para a placa de video escondido debaixo do chao.
@@ -252,7 +254,7 @@ export function criaSala(X) {
       g.ch = ch;
       try {
         const [a, b] = pecas(i).map(q => usa(q));
-        ((g.o = a.o), (g.f = a.frg), (g.h = a.h), (g.len = a.len));
+        ((g.o = a.o), (g.f = a.frg), (g.h = a.h), (g.len = a.len), (g.luz = a.luz));
         if (b) ((g.r = b.o), (g.f = b.frg || g.f));
       } catch {
         ((g.o = new THREE.Group()), (g.h = 3), (g.len = 7));
@@ -458,7 +460,7 @@ export function criaSala(X) {
       return online;
     },
     gente,
-    farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
+    farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, lz: g.luz, o: g.o, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
     // pontos no mapa
     pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, c: g.cor, n: g.i.n })),
     // lugar na fila de saida, para nao nascer um dentro do outro

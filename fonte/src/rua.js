@@ -6,6 +6,7 @@ import { k_Fc } from './radio.js';
 import { k_Fa, sujaMaterial, k_v0, k_WS } from './chao.js';
 import { criaMalha, k_gl } from './gente.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { pontosLuz } from './luzes.js';
 import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
@@ -2738,15 +2739,16 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
         }
         if (ve == 'p93t') {
           let U = k_eA(G, $, d);
-          return { G: juntaPorMaterial([U]), L: 9.45, W: 2.5, cx: -1.35, v: 16.5, tipo: 1, rac: $ == 'racao', porc: $ == 'porc' };
+          return { luz: pontosLuz(U), G: juntaPorMaterial([U]), L: 9.45, W: 2.5, cx: -1.35, v: 16.5, tipo: 1, rac: $ == 'racao', porc: $ == 'porc' };
         }
         let me = $ && $[0] == '*' ? k_J2(ve, G) : k_x1(ve, G),
           Z = [me],
           F = me.userData,
           P = F.length,
-          I = 0;
-        if ($ == '*c') return (criaGuincho(me, G), { G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 15, tipo: 1 });
-        if ($ == '*r') return (k__1(me, d), { G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1, rac: 1 });
+          I = 0,
+          luz = pontosLuz(me);
+        if ($ == '*c') return (criaGuincho(me, G), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 15, tipo: 1 });
+        if ($ == '*r') return (k__1(me, d), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1, rac: 1 });
         if ($) {
           let U = criaCarreta($, { tex: d, fr: 'rodo', liv: 0 }),
             V = { jacare: 1.72, s113: 1.72, fnm210: 1.6, m1113: 1.72 }[ve] || 1.7;
@@ -2756,12 +2758,14 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
             k.add(me, U),
             (P = F.length / 2 + V + 13.2),
             (I = (F.length / 2 - (V + 13.2)) / 2),
-            { G: juntaPorMaterial([k]), L: P, W: 2.6, cx: I, v: 15.5, tipo: 2, porc: $ == 'porc' }
+            // a lanterna e da carreta, no fim do conjunto
+            { luz: { ...luz, r: null }, G: juntaPorMaterial([k]), L: P, W: 2.6, cx: I, v: 15.5, tipo: 2, porc: $ == 'porc' }
           );
         }
         let w = juntaPorMaterial(Z);
         for (let U of [me]) U.traverse(V => V.isMesh && V.geometry.dispose());
         return {
+          luz,
           G: w,
           L: P,
           W: F.width,
@@ -4771,7 +4775,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         if (
           ((De.comb = Math.max(
             0,
-            De.comb - (((((Math.abs(me) * Ce) / 1e3) * 28) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.012 : 0)) / $e,
+            De.comb - (((((Math.abs(me) * Ce) / 1e3) * 9) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.004 : 0)) / $e,
           )),
           oe.es && oe.es.diesel(Math.max(0, cb0 - De.comb) * $e * Xe),
           De.comb <= 0 && !D && ((D = 1), (Se = 3), ft.desliga(), oe.diz('Acabou o combust\xEDvel.', 4)),

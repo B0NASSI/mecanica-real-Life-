@@ -1,4 +1,5 @@
 // dia e noite, farois, luz alta e buzina na estrada
+import { pontosLuz } from './luzes.js';
 import * as THREE from 'three';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)),
   sv = (a, b, x) => ((x = lim((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
@@ -109,10 +110,20 @@ gl_FragColor=vec4(o,1.);}`,
     ((aP.array[i] = x), (aP.array[i + 1] = y), (aP.array[i + 2] = z), (aC.array[i] = r), (aC.array[i + 1] = g), (aC.array[i + 2] = b), (aD.array[i] = dx), (aD.array[i + 1] = dz), (aD.array[i + 2] = tam));
   }
   // um veiculo: centro, direcao, meio comprimento, meia largura
-  function veic(x, y, z, hx, hz, hl, hw, alto, grande, fr = 1, tr = 1) {
+  // lz: lugar certo dos farois e lanternas naquele modelo; ob: o objeto na cena, para seguir a inclinacao dele
+  const vL = new THREE.Vector3();
+  function veic(x, y, z, hx, hz, hl, hw, alto, grande, fr = 1, tr = 1, lz = null, ob = null) {
     const w = hw * 0.76,
       f = alto ? 1.5 : 0.8 * k,
       v = 0.75 * k;
+    if (lz && ob) {
+      ob.updateWorldMatrix(true, false);
+      const P = (L, d, ...c) => {
+        for (const q of L) (vL.fromArray(q).applyMatrix4(ob.matrixWorld), luz(vL.x, vL.y, vL.z, c[0], c[1], c[2], hx * d, hz * d, c[3]));
+      };
+      if (fr && lz.f) (f > 0.03 && P(lz.f, 1, f, f * 0.93, f * 0.74, alto ? 1.9 : 0.95), (fr = 0));
+      if (tr && lz.r) (v > 0.03 && P(lz.r, -1, v, v * 0.09, v * 0.05, 0.5), (tr = 0));
+    }
     for (const s of [-1, 1]) {
       const px = -hz * s * w,
         pz = hx * s * w;
@@ -298,7 +309,7 @@ gl_FragColor=vec4(o,1.);}`,
     ligada = 1;
     document.body.classList.add('rr');
     ((X.SOL.parado = 1), (sol.shadow.intensity = spot.shadow.intensity = 0), (man.visible = true));
-    base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, spn: spot.penumbra, sc: spot.color.clone() };
+    base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, sdi: spot.distance, spn: spot.penumbra, sc: spot.color.clone() };
     postes || plantaPostes(X.rua());
     postes.g.visible = true;
     monta();
@@ -313,12 +324,13 @@ gl_FragColor=vec4(o,1.);}`,
     cena.backgroundIntensity = base.bg;
     cena.fog.color.copy(base.fog);
     (sol.color.copy(base.solC), (sol.intensity = base.sol));
-    (spot.position.copy(base.sp), spot.target.position.copy(base.st), spot.color.copy(base.sc), (spot.intensity = base.si), (spot.angle = base.sa), (spot.decay = base.sd), (spot.penumbra = base.spn), (spot.shadow.intensity = 1), spot.target.updateMatrixWorld());
+    (spot.position.copy(base.sp), spot.target.position.copy(base.st), spot.color.copy(base.sc), (spot.intensity = base.si), (spot.angle = base.sa), (spot.decay = base.sd), (spot.distance = base.sdi), (spot.penumbra = base.spn), (spot.shadow.intensity = 1), spot.target.updateMatrixWorld());
     (lampadas(0, 0), (carro = null));
     ((domo.visible = pts.visible = false), postes && (postes.g.visible = false));
     (ui && ui.remove(), (ui = null), (pilha = []));
   }
-  let carro = null;
+  let carro = null,
+    lzM = null;
   function lampadas(f, l) {
     if (!carro) return;
     for (const m of carro.userData.lamps || []) m.emissiveIntensity = f;
@@ -352,43 +364,51 @@ gl_FragColor=vec4(o,1.);}`,
       hz = -Math.sin(p.psi),
       c = X.carro(),
       u = c ? c.userData : {},
-      hl = (u.length || 6) / 2,
-      fr = u.maxX || hl;
-    if (c != carro) (lampadas(0, 0), (carro = c));
+      hl0 = (u.length || 6) / 2;
+    if (c != carro) (lampadas(0, 0), (carro = c), (lzM = c ? pontosLuz(c) : null));
+    // frente e meio do caminhao de verdade: a origem do modelo nao fica no meio dele
+    const fr = lzM && lzM.f ? lzM.f[0][0] : hl0,
+      meio = lzM ? (lzM.x0 + lzM.x1) / 2 : 0,
+      hl = lzM ? (lzM.x1 - lzM.x0) / 2 : hl0;
     const y = R.alto(p.X, p.Z);
     if (k > 0.02 || al) {
-      const px = p.X + hx * (fr + 0.5),
-        pz = p.Z + hz * (fr + 0.5),
-        lon = al ? 48 : 19,
+      const px = p.X + hx * (fr + 0.1),
+        pz = p.Z + hz * (fr + 0.1),
+        lon = al ? 60 : 26,
         ax = px + hx * lon,
         az = pz + hz * lon;
-      spot.position.set(px, y + 1.25, pz);
-      spot.target.position.set(ax, R.alto(ax, az) + (al ? 0.9 : -0.1), az);
+      if (lzM && lzM.f) {
+        // sai do meio dos dois farois, ja com a inclinacao do caminhao
+        c.updateWorldMatrix(true, false);
+        spot.position.set(fr + 0.1, lzM.f[0][1] + 0.1, 0).applyMatrix4(c.matrixWorld);
+      } else spot.position.set(px, y + 1, pz);
+      spot.target.position.set(ax, R.alto(ax, az) + (al ? 0.9 : 0), az);
       spot.target.updateMatrixWorld();
-      ((spot.angle = al ? 0.62 : 0.6), (spot.penumbra = 0.85), (spot.decay = 1.05), spot.color.set('#ffe6bd'));
-      spot.intensity = (al ? 520 : 230) * Math.max(k, al ? 0.25 : 0);
+      // facho aberto e sem borda dura: queda suave, para nao estourar o branco perto do para-choque
+      ((spot.angle = al ? 0.74 : 0.86), (spot.penumbra = 1), (spot.decay = 0.62), (spot.distance = al ? 210 : 120), spot.color.set('#ffe6bd'));
+      spot.intensity = (al ? 125 : 66) * Math.max(k, al ? 0.25 : 0);
     } else spot.intensity = 0;
     lampadas(al ? 2.2 : 1.1 * k, 0.9 * k);
     // pontos
     ((nP = 0), (nM = 0));
-    Math.abs(p.X) < 9 && Math.abs(p.Z) < 9 || mancha(R, p.X, p.Z, hx, hz, hl, (u.width || 1.8) / 2);
+    Math.abs(p.X) < 9 && Math.abs(p.Z) < 9 || mancha(R, p.X + hx * meio, p.Z + hz * meio, hx, hz, hl, (u.width || 1.8) / 2);
     const T = R.transito,
       H = X.altura();
     uH.value = H;
     const gr = (u.height || 1.5) > 1.9;
-    veic(p.X, y, p.Z, hx, hz, fr, (u.width || 1.8) / 2, al, gr, 1, !R.reboque);
+    veic(p.X, y, p.Z, hx, hz, fr, (u.width || 1.8) / 2, al, gr, 1, !R.reboque, lzM, c);
     if (R.reboque) {
       const q = R.reboque.position,
         a = R.yaw,
         rl = 11.2;
       mancha(R, q.x - Math.cos(a) * 5.3, q.z + Math.sin(a) * 5.3, Math.cos(a), -Math.sin(a), 6.6, 1.25);
-      veic(q.x - Math.cos(a) * rl, y, q.z + Math.sin(a) * rl, Math.cos(a), -Math.sin(a), 0, 1.25, 0, 1, 0, 1);
+      veic(q.x - Math.cos(a) * rl, R.alto(q.x - Math.cos(a) * rl, q.z + Math.sin(a) * rl), q.z + Math.sin(a) * rl, Math.cos(a), -Math.sin(a), 0, 1.25, 0, 1, 0, 1);
     }
     if (T)
       for (const q of T.perto(p.X, p.Z, 420)) {
         Math.abs(q.x - p.X) + Math.abs(q.z - p.Z) < 200 && mancha(R, q.x, q.z, q.tx, q.tz, q.hl, q.hw);
         const fl = q.v.pis != null && piscou(t - q.v.pis);
-        (k > 0.03 || fl) && veic(q.x, R.alto(q.x, q.z), q.z, q.tx, q.tz, q.hl, q.hw, fl, q.v.M.tipo > 0);
+        (k > 0.03 || fl) && veic(q.x, R.alto(q.x, q.z), q.z, q.tx, q.tz, q.hl, q.hw, fl, q.v.M.tipo > 0, 1, 1, q.v.M.luz, q.v.g);
       }
     if (T)
       for (const q of T.parados)
@@ -399,11 +419,11 @@ gl_FragColor=vec4(o,1.);}`,
           mancha(R, q.x + c * e, q.z + s * e, c, s, q.M.L / 2, q.M.W / 2);
         }
     for (const g of X.outros()) {
-      mancha(R, g.x, g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.2);
+      ((c, s, e, l) => mancha(R, g.x + c * e, g.z + s * e, c, s, l, 1.2))(Math.cos(g.a), -Math.sin(g.a), g.lz ? (g.lz.x0 + g.lz.x1) / 2 : 0, g.lz ? (g.lz.x1 - g.lz.x0) / 2 : g.hl);
       g.r && mancha(R, g.x - Math.cos(g.q) * 7, g.z + Math.sin(g.q) * 7, Math.cos(g.q), -Math.sin(g.q), 6.6, 1.25);
     }
     ((man.count = nM), (man.instanceMatrix.needsUpdate = true), (man.material.opacity = 0.8 - 0.4 * k));
-    for (const g of X.outros()) (k > 0.03 || g.al) && veic(g.x, R.alto(g.x, g.z), g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.1, g.al, 1, 1, !g.r);
+    for (const g of X.outros()) (k > 0.03 || g.al) && veic(g.x, R.alto(g.x, g.z), g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.1, g.al, 1, 1, !g.r, g.lz, g.o);
     if (k > 0.05 && postes)
       for (const [x, py, z] of postes.L) Math.abs(x - cam.position.x) + Math.abs(z - cam.position.z) < 480 && luz(x, py, z, 0.9 * k, 0.68 * k, 0.38 * k, 0, 0, 1.5);
     for (const a of [aP, aC, aD]) a.needsUpdate = true;
