@@ -119,7 +119,7 @@ export function criaNucleo(sr) {
   const ini = new Float64Array(6), amp = new Float64Array(6), chama = new Float64Array(6), tiq = new Float64Array(12);
   // estado que muda a cada amostra vive num objeto só (variável solta de closure aloca memória a cada escrita)
   const V = { tbW: 0.5, ronco: 0.5, maoL: 1, tbF: 0.5, fase: 0.5, rpm1: 0.5, rpm2: 0.5, tranco: 0.5, trMed: 0.5, lento: 0.5, galA: 0.5, correiaF: 0.5, corA: 0.5, corM: 0.5, mesh: 0.5, vf: 0.5, dcx: 0.5, dcy: 0.5, marrom: 0.5, pop: 0.5, popV: 0.5, popN: 0.5, esp: 0.5, espV: 0.5, popS: 0.5, espS: 0.5, gTroca: 0.5, dzE: 0.5, amG: 0.5, amAlvo: 0.5, amX: 0.5, l2: 0.5, l3: 0.5, pa: 0.5, pq: 0.5, pr: 0.5, pn: 0.5, pd: 0.5, pv: 0.5, la: 0.5, lb: 0.5 }; for (const k in V) V[k] = 0; V.gTroca = 1;
-  const pnB = BP(1000, 1.1), tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
+  const pnB = BP(760, 1.5), pnB2 = BP(760, 1.1), pnL = LP(1250, 0.6), tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
   const espB = BP(620, 1.1), espC = BP(1900, 0.9);
   let trocar = null;
   const suj = LP(6500), popL = LP(260), chi = BP(2300, 0.7), fanB = BP(700, 0.55), arrB = BP(1500, 0.8), sibBP = BP(4200, 0.8), pres = HP(260);
@@ -178,7 +178,7 @@ export function criaNucleo(sr) {
 // gravação do flutter: pressão alta toca desde o começo; pressão baixa entra no terceiro sopro, mais fraca
     flutter(o) { if (!FL) return; const g = Math.max(0.25, min(1, (o.g || 0.6) * 1.3)); for (const f of fls) f.fim = 1; fls.push({ t: g < 0.5 ? 0.229 * 32000 : 0, n: 0, v: (0.5 + 0.5 * g) * (g < 0.5 ? 1.3 : 1), r: 32000 / sr * (o.d ? 0.88 : 1) * (0.97 + 0.06 * rnd()), e: 0, fim: 0 }); if (fls.length > 3) fls.shift(); },
     // pente na turbina: gravacao real. Turbina mais lenta entra mais adiante no som, onde ele ja esta mais grosso
-    pente(o) { if (!PN) return; const e = max(0, min(1, o.x == null ? 0.9 : o.x)); for (const f of fls) if (f.b === PN) f.fim = 1; fls.push({ b: PN, t: max(0, 0.92 - e) * 1.5 * 16000, n: 0, v: (0.45 + 0.55 * e) * 1.25, r: 16000 / sr * (0.98 + 0.04 * rnd()), e: 0, fim: 0 }); if (fls.length > 3) fls.shift(); },
+    pente(o) { if (!PN) return; const e = max(0, min(1, o.x == null ? 0.9 : o.x)); for (const f of fls) if (f.b === PN) f.fim = 1; fls.push({ b: PN, t: max(max(0, 0.92 - e) * 1.5 * 16000, V.pnT || 0), n: 0, v: (0.45 + 0.55 * e) * 1.5, r: 16000 / sr * (0.98 + 0.04 * rnd()), e: 0, fim: 0 }); if (fls.length > 3) fls.shift(); },
     pneu(o) { const d = o.dur || 0.22; grao('b', 0, d, 0.05, 780 + rnd() * 120, 700, 1, 0.03, 1); grao('r', 0, d, 0.20, 1500, 1300, 3, 0.03, 1); },
     semaforo(o) { grao('m', 0, o.v ? 0.5 : 0.16, 0.24, o.v ? 1046 : 523, 0, 1, 0.004); },
     // câmbio e suspensão
@@ -216,7 +216,7 @@ export function criaNucleo(sr) {
     // cortes que mudam devagar: uma vez por bloco
     const rr = V.rpm2;
     sil.f(T.silF * (1 + 1.1 * s.carga) * (1 - 0.3 * s.rico) * (1 - 0.22 * s.atraso), T.silQ);
-    fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6); if (s.pente > 0.01) pnB.f(600 + 450 * s.eixo, 1.1);
+    fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6); if (s.pente > 0.01) { const f = 520 + 280 * s.eixo; pnB.f(f, 1.5); pnB2.f(f, 1.1); }
     const AM = G && T.am, xr = AM ? max(0, min(1, (rr + 120 * s.carga - AM.x[0]) / (AM.x[1] - AM.x[0]))) : 0, xb1 = sin(xr * PI / 2), xa1 = Math.cos(xr * PI / 2);
     for (let i = 0; i < N; i++) {
       s.turbo += (alvo.turbo - s.turbo) * kL; s.eixo += (alvo.eixo - s.eixo) * kL; s.pente += (alvo.pente - s.pente) * kL; s.tub += (alvo.tub - s.tub) * kL; s.vento += (alvo.vento - s.vento) * kL; s.asp += (alvo.asp - s.asp) * kL;
@@ -327,11 +327,11 @@ export function criaNucleo(sr) {
         // -- turbina: o eixo assobia (tom que passeia + ar em faixa estreita), o compressor sopra grave quando enche
         if (s.eixo > 0.02) {
           V.tbW += (rnb() - V.tbW) * 0.0009; V.tbF += ((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo) * (1 + 0.05 * V.tbW + 0.006 * sin(TAU * V.fase * 2)) / sr; if (V.tbF > 1) V.tbF -= 1;
-          const e2 = s.eixo * s.eixo, g = e2 * (0.25 + 0.75 * s.carga) * (T.tg || 1);
+          const e2 = s.eixo * s.eixo, g = e2 * (0.25 + 0.75 * s.carga) * (T.tg || 1) * (1 - 0.6 * s.pente);
           x += g * (0.050 * sin(TAU * V.tbF) + 0.022 * sin(TAU * V.tbF * 0.5) + 0.012 * sin(TAU * V.tbF * 1.5)) + tbB.p(bruto) * g * 0.85 + tbS.p(bruto) * s.turbo * (0.25 + 0.75 * s.carga) * 0.75;
         }
         // -- pente acelerando: so o chiado de ar no escape. O assobio forte vem da gravacao, quando tira o pe
-        if (s.pente > 0.01 && s.eixo > 0.02) x += pnB.p(bruto) * s.pente * Math.pow(s.eixo, 1.4) * s.carga * 1.1;
+        if (s.pente > 0.01 && s.eixo > 0.02) { x += pnB2.p(pnB.p(bruto)) * s.pente * Math.pow(s.eixo, 1.4) * s.carga * 4; const lp = pnL.p(x); x += (lp - x) * 0.8 * s.pente * min(1, s.eixo * 1.2) * s.carga; } // a chapa abafa os agudos do escape
         // -- vento e pneu na pista
         // -- mecânica
         x += valv[0].p(0) + valv[1].p(0);
@@ -392,6 +392,8 @@ export function criaNucleo(sr) {
       }
       // -- corta contínua, volume, sala e limitador suave
       V.dcy = x - V.dcx + (1 - 280 / sr) * V.dcy; V.dcx = x; x = suj.p(V.dcy) * 0.35 + V.dcy * 0.65;
+      // onde o assobio esta: anda com o som solto e volta aos poucos acelerando, para nao recomecar do agudo num toque curto
+      V.pnA = 0; for (const f of fls) if (f.b === PN && !f.fim && alvo.acel < 0.3) V.pnA = min(f.t, 24000); V.pnT = V.pnA || max(0, (V.pnT || 0) - 22000 / sr * (alvo.acel > 0.3 ? 1 : 0.2));
       let fE = 0; for (const f of fls) fE = max(fE, f.e * f.v * max(0, 1 - f.n / (1.3 * sr))); V.dk = (V.dk || 0) + (fE - (V.dk || 0)) * 0.002;
       x *= s.vol * 0.62 * (1 - 0.55 * V.dk);
       for (let k = fls.length - 1; k >= 0; k--) { // toca limpo, por fora dos filtros; se o pé volta ao acelerador, some rápido
