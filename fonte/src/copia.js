@@ -150,7 +150,7 @@ function criaCopia(X) {
   let { folha: folha, topo: topo, ev: ev, diz: diz, din: din, ef: ef } = X,
     $ = i => document.getElementById(i),
     qt = (n, a, b) => `${n} ${n == 1 ? a : b}`,
-    resumo = s => `${s.livre ? 'Modo livre' : 'Carreira'}, ${qt(s.carros.length, 'carro', 'carros')}, ${din(s.m)}`,
+    resumo = s => `${s.vida ? 'Vida na Estrada' : s.livre ? 'Modo livre' : 'Carreira'}, ${qt(s.carros.length, 'carro', 'carros')}, ${din(s.m)}`,
     nome = () => {
       let d = new Date(),
         z = n => String(n).padStart(2, '0');

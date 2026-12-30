@@ -4,8 +4,8 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v,PI=Math.PI,R=Math.random;
 export const muT=T=>T<70?.86+.14*cl((T-25)/45,0,1):T<108?1:1-.22*cl((T-108)/34,0,1);
 export function criaTrem(q){const k=q.k,D=q.dados,T0=D.torqueMax.kgfm*9.81*(k.tq||1),LQ=q.liq,lim=D.rpmMax,le=()=>q.eng.est.lenta,I=D.inercia*1.15,W=30/PI,RX=q.rx,dia=DIANT(q.c.t),NOTA={sinc:0};
  /* caminhão vazio e trator saem numa marcha que não patina */
- const dz=DIESEL(q.c.t),sai=dz?Math.min(Math.ceil(k.g.length/2),1+Math.max(0,k.g.findIndex(g=>T0*LQ*g*k.f*.9/k.r<k.m*9.81*.46))):1;
- const t={sai,mar:0,emb:0,auto:0,preso:0,wt:0,slip:0,F:0,pat:0,Tp:q.car.userData.frio||32,cheiro:0,gastoE:0,morto:0,alvoEmb:0,wE:0,giroMax:0,
+ const dz=DIESEL(q.c.t),saiDa=()=>dz?Math.min(Math.ceil(k.g.length/2),1+Math.max(0,k.g.findIndex(g=>T0*LQ*g*k.f*.9/k.r<k.m*9.81*.46))):1,sai=saiDa();
+ const t={sai,peso(){t.sai=saiDa()},mar:0,emb:0,auto:0,preso:0,wt:0,slip:0,F:0,pat:0,Tp:q.car.userData.frio||32,cheiro:0,gastoE:0,morto:0,alvoEmb:0,wE:0,giroMax:0,
   /* passar marcha: sem embreagem arranha e não entra */
   marcha(d,v){const n=t.mar+d;if(n<0||n>k.g.length)return 0;const rr=n?v/k.r*60/(2*PI)*k.g[n-1]*k.f:0;if(!t.auto){if(n==0){if(t.emb<.5&&Math.abs(t.Tc||0)>T0*.6){q.ef('pancada',{g:.4})}t.mar=0;q.ef('encaixa');return 1}
     const dif=Math.abs(rr-q.eng.rpm);if(t.emb<.6&&!(dif<220&&v>2)&&q.eng.ligado){q.ef('arranha',{g:.9});RX.sinc[n-1]=Math.min(1,RX.sinc[n-1]+.01);q.gasta&&q.gasta('sinc'+n,.02);if(!t.av){t.av=1;q.diz('Arranhou: pise na embreagem antes de trocar.',3)}return 0}}

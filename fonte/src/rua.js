@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
+import { criaLinhas, morro, REGIAO } from './linhas.js';
 import { DIANT, DIESEL, GIRO } from './dados.js';
 
 let PONTOS_ESTRADA = [
@@ -550,11 +551,12 @@ let k_Xu = (t, e) => {
   return n;
 };
 let k_Uv = t => ((t = t < 0 ? 0 : t > 1 ? 1 : t), t * t * (3 - 2 * t));
-let k_Sa = (t, e) => {
+let k_SaC = (t, e) => {
   ((t = k_Fc[0] - t), (e = k_Fc[1] - e));
   let n = e > 28 ? 20 * k_Uv((e - 28) / 222) : e < -40 ? -12 * k_Uv((-40 - e) / 190) : 0;
   return n ? n * k_Uv((t + 280) / 220) : 0;
 };
+let k_Sa = (t, e) => k_SaC(t, e) + morro(t, e);
 let k_TL = (t, e = 6) => {
   let n = [];
   return (
@@ -2228,7 +2230,7 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
 }
 let k_wE = Math.PI;
 let k_kL = Math.hypot;
-function criaPostos({ P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }) {
+function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }) {
   let f = ['Posto Trevo', 'Posto Serra Alta', 'Frigor\xEDfico'],
     m = document.createElement('canvas');
   ((m.width = (2720 * 0.75) | 0), (m.height = (2080 * 0.75) | 0));
@@ -2248,6 +2250,12 @@ function criaPostos({ P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }) {
         j.beginPath(),
         C.p.forEach((N, O) => (O ? j.lineTo(N[0], N[1]) : j.moveTo(N[0], N[1]))),
         j.stroke());
+    for (let [C, N] of [
+      ['#151b1d', 15],
+      ['#b57a4c', 9],
+    ])
+      for (let O of LI.L)
+        ((j.strokeStyle = C), (j.lineWidth = N), j.beginPath(), O.q.forEach((ne, Q) => (Q ? j.lineTo(ne.x, ne.z) : j.moveTo(ne.x, ne.z))), j.stroke());
     j.fillStyle = '#57606a';
     for (let C of o) C.nome && j.fillRect(C.cx - 34, C.cz - 24, 68, 48);
     for (let C of r) j.fillRect(C.cx - 30, C.cz - 22, 60, 44);
@@ -2277,6 +2285,7 @@ function criaPostos({ P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }) {
       let N = j.alvo,
         O = [[j.X, j.Z]];
       if (!N) return O;
+      if (N.x != null) return LI.rota(j.X, j.Z, N.x, N.z, C).o;
       let ne = h(j.ix, N.k),
         Q = Math.min(Math.round(ne.f / n), Math.round(C / n));
       for (let X = 0; X <= Q; X += 2) {
@@ -2372,6 +2381,9 @@ function criaPostos({ P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }) {
       let [oe, ve] = X(Ae.cx, Ae.cz);
       (Ae.frig ? b(Q, oe, ve, 6, '#d9dde2', 'F') : b(Q, oe, ve, 6, '#4aa3ff', 'P'), re(f[Me], Ae.cx, Ae.cz, 10, '#dfe4e8', -10));
     }),
+      LI.sit.forEach(Ae => {
+        Ae.vila && re(Ae.vila.replace('LINHA ', 'L. '), Ae.ox, Ae.oz, 9, '#e8b48a', -6);
+      }),
       re('Conc\xF3rdia', -1520, 150, 13, '#fff', 0));
     {
       let [Ae, Me] = X(-28, -15);
@@ -2994,7 +3006,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     j = Ce => (/^(jacare|s113|p93t|p93|p93c|fnm|fnm180|fnm210|m1113|m1113b)$/.test(Ce) ? 2.8 : Ce == 'f4000' ? 6 : Ce == 'valmet' ? 4 : 9.5),
     C = { d: 0.37, g: 0.56 },
     N = Ce => 'R$\xA0' + Ce.toFixed(2).replace('.', ','),
+    LI = criaLinhas({ P: s, nr: u, N: o, ds: l, i0: v, CH: k_zi }),
     O = new THREE.DirectionalLight('#fff0d0', 0);
+  m.push(...LI.ocup);
   {
     let Xt = function () {
         if ((At(dt, Ie, !0), At(yn, at, !1), At(oa, bt, !1), Dn.length)) {
@@ -3390,7 +3404,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       En = [];
     for (let ae = -2180; ae <= 520; ae += ae >= -1480 && ae < -1190 ? 10 : 60) Bn.push(ae);
     for (let ae = -1040; ae <= 1180; ae += ae >= -160 && ae < 380 ? 5 : 60) En.push(ae);
-    (Bn.push(-64, -10, -8, 4), Bn.sort((ae, je) => ae - je));
+    (Bn.push(-64, -10, -8, 4, REGIAO.X0, REGIAO.X1), Bn.sort((ae, je) => ae - je));
+    (En.push(REGIAO.Z0, REGIAO.Z1), En.sort((ae, je) => ae - je));
     let Wn = [],
       ot = [],
       gt = [];
@@ -3399,6 +3414,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       for (let je = 0; je < Bn.length - 1; je++) {
         if ((Bn[je] >= -64 && Bn[je] < -10 && En[ae] >= -40 && En[ae] < 10) || (Bn[je] >= -8 && Bn[je] < 4 && En[ae] >= -5 && En[ae] < 5))
           continue;
+        if (Bn[je] >= REGIAO.X0 && Bn[je + 1] <= REGIAO.X1 && En[ae] >= REGIAO.Z0 && En[ae + 1] <= REGIAO.Z1) continue;
         let we = ae * Bn.length + je,
           De = we + 1,
           $e = we + Bn.length,
@@ -3415,6 +3431,36 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       (Ht.receiveShadow = !0),
       (Ht.frustumCulled = !1),
       i.add(Ht));
+    // morros do interior, em ladrilhos: so desenha o que esta perto
+    for (let ae = REGIAO.Z0; ae < REGIAO.Z1; ae += 280)
+      for (let je = REGIAO.X0; je < REGIAO.X1; je += 280) {
+        let we = [],
+          De = [],
+          $e = [],
+          Xe = Math.min(14, (REGIAO.X1 - je) / 20),
+          Je = Math.min(14, Math.ceil((REGIAO.Z1 - ae) / 20));
+        for (let lt = 0; lt <= Je; lt++)
+          for (let vt = 0; vt <= Xe; vt++) {
+            let ct = je + vt * 20,
+              yt = ae + lt * 20;
+            (we.push(ct, k_zi - 0.07 + k_Sa(ct, yt), yt), De.push((ct + 2180) / 2100, (yt + 1040) / 2100));
+            if (vt < Xe && lt < Je) {
+              let Mt = lt * (Xe + 1) + vt;
+              $e.push(Mt, Mt + Xe + 1, Mt + 1, Mt + 1, Mt + Xe + 1, Mt + Xe + 2);
+            }
+          }
+        let lt = new THREE.BufferGeometry();
+        (lt.setAttribute('position', new THREE.Float32BufferAttribute(we, 3)), lt.setAttribute('uv', new THREE.Float32BufferAttribute(De, 2)), lt.setIndex($e), lt.computeVertexNormals());
+        let vt = lt.attributes.normal;
+        for (let ct = 0; ct < vt.count; ct++) {
+          let yt = we[ct * 3],
+            Mt = we[ct * 3 + 2],
+            xt = new THREE.Vector3(k_Sa(yt - 10, Mt) - k_Sa(yt + 10, Mt), 20, k_Sa(yt, Mt - 10) - k_Sa(yt, Mt + 10)).normalize();
+          vt.setXYZ(ct, xt.x, xt.y, xt.z);
+        }
+        let ct = new THREE.Mesh(lt, Ht.material);
+        ((ct.receiveShadow = !0), i.add(ct), y.push({ g: ct, x: je + 140, z: ae + 140, r: 260 }));
+      }
     let dt = criaMalha(),
       yn = criaMalha(),
       oa = criaMalha(),
@@ -3675,6 +3721,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           (Je.rotation.y = Xe - k_vi / 2),
           Gn.add(Je));
       });
+    for (let [ae, je, we] of [
+      [491, 'LINHA PINHAL', 'LINHA CARAVAGGIO'],
+      [906, 'LINHA SURUVI', 'SERRARIA'],
+      [3236, 'L. STA. CATARINA', 'ARMAZ\xC9M'],
+      [4176, 'LINHA VIT\xD3RIA', 'LINHA GUARANI'],
+    ])
+      ke(ae - 60, je, we);
     for (let ae of S) ke(ae.m - 270, 'POSTO  250 m', ae.estrada ? 'DIESEL  RESTAURANTE' : 'GASOLINA  DIESEL');
     {
       let ae = 0,
@@ -3703,6 +3756,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           T.some(Je => De > Je[0] - 9 && De < Je[1] + 9 && $e > Je[2] - 9 && $e < Je[3] + 9) ||
           kt.push([De, $e, 0.75 + k_qs() * 1.1, k_Sa(De, $e)]);
       }
+      LI.desenha({ tex: e, bloco: Zt, mat: Ie, col: ae => _.col.push(ae), alt: k_Sa, LEVE: k_Fa, arv: kt });
       let we = new Map();
       for (let De of kt) {
         let $e = Math.floor(De[0] / 130) + ',' + Math.floor(De[1] / 130);
@@ -3951,6 +4005,146 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       delete te[Fe[Ce.code]];
     }),
     addEventListener('blur', () => (te = {})));
+  // ---- Vida na Estrada: carga, freio quente, poeira
+  let pausa = 0,
+    vq = 0,
+    vz = 0,
+    terra = 0,
+    tFr = 0,
+    vAv = {},
+    vMk = null,
+    vTi = null,
+    vEl = null,
+    vTx = '',
+    vCr = null,
+    ponto = Ce => {
+      let tt = LI.sit.find(Rt => Rt.id == Ce);
+      if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, terra: 1 };
+      let ft = Ce == 'frig' ? 2 : Ce == 'posto0' ? 0 : Ce == 'posto1' ? 1 : -1;
+      if (ft >= 0) {
+        let [Rt, St] = f[ft].w(0, ft == 2 ? 30 : 23);
+        return { x: Rt, z: St, r: ft == 2 ? 24 : 17, n: ['Posto Trevo', 'Posto Serra Alta', 'Frigor\xEDfico'][ft] };
+      }
+      let Rt = h.find(St => St.n.endsWith(Ce)) || h[0],
+        St = Math.sign(Rt.d || 1) * 7.5;
+      return { x: s[Rt.k].x + u[Rt.k].x * St, z: s[Rt.k].z + u[Rt.k].z * St, r: 15, n: Ce, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
+    },
+    pesoMais = Ce => (oe.vida.cav ? 6500 : 0) + Ce.t * 1e3,
+    carrega = Ce => {
+      ((oe.k.m = oe.k.m0 + pesoMais(Ce)), J && J.peso());
+      if (!oe.vida.cav) return;
+      ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), i.add(vCr));
+      ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
+    },
+    descarrega = () => {
+      if (!oe) return;
+      ((oe.k.m = oe.k.m0), J && J.peso());
+      if (vCr) {
+        (i.remove(vCr),
+          vCr.traverse(Ce => {
+            Ce.isMesh && Ce.geometry.dispose();
+          }),
+          (vCr = oe.carreta = null));
+      }
+    },
+    estraga = (Ce, tt) => {
+      let ft = oe && oe.vida && oe.vida.fr;
+      if (!ft || !ft.st) return;
+      let Rt = ft.dano;
+      ft.dano = Math.min(1, ft.dano + Ce * oe.vida.cg(ft).fr);
+      tt && Math.floor(ft.dano * 12) > Math.floor(Rt * 12) && oe.diz(tt, 3);
+    },
+    poe_ = null,
+    poeira = (Ce, tt) => {
+      if (!poe_) {
+        let ft = document.createElement('canvas');
+        ft.width = ft.height = 64;
+        let Rt = ft.getContext('2d'),
+          St = Rt.createRadialGradient(32, 32, 2, 32, 32, 31);
+        (St.addColorStop(0, 'rgba(196,146,104,.75)'), St.addColorStop(1, 'rgba(196,146,104,0)'), (Rt.fillStyle = St), Rt.fillRect(0, 0, 64, 64));
+        let Nt = new THREE.CanvasTexture(ft);
+        ((Nt.colorSpace = THREE.SRGBColorSpace), (poe_ = { l: [], t: 0, i: 0 }));
+        for (let rn = 0; rn < 14; rn++) {
+          let Lt = new THREE.Sprite(new THREE.SpriteMaterial({ map: Nt, transparent: !0, depthWrite: !1, opacity: 0 }));
+          ((Lt.visible = !1), i.add(Lt), poe_.l.push({ s: Lt, v: 0 }));
+        }
+      }
+      let ft = Math.abs(me);
+      if (((poe_.t -= Ce * ft), terra && ft > 3 && poe_.t < 0)) {
+        poe_.t = 2.6;
+        let Rt = poe_.l[(poe_.i = (poe_.i + 1) % poe_.l.length)],
+          St = oe.carreta ? Qe : $,
+          Nt = tt * 0.42 + (oe.carreta ? 9 : 0),
+          rn = (poe_.i % 2 ? 1 : -1) * 0.9,
+          Lt = ve - Math.cos(St) * Nt + Math.sin(St) * rn,
+          Bn = G + Math.sin(St) * Nt + Math.cos(St) * rn;
+        ((Rt.v = 1), Rt.s.position.set(Lt, k_zi + k_Sa(Lt, Bn) + 0.5, Bn), (Rt.f = k_Pr(ft / 14, 0.3, 1)), (Rt.s.visible = !0));
+      }
+      for (let Rt of poe_.l)
+        if (Rt.v > 0) {
+          ((Rt.v -= Ce / 1.7), (Rt.s.position.y += Ce * 0.5));
+          let St = 1.2 + (1 - Rt.v) * 4.2;
+          (Rt.s.scale.set(St, St, 1), (Rt.s.material.opacity = Math.max(0, Rt.v) * 0.6 * Rt.f), Rt.v <= 0 && (Rt.s.visible = !1));
+        }
+    },
+    alvoV = () => {
+      let Ce = oe.vida && oe.vida.fr;
+      return Ce ? ponto(Ce.st ? Ce.b : Ce.a) : null;
+    },
+    vidaPasso = (Ce, tt) => {
+      let ft = oe.vida,
+        Rt = ft.fr,
+        St = 0;
+      if (!vMk) {
+        vMk = new THREE.Group();
+        let rn = new THREE.MeshBasicMaterial({ color: '#f5c518' }),
+          Lt = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 4), rn);
+        ((Lt.rotation.x = k_vi), (Lt.position.y = 5.6), vMk.add(Lt), i.add(vMk));
+      }
+      let Nt = alvoV();
+      vMk.visible = !!Nt;
+      if (Nt) {
+        (vMk.position.set(Nt.x, k_zi + k_Sa(Nt.x, Nt.z) + Math.sin(Ne * 3) * 0.3, Nt.z), (vMk.rotation.y += Ce * 2));
+        Rt.tempo += Ce;
+        let rn = x(ve - Nt.x, G - Nt.z) < Nt.r;
+        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(Rt.st ? 'Chegou. Pare e toque em Descarregar.' : 'Chegou. Pare e toque em Carregar.', 5));
+        if (vz > 0) {
+          St = 8;
+          if (Math.abs(me) > 0.8 || !rn) ((vz = 0), oe.diz('Fique parado durante a carga.', 3));
+          else if ((vz -= Ce) <= 0) {
+            ((vz = 0), oe.ef('porta'));
+            if (Rt.st) {
+              (descarrega(), (vAv = {}), (St = 0), ft.chegou());
+              return 0;
+            }
+            (carrega(Rt), (Rt.st = 1), (Rt.dano = 0), ft.carregou(Rt));
+            St = 0;
+          }
+        } else rn && Math.abs(me) < 0.7 && !Pe && (St = 7);
+        if (Rt.st) {
+          let Lt = Math.abs(Z * me);
+          Lt > 3.6 && estraga(Ce * 0.05 * (Lt - 2.6), 'Curva muito r\xE1pida: a carga est\xE1 sofrendo.');
+          terra && Math.abs(me) > 13.5 && estraga(Ce * 0.02, 'R\xE1pido demais para estrada de ch\xE3o.');
+        }
+        Rt.prazo && Rt.tempo > Rt.prazo && !vAv.p && ((vAv.p = 1), oe.diz('Passou do prazo. O pagamento cai um pouco.', 4));
+      }
+      // painel da viagem
+      if (!vEl) {
+        ((vEl = document.createElement('button')),
+          (vEl.id = 'frt'),
+          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 154px);min-height:44px;padding:5px 11px;border-radius:12px;background:#0d1a1dd0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
+          document.body.append(vEl),
+          (vEl.onclick = () => {
+            Math.abs(me) < 1.2 ? ft.abre() : oe.diz('Pare o caminh\xE3o para ver os fretes.', 3);
+          }));
+      }
+      let rn = Rt ? Math.max(0, Rt.prazo - Rt.tempo) : 0,
+        Lt = Rt
+          ? `<b style="font-size:15px">${Rt.st ? 'Entregar' : 'Carregar'}: ${Nt.n}</b><br>${ft.cg(Rt).n}, ${String(Rt.t).replace('.', ',')} t${Rt.prazo ? `, ${(rn / 60) | 0}:${String(Math.floor(rn % 60)).padStart(2, '0')}` : ''}${Rt.st && Rt.dano > 0.04 ? `, carga ${Math.round((1 - Rt.dano) * 100)}%` : ''}`
+          : '<b style="font-size:15px">Sem carga</b><br>Pare e toque para ver fretes';
+      (tFr > 0.55 && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ff8a5a">Freio quente: reduza a marcha</b>`), Lt != vTx && ((vTx = Lt), (vEl.innerHTML = Lt)));
+      return St;
+    };
   function Ze() {
     if (!oe || ue) return;
     ue = 1;
@@ -3989,6 +4183,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     i0: v,
     caixas: T,
     lugares: h,
+    LI,
+    alt: k_Sa,
     get transito() {
       return b;
     },
@@ -4006,6 +4202,21 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ((ve = s[Ce].x + u[Ce].x * 2), (G = s[Ce].z + u[Ce].z * 2), ($ = Math.atan2(-d[Ce].z, d[Ce].x)), (me = 0), (K = Ce), (ze = 1));
     },
     termina: Ze,
+    ponto,
+    distancia: (Ce, tt) => LI.dist(Ce.x, Ce.z, tt.x, tt.z),
+    descarrega,
+    get pausa() {
+      return pausa;
+    },
+    set pausa(Ce) {
+      ((pausa = Ce), (w = U = 0), (te = {}), vEl && (vEl.style.display = Ce ? 'none' : ''));
+    },
+    get freio() {
+      return tFr;
+    },
+    get terra() {
+      return terra;
+    },
     entra(Ce) {
       if (
         ((oe = Ce),
@@ -4015,6 +4226,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           fe = 1;
         }),
         Ce.carreta && (oe.k.m += 9e3),
+        (oe.k.m0 = oe.k.m),
+        (J = null),
+        (tFr = vz = pausa = terra = 0),
+        (vAv = {}),
+        (vTx = ''),
         (J = criaTrem(oe)),
         (J.auto = Ce.auto ? 1 : 0),
         n.fora(!0),
@@ -4065,6 +4281,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (me = Z = F = I = P = w = U = V = k = q = de = Te = Ue = rt = Ee = pe = ue = fe = xe = Re = D = Se = 0),
         (Pe = null),
         (_e = -1),
+        oe.vida && oe.vida.fr && oe.vida.fr.st && carrega(oe.vida.fr),
         oe.c.comb == null && (oe.c.comb = 0.6),
         (Ne = 0),
         (ce = W = 0),
@@ -4096,7 +4313,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       if (
         ((Ye._w = tt),
-        g || (g = criaPostos({ P: s, N: o, ds: l, LT: c, i0: v, DEST: f, LUG: h })),
+        g || (g = criaPostos({ LI, P: s, N: o, ds: l, LT: c, i0: v, DEST: f, LUG: h })),
         g.abre(),
         be(),
         oe.eng.partida(!0),
@@ -4121,6 +4338,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       );
     },
     sai() {
+      (oe && descarrega(), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
       if ((qe(), g && g.fecha(), !!oe)) {
         ((oe.eng.rpmImposta = null), (oe.eng.vento = 0));
         for (let Ce of oe.car.userData.wheels) ((Ce.rotation.y = 0), (Ce.rotation.x = 0));
@@ -4146,6 +4364,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
     },
     passo(Ce, tt) {
+      if (pausa) {
+        ((oe.eng.acel = 0), (oe.eng.rpmImposta = null), J && (J.mar = 0), (me = 0));
+        return;
+      }
       let ft = oe.eng,
         Rt = oe.k,
         St = ft.leitura(),
@@ -4191,15 +4413,17 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Ua = 9.81,
         Ea = (ve - s[K].x) * u[K].x + (G - s[K].z) * u[K].z,
         Gn = !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) && !m.some(De => x(ve - De[0], G - De[1]) < De[2]) ? Math.abs(Ea) > k_Bv / 2 + 1 : 0;
+      terra = !Gn && Math.abs(Ea) > k_Bv / 2 + 1 && LI.perto(ve, G).d < 60 && !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) ? 1 : 0;
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
         F += k_Pr($e - F, -Dn * (qt ? 2.4 : 5.2), Dn * (qt ? 2.4 : 5.2));
         let Xe = Nt.jogo * 0.26;
         F - I > Xe ? (I = F - Xe) : I - F > Xe && (I = F + Xe);
-        let Je = J.mu * (Gn ? 0.68 : 1) * (1 - 0.12 * oe.mc.quica),
+        let Je = J.mu * (Gn ? 0.68 : terra ? 0.8 : 1) * (1 - 0.12 * oe.mc.quica),
           lt = Je * Ua,
-          vt = Rt.m * (oe.carreta ? 5.4 : 7.2) * oe.mc.fre,
+          // carregado, o freio e o mesmo e o peso nao; quente, ele some
+          vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)),
           ct = Math.min(0.6, Math.atan((Lt * 1.28 * lt) / Math.max(me * me, 1))),
           yt = I * ct + oe.mc.puxa * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
@@ -4211,14 +4435,15 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           me < 0 && (me = Math.min(0, me + Dn * 4));
           let Mt = J.passo(Dn, Math.max(0, me), ot, gt, k),
             xt = gt * Math.min(vt, Rt.m * lt * 0.97),
-            gn = 0.6 * Rt.cx * Rt.A * me * me + (me > 0.05 ? Rt.m * Ua * (Gn ? 0.09 : 0.014) : 0),
+            gn = 0.6 * Rt.cx * Rt.A * me * me + (me > 0.05 ? Rt.m * Ua * (Gn ? 0.09 : terra ? 0.024 : 0.014) : 0),
             ln = Mt;
           (Gn && Mt > Rt.m * Ua * 0.26 && (ln = Rt.m * Ua * 0.26), (J.lat = k_Pr(Math.abs(Z * me) / lt, 0, 0.98)));
           let pn = (me / Lt) * Math.tan(yt),
             ea = Math.abs(pn * me) / lt;
           (ea > 1 && ((pn /= ea), (J.pat = 1)),
             (Z += (pn - Z) * Math.min(1, Dn * 8)),
-            (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * 0.15 : 0)) * Dn)));
+            (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * (oe.vida ? 0.5 : 0.15) : 0)) * Dn)));
+          tFr = oe.vida ? k_Pr(tFr + ((xt * me) / (Rt.m0 * 900 + (Rt.m - Rt.m0) * 250) - tFr * (0.012 + me * 0.0009)) * Dn, 0, 1.1) : 0;
         }
         if ((($ -= Z * Dn), (ve += Math.cos($) * me * Dn), (G -= Math.sin($) * me * Dn), oe.carreta)) {
           let Mt = $ - Qe;
@@ -4315,14 +4540,20 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ((lt || vt) &&
           ((ve += lt),
           (G += vt),
-          Math.abs(me) > 1 && B <= 0 && (oe.ef('pancada', { g: k_Pr(Math.abs(me) / 8, 0.3, 1) }), (B = 0.5)),
+          Math.abs(me) > 1 && B <= 0 && (oe.ef('pancada', { g: k_Pr(Math.abs(me) / 8, 0.3, 1) }), (estraga(k_Pr((Math.abs(me) - 1.8) / 40, 0, 0.3), 'Batida: a carga sentiu.'), (B = 0.5))),
           (me *= Math.pow(0.02, Ce))),
           (B -= Ce));
       }
-      (((Gn && Math.abs(Ea) > 30) || (Gn && Math.abs(me) < 0.5 && (Ue += Ce) > 12)) &&
-        ((ve = s[K].x + u[K].x * 2),
-        (G = s[K].z + u[K].z * 2),
-        ($ = Math.atan2(-d[K].z, d[K].x)),
+      (((Gn && Math.abs(Ea) > 30 && LI.perto(ve, G).d > 34) || (Gn && Math.abs(me) < 0.5 && (Ue += Ce) > 12)) &&
+        ((() => {
+          let De = LI.perto(ve, G);
+          if (De.d < Math.abs(Ea)) {
+            let $e = LI.L[De.l],
+              Xe = LI.tg($e, De.i),
+              Je = Xe[0] * Math.cos($) - Xe[1] * Math.sin($) < 0 ? -1 : 1;
+            ((ve = $e.q[De.i].x), (G = $e.q[De.i].z), ($ = Math.atan2(-Xe[1] * Je, Xe[0] * Je)));
+          } else ((ve = s[K].x + u[K].x * 2), (G = s[K].z + u[K].z * 2), ($ = Math.atan2(-d[K].z, d[K].x)));
+        })(),
         (Qe = $),
         (me = Z = Ue = 0),
         (J.mar = 0),
@@ -4335,7 +4566,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         if (
           ((De.comb = Math.max(
             0,
-            De.comb - (((((Math.abs(me) * Ce) / 1e3) * 28) / j(De.mod)) * (oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.012 : 0)) / $e,
+            De.comb - (((((Math.abs(me) * Ce) / 1e3) * 28) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.012 : 0)) / $e,
           )),
           De.comb <= 0 && !D && ((D = 1), (Se = 3), ft.desliga(), oe.diz('Acabou o combust\xEDvel.', 4)),
           D && (Se -= Ce) < 0 && !ue)
@@ -4410,6 +4641,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         let Mt = ze && (oe.patio ? ve < 16.5 && G > -43 && G < -7 : ve < 20 && Math.abs(G) < 14),
           xt = k_Zs('q9'),
           gn = Pe ? 3 : lt && Math.abs(me) < 0.7 && De.comb < 0.985 ? 2 : ct && Math.abs(me) < 0.7 ? 4 : Mt && Math.abs(me) < 4 ? 1 : 0;
+        let vS = oe.vida ? vidaPasso(Ce, oe.carreta) : 0;
+        if (pausa || !oe) return;
+        vS && !Pe && (gn = vS);
+        oe.vida && poeira(Ce, rn.length);
+        vS == 8 && xt && (xt.textContent = `${oe.vida.fr.st ? 'Descarregando' : 'Carregando'}: ${Math.round((1 - vz / 5) * 100)}%`);
         xt &&
           (Pe && (xt.textContent = `Abastecendo: ${Math.round(Pe.L)} L. Parar`),
           gn != _e &&
@@ -4418,6 +4654,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             gn == 1
               ? ((xt.textContent = z && z.f ? 'Soltar o caminh\xE3o na oficina' + (k_Fa ? '' : ' (T)') : 'Guardar na oficina'),
                 (xt.onclick = () => Ze()))
+              : gn == 7
+                ? ((xt.textContent = `${oe.vida.fr.st ? 'Descarregar' : 'Carregar'} ${oe.vida.cg(oe.vida.fr).n.toLowerCase()}`),
+                  (xt.onclick = () => {
+                    ((vz = 5), (_e = -1), oe.ef('encaixa'));
+                  }))
+              : gn == 8
+                ? (xt.onclick = null)
               : gn == 6
                 ? ((xt.textContent = 'Soltar o caminh\xE3o aqui' + (k_Fa ? '' : ' (T)')), (xt.onclick = () => ne()))
                 : gn == 5
@@ -4467,7 +4710,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         kt = Math.atan2(k_Sa(ve + ut, G + bt) - k_Sa(ve - ut, G - bt), 2);
       (at.position.set(
         ve,
-        ge + Zt + (k_qs() - 0.5) * St.tremor * 0.006 + (Gn ? (k_qs() - 0.5) * 0.02 * k_Pr(Math.abs(me) / 8, 0, 1) : 0),
+        ge + Zt + (k_qs() - 0.5) * St.tremor * 0.006 + (Gn || terra ? (k_qs() - 0.5) * (Gn ? 0.02 : 0.013) * k_Pr(Math.abs(me) / 8, 0, 1) : 0),
         G,
       ),
         (at.rotation.order = 'YXZ'),
@@ -4509,7 +4752,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Vn = Math.max(5.2, Tn * (sn ? 1.6 : 1.35)) + me * 0.03,
         xn = Math.cos(Ve),
         jn = -Math.sin(Ve),
-        Oa = ve < 9.5 && !oe.carreta && !oe.patio;
+        Oa = ve < 9.5 && ve > -9 && Math.abs(G) < 14 && !oe.carreta && !oe.patio;
       {
         let De = ve - xn * (Oa ? Math.min(Vn, ve + 8.4) : Vn),
           $e = G - jn * Vn,
@@ -4556,12 +4799,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let je =
           z && !z.f
             ? { k: z.k, x: z.x, z: z.z, n: 'Chamado de ' + z.cli }
+            : oe.vida && oe.vida.fr
+              ? { k: K, ...alvoV() }
             : ie
               ? { k: ie.p.k, x: ie.p.cx, z: ie.p.cz, n: oe.destino.nome }
               : oe.patio
                 ? { k: (v - Math.round(24 / l) + o) % o, x: 4, z: -24, n: 'Oficina' }
                 : { k: v, x: 9, z: 0, n: 'Oficina' },
-        we = g.rota(K, je.k).f;
+        we = je.x != null ? LI.dist(ve, G, je.x, je.z) : g.rota(K, je.k).f;
       (ie && (we = ie.z ? 5 : Math.max(20, we)),
         z && !z.f && (we = Math.max(15, we)),
         g.passo(Ce, { X: ve, Z: G, psi: $, v: me, ix: K, alvo: je }),
@@ -4570,8 +4815,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Cn.fillText(
           ie && ie.z
             ? 'Chegou'
-            : ze || ie || z
-              ? !ie && !(z && !z.f) && we < 12
+            : ze || ie || z || (oe.vida && oe.vida.fr)
+              ? !ie && !(oe.vida && oe.vida.fr) && !(z && !z.f) && we < 12
                 ? oe.patio
                   ? 'P\xE1tio'
                   : 'Port\xE3o'
@@ -4583,7 +4828,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           34,
         ),
         (Cn.font = '600 11px "Barlow Condensed","Avenir Next",sans-serif'),
-        Cn.fillText(z && !z.f ? 'chamado' : ie ? 'entrega' : 'oficina', L * 0.885, 52));
+        Cn.fillText(z && !z.f ? 'chamado' : oe.vida && oe.vida.fr ? (oe.vida.fr.st ? 'entrega' : 'carregar') : ie ? 'entrega' : 'oficina', L * 0.885, 52));
     },
   };
   function qe() {

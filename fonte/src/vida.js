@@ -1,0 +1,243 @@
+/* Vida na Estrada: caminhao proprio, frete, peso e divida */
+const T = {
+    m1113b: { t: 7, p: 42e3, n: 0, d: 'Truck pequeno. Gasta pouco e sobe devagar.' },
+    m1113: { t: 8, p: 5e4, n: 2, b: 'm', d: 'Carroceria de madeira. Leva sacaria, madeira e mudan\xE7a.' },
+    fnm180: { t: 10, p: 68e3, n: 4, d: 'Leva 3 toneladas a mais. Troca de carroceria igual ao 1113.' },
+    fnm210: { t: 22, p: 115e3, n: 12, cav: 1, d: 'Primeiro cavalo. Puxa carreta de qualquer tipo.' },
+    jacare: { t: 26, p: 145e3, n: 20, cav: 1, d: 'Scania 111. Sobe carregado sem reclamar.' },
+    s113: { t: 28, p: 19e4, n: 28, cav: 1, d: 'O topo da estrada. Carga cheia e turbo.' },
+  },
+  AV = ['Avi\xE1rio Linha S\xE3o Paulo', 'Avi\xE1rio Boa Vista', 'Avi\xE1rio Rio do Peixe', 'pinhal', 'vitoria'],
+  GR = ['Granja Santa Rita', 'Granja Tr\xEAs Pinheiros', 'Granja Bela Vista', 'carav'],
+  RA = ['Ra\xE7\xF5es Planalto', 'Cooperativa Alto Uruguai'];
+// b: carroceria do caminhao inteiro (g graneleiro, f bau); cr: carreta do cavalo; fr: fragilidade; m: multiplicador
+const CG = {
+    racao: { n: 'Ra\xE7\xE3o a granel', b: 'g', cr: 'racao', de: RA, pa: [...AV, ...GR], m: 1, fr: 0.3 },
+    milho: { n: 'Milho a granel', b: 'g', cr: 'gran', de: ['catarina'], pa: RA, m: 1.12, fr: 0.3 },
+    farelo: { n: 'Farelo de soja', b: 'g', cr: 'gran', de: ['Cooperativa Alto Uruguai'], pa: [...GR, 'catarina'], m: 1.05, fr: 0.3 },
+    cong: { n: 'Frango congelado', b: 'f', cr: 'fria', de: ['frig'], pa: ['Vila Oper\xE1ria', 'posto1', 'posto0'], m: 1.25, fr: 0.5, pz: 1 },
+    festa: { n: 'Carne para a festa da linha', b: 'f', de: ['frig'], pa: ['pinhal', 'carav', 'guarani', 'suruvi'], m: 1.45, fr: 0.6, pz: 1, min: 2, max: 7 },
+    pinto: { n: 'Pintinhos de um dia', b: 'f', de: ['Cooperativa Alto Uruguai'], pa: AV, m: 2.4, fr: 1.6, pz: 1, min: 3, max: 3 },
+    saco: { n: 'Ra\xE7\xE3o ensacada', b: 'm', de: RA, pa: [...GR, 'suruvi', 'guarani', 'pinhal'], m: 1.1, fr: 0.3 },
+    mud: { n: 'Mudan\xE7a', b: 'm', de: ['Vila Oper\xE1ria', 'pinhal', 'suruvi'], pa: ['guarani', 'carav', 'catarina', 'Vila Oper\xE1ria'], m: 2.2, fr: 1.4, min: 0, max: 3.5 },
+    suino: { n: 'Su\xEDnos vivos', cr: 'porc', de: GR, pa: ['frig'], m: 1.3, fr: 1.2, pz: 1 },
+    leite: { n: 'Leite cru', cr: 'tanq', de: ['guarani'], pa: ['Latic\xEDnio Serrano'], m: 1.35, fr: 0.8, pz: 1 },
+    tora: { n: 'Madeira serrada', b: 'm', cr: 'gran', de: ['suruvi'], pa: ['Madeireira Arauc\xE1ria', 'Metal\xFArgica Oeste'], m: 1.1, fr: 0.3 },
+  },
+  R = Math.random,
+  pick = a => a[(R() * a.length) | 0],
+  cl = (v, a, b) => (v < a ? a : v > b ? b : v),
+  TROCA = 1500;
+export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
+
+export function criaVida(X) {
+  const { folha, topo, ev, diz, din, nb, ef, cria, rua } = X,
+    ton = v => nb(v, v % 1 ? 1 : 0) + ' t',
+    pt = id => rua().ponto(id),
+    cam = () => {
+      const c = X.C;
+      return c && c.dono == 'meu' && T[c.mod] ? T[c.mod] : null;
+    },
+    novo = () => ({ div: 3e4, parc: 3e3, ate: 4, n: 0, est: 0, ganho: 0, of: [], at: null }),
+    nome = c => {
+      c.mod == 'm1113b' && (c.nome = 'Mercedes 1113 ' + (c.gr ? 'graneleiro' : 'ba\xFA'));
+      c.mod == 'fnm180' && (c.nome = 'FNM 180 ' + (c.gr ? 'graneleiro' : 'ba\xFA'));
+      return c;
+    };
+  // caminhao cansado, mas inteiro: nasce bom e depois envelhece por igual
+  function caminhao(mod, q, rust) {
+    const c = cria(mod, { q: 0.98, rust });
+    for (const k in c.p) c.p[k] = cl(c.p[k] * q * (0.94 + R() * 0.12), 0.45, 1);
+    c.gr = mod == 'm1113b' || mod == 'fnm180' ? 1 : 0;
+    c.comb = 0.7;
+    return nome(c);
+  }
+  function oferta(key, onde) {
+    const g = CG[key],
+      k = cam();
+    let a = pick(g.de),
+      b = pick(g.pa);
+    for (let i = 0; i < 9 && (a == b || rua().distancia(pt(a), pt(b)) < 700); i++) ((a = pick(g.de)), (b = pick(g.pa)));
+    const A = pt(a),
+      B = pt(b),
+      km = rua().distancia(A, B) / 1e3,
+      vz = rua().distancia(onde, A) / 1e3,
+      S = X.S.vida,
+      t = Math.round(Math.min(k.t, g.max || 99) * (R() < 0.6 ? 1 : 0.75 + R() * 0.25) * 2) / 2,
+      nota = S.n ? S.est / S.n : 4,
+      pay = Math.round((t * 240 * g.m * (0.55 + km * 0.22 + vz * 0.07) * (0.88 + nota * 0.03) * (0.94 + R() * 0.12)) / 10) * 10;
+    return { c: key, a, b, t, km, pay, prazo: g.pz ? Math.round(((km + vz) * 1e3) / 8.2 + 100) : 0 };
+  }
+  const serve = (key, c, k) => (k.cav ? !!CG[key].cr : CG[key].b == (k.b || (c.gr ? 'g' : 'f')));
+  function sorteia(onde) {
+    const V = X.S.vida,
+      c = X.C,
+      k = cam();
+    if (!k) return;
+    const L = Object.keys(CG).filter(q => serve(q, c, k) && V.n >= (CG[q].min || 0)),
+      o = [];
+    let r = [];
+    for (let i = 0; i < 24 && o.length < 4; i++) {
+      r.length || (r = [...L]);
+      const q = oferta(r.splice((R() * r.length) | 0, 1)[0], onde);
+      o.some(v => v.c == q.c && v.a == q.a && v.b == q.b) || o.push(q);
+    }
+    ((V.of = o), (V.ofc = c.id + (c.gr ? 'g' : 'f')));
+  }
+  const ponto = () => (X.naRua() ? { x: rua().pos.X, z: rua().pos.Z } : { x: 17, z: -1 });
+  const topoV = () => topo('Vida na Estrada', `${din(X.S.m)} no bolso, ${din(X.S.vida.div)} de d\xEDvida`, X.naRua() ? fechaRua : X.casa);
+
+  function tela(aviso = '') {
+    const S = X.S,
+      V = S.vida,
+      k = cam(),
+      na = X.naRua();
+    (na ? X.pausa(1) : X.modo('lista'), topoV());
+    if (!k) {
+      folha('<p>Este ve\xEDculo n\xE3o pega frete. Coloque o seu caminh\xE3o no box, em Menu, Ve\xEDculos.</p><div class="pe"><button id="vl" class="l big w">Loja de caminh\xF5es</button></div>');
+      ev({ vl: loja });
+      return;
+    }
+    const c = X.C;
+    (!V.at && (!V.of.length || V.ofc != c.id + (c.gr ? 'g' : 'f'))) && sorteia(ponto());
+    const nota = V.n ? nb(V.est / V.n) : 'novo',
+      cab = `<div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : 'quitada'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>nota ${nota}</b></div>`;
+    if (V.at) {
+      const o = V.at;
+      folha(
+        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="ln"><span>Carregar</span><b>${pt(o.a).n}</b></div><div class="ln"><span>Entregar</span><b>${pt(o.b).n}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}<p>${o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p><div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big">${na ? 'Continuar' : 'Pegar a estrada'}</button></div>`,
+      );
+      let s = 0;
+      ev({
+        vi: () => (na ? fechaRua() : X.dirigir()),
+        vd(e) {
+          const multa = Math.round(o.pay * (o.st ? 0.3 : 0.1));
+          if (!s) return ((s = 1), (e.textContent = `Multa de ${din(multa)}?`));
+          ((S.m -= Math.min(S.m, multa)), o.st && rua().descarrega(), (V.at = null), (V.of = []), X.guarda(), tela());
+        },
+      });
+      return;
+    }
+    folha(
+      `${aviso}${cab}<div class="sec">Fretes para ${c.nome} (at\xE9 ${ton(k.t)})</div>${V.of
+        .map((o, i) => {
+          const g = CG[o.c];
+          return `<button class="it" id="f${i}" style="padding:12px"><div><b>${g.n}, ${ton(o.t)}</b><small>${pt(o.a).n} at\xE9 ${pt(o.b).n}, ${nb(o.km)} km${pt(o.a).terra || pt(o.b).terra ? ', estrada de ch\xE3o' : ''}${o.prazo ? `. Prazo ${relo(o.prazo)}` : ''}${g.fr > 1 ? '. Carga delicada' : ''}</small></div><b>${din(o.pay)}</b></button>`;
+        })
+        .join('')}${k.cav || k.b || na ? '' : `<button class="it" id="vc" style="padding:12px"><div><b>Trocar a carroceria</b><small>${c.gr ? 'Ba\xFA frigor\xEDfico: frango congelado, carne, pintinhos.' : 'Graneleiro: ra\xE7\xE3o, milho e farelo.'}</small></div><b>${din(TROCA)}</b></button>`}<div class="pe g2">${na ? '<button id="vf" class="l big w">Rodar sem carga</button>' : `<button id="vl" class="l big">Trocar de caminh\xE3o</button><button id="vq" class="l big"${V.div > 0 ? '' : ' disabled'}>Adiantar parcela</button>`}</div>`,
+    );
+    const h = {
+      vf: fechaRua,
+      vl: loja,
+      vc() {
+        if (S.m < TROCA) return diz('Falta dinheiro para trocar a carroceria.', 3);
+        ((S.m -= TROCA), (c.gr = c.gr ? 0 : 1), nome(c), (V.of = []), X.poe(c), X.guarda(), ef('torque'), tela());
+      },
+      vq() {
+        const v = Math.min(V.parc, V.div);
+        if (S.m < v) return diz(`Falta dinheiro. A parcela \xE9 de ${din(v)}.`, 3);
+        ((S.m -= v), (V.div -= v), (V.ate = 4), X.guarda(), ef('moeda'), diz(V.div > 0 ? 'Parcela paga.' : 'D\xEDvida quitada!', 4), tela());
+      },
+    };
+    V.of.forEach((o, i) => {
+      h['f' + i] = () => {
+        ((V.at = { ...o, st: 0, tempo: 0, dano: 0 }), (V.of = []), X.guarda(), ef('encaixa'));
+        na ? (fechaRua(), diz(`Carregue em ${pt(o.a).n}. Siga a linha amarela.`, 6)) : X.dirigir();
+      };
+    });
+    ev(h);
+  }
+  function fechaRua() {
+    (folha(''), X.pausa(0));
+  }
+  function loja() {
+    const S = X.S,
+      V = S.vida,
+      c = X.C,
+      k = cam(),
+      vale = k ? Math.round((k.p * 0.62) / 100) * 100 : 0;
+    (X.modo('lista'), topo('Loja de caminh\xF5es', `${din(S.m)} no bolso`, () => tela()));
+    folha(
+      `<p>${k ? `O seu ${c.nome} entra na troca por <b>${din(vale)}</b>. ` : ''}D\xEA 30% de entrada e o resto vira d\xEDvida.</p>${Object.keys(T)
+        .filter(m => !c || m != c.mod)
+        .map(m => {
+          const q = T[m],
+            en = Math.max(0, q.p * 0.3 - vale),
+            tr = V.n < q.n;
+          return `<button class="it" id="t_${m}" style="padding:12px"${tr ? ' disabled' : ''}><div><b>${X.nomeDe(m)}</b><small>${q.t} t. ${tr ? `Libera com ${q.n} fretes feitos.` : q.d}</small></div><b>${din(q.p)}${tr ? '' : `<small style="display:block">entrada ${din(en)}</small>`}</b></button>`;
+        })
+        .join('')}`,
+    );
+    const h = {};
+    let s = '';
+    for (const m in T)
+      h['t_' + m] = e => {
+        const q = T[m],
+          en = Math.max(0, q.p * 0.3 - vale);
+        if (V.at) return diz('Termine o frete antes de trocar de caminh\xE3o.', 4);
+        if (S.m < en) return diz(`Falta ${din(en - S.m)} para a entrada.`, 4);
+        if (s != m) return ((s = m), (e.querySelector('small').textContent = 'Toque de novo para fechar o neg\xF3cio.'));
+        const novoC = caminhao(m, 0.88, 0.3);
+        ((S.m -= en), (V.div += Math.max(0, q.p - vale - en)), (V.parc = Math.max(3e3, Math.ceil(V.div / 12 / 500) * 500)), (V.ate = 4), (V.of = []));
+        const i = k ? S.carros.indexOf(c) : -1;
+        (i >= 0 ? S.carros.splice(i, 1, novoC) : S.carros.unshift(novoC), (S.ativo = S.carros.indexOf(novoC)), X.poe(novoC), X.guarda(), ef('vitoria'));
+        tela(`<p><b>Neg\xF3cio fechado.</b> O ${novoC.nome} \xE9 seu.</p>`);
+      };
+    ev(h);
+  }
+  function chegou() {
+    const S = X.S,
+      V = S.vida,
+      o = V.at,
+      g = CG[o.c],
+      atr = o.prazo ? Math.max(0, o.tempo - o.prazo) : 0,
+      bom = 1 - cl(o.dano, 0, 1),
+      fa = atr ? cl(0.85 - atr / 400, 0.5, 0.85) : 1,
+      paga = Math.round((o.pay * (0.4 + 0.6 * bom) * fa) / 10) * 10,
+      est = cl(5 - Math.ceil(o.dano * 8 - 0.25) - (atr ? 1 + (atr > 90) : 0), 1, 5);
+    ((S.m += paga), V.n++, (V.est += est), (V.ganho += paga), (V.at = null), (V.of = []));
+    let div = '';
+    if (V.div > 0 && --V.ate <= 0) {
+      const p = Math.min(V.parc, V.div);
+      V.ate = 4;
+      if (S.m >= p) ((S.m -= p), (V.div -= p), (div = `<div class="ln"><span>Parcela do caminh\xE3o</span><b>- ${din(p)}</b></div>`), V.div <= 0 && (div += '<p><b>D\xEDvida quitada. O caminh\xE3o \xE9 todo seu.</b></p>'));
+      else {
+        const j = Math.round(p * 0.1);
+        ((V.div += j), (div = `<p><b>Faltou dinheiro para a parcela.</b> Entrou ${din(j)} de juros na d\xEDvida.</p>`));
+      }
+    }
+    const lib = Object.keys(T).find(m => T[m].n == V.n);
+    (X.guarda(), X.grana(), ef('moeda'));
+    tela(
+      `<h2>Entregue: ${din(paga)}</h2><p>${'\u2605'.repeat(est)}${'\u2606'.repeat(5 - est)} ${o.dano > 0.03 ? `${Math.round(bom * 100)}% da carga chegou bem.` : 'A carga chegou inteira.'} ${atr ? `Atraso de ${relo(atr)}.` : o.prazo ? 'Dentro do prazo.' : ''}</p>${div}${lib ? `<p><b>Liberou na loja:</b> ${X.nomeDe(lib)}.</p>` : ''}`,
+    );
+  }
+  return {
+    novo,
+    caminhao,
+    tela,
+    chegou,
+    CG,
+    T,
+    get cap() {
+      return cam();
+    },
+    // o que a rua precisa saber da viagem
+    viagem() {
+      const k = cam();
+      if (!X.S.vida || !k) return null;
+      return {
+        cav: k.cav,
+        get fr() {
+          return X.S.vida.at;
+        },
+        cg: o => CG[o.c],
+        abre: () => tela(),
+        chegou,
+        carregou(o) {
+          (X.guarda(), diz(`${CG[o.c].n} no caminh\xE3o, ${ton(o.t)}. Agora ele freia mais longe e sobe mais devagar.`, 7));
+        },
+      };
+    },
+  };
+}

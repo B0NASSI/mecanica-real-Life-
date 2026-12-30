@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Som, DADOS, Motor } from './motor.js';
 import { NOME, MOTOR_DE, reg, NCIL, INJ, DIESEL, VARIANTE, TURBO, VALOR, FALHAS, serve, PRECO, base, CLIENTES, ANUNCIO, TRANS, V24, CODIGO, GIRO, REG } from './dados.js';
 import { CAR_INFO, buildCar } from './cars.js';
+import { criaVida } from './vida.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
@@ -1474,6 +1475,7 @@ function casa() {
             : `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div>`) +
           `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}</div><div class="sec">Oficina</div>`
         : '<p>O box est\xE1 livre. Escolha um cliente ou compre um carro para restaurar.</p>') +
+        (S.vida ? `<button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button>` : '') +
         `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
     ),
     ev({
@@ -1503,6 +1505,7 @@ function casa() {
       t1: TU.tela,
       t2: TU.entra,
       a4: entrega,
+      v1: () => VIDA.tela(),
       b1: clientesGalpao,
       b2: classif,
       b3: garagem,
@@ -4138,6 +4141,9 @@ function ruaTela(t, e) {
     (k_Ga.y = k_Ga.p = 0),
     (cam.far = 700),
     (cam.near = 0.08));
+  ruaTela.fim = l;
+  let vg = !r && !n && S.vida ? VIDA.viagem() : null;
+  vg && topo('Vida na Estrada', C.nome, () => l(null));
   let d = r ? null : carga(C),
     u = n
       ? { fre: 1, puxa: 0, quica: 0.15, emb: 1 }
@@ -4190,7 +4196,8 @@ function ruaTela(t, e) {
       ((S.m -= f), ($('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`));
     },
     destino: e || null,
-    patio: n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
+    vida: vg,
+    patio: vg && vg.cav && vg.fr && vg.fr.st ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
     reboque: i,
     ...(r && !n && !r.cj
@@ -4942,7 +4949,9 @@ function comeca(k, ex) {
     (S = ex),
     S ||
       ((S = novo(k == 'mrlife-livre')),
-      S.livre
+      k == 'mrlife-vida'
+        ? ((S.vida = VIDA.novo()), (S.m = 1500), (S.real = 0), Object.assign(S.visto, { gar: 1, casa: 1, radio: 1, pat2: 1, pat3: 1, pat4: 1, tun: 1, br5: 1 }), S.carros.push(VIDA.caminhao('m1113b', 0.76, 0.6)))
+        : S.livre
         ? S.carros.push(k_K0('s113', { q: 0.97, rust: 0 }))
         : (S.carros.push(k_K0('fnm', { q: 0.5, rust: 0.7, cor: CAR_INFO.fnm.cores[0].c })), (S.carros[0].nome += ' do tio'))),
     (S = { ...novo(0), ...S }));
@@ -4987,7 +4996,28 @@ function comeca(k, ex) {
     S.real == null
       ? (S.carros[S.ativo] && !S.carros[S.ativo].fora && poe(S.carros[S.ativo]), RE.escolha(() => telaBox()), vistaCarro())
       : telaBox());
+  S.vida && C && (VIDA.cap || S.vida.at) && ($('msg').textContent = '', VIDA.tela(ex ? '' : '<p>Este 1113 cansado \xE9 seu, com <b>R$ 30 mil</b> de d\xEDvida. Pegue um frete e comece a pagar.</p>'));
 }
+let VIDA = criaVida({
+  folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
+  cria: k_K0,
+  rua: () => k_Oc,
+  nomeDe: m => NOME[m].replace(' Ba\xFA Sadia', ''),
+  get S() { return S; },
+  get C() { return C; },
+  naRua: () => mode == 'rua',
+  modo(m) { ((mode = m), k_k6 && (k_Io = 0)); },
+  poe(c) { (tiraCarro(), (C = null), poe(c), vistaCarro()); },
+  dirigir() {
+    let i = impede(C);
+    i ? diz(i, 5) : ruaTela();
+  },
+  pausa(v) {
+    ((k_Oc.pausa = v), $('pd').classList.toggle('hide', !!v), v || topo('Vida na Estrada', C.nome, () => ruaTela.fim(null)));
+    for (let i of ['cvw', 'gps', 'rdb']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+  },
+  grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
+});
 const COPIA = criaCopia({
   folha: folha,
   topo: topo,
@@ -5005,9 +5035,9 @@ const COPIA = criaCopia({
     return S;
   },
   anterior: () => le('mrlife-antes'),
-  tem: s => !!le(s.livre ? 'mrlife-livre' : 'mrlife-1'),
+  tem: s => !!le(s.vida ? 'mrlife-vida' : s.livre ? 'mrlife-livre' : 'mrlife-1'),
   usa(s) {
-    let k = s.livre ? 'mrlife-livre' : 'mrlife-1',
+    let k = s.vida ? 'mrlife-vida' : s.livre ? 'mrlife-livre' : 'mrlife-1',
       a = le(k);
     try {
       (a ? localStorage.setItem('mrlife-antes', JSON.stringify(a)) : localStorage.removeItem('mrlife-antes'),
@@ -5022,6 +5052,7 @@ const COPIA = criaCopia({
 function capa() {
   let a = le('mrlife-1'),
     b = le('mrlife-livre'),
+    vd = le('mrlife-vida'),
     vA = !a && !b && [le(localStorage.getItem('oficina-ult') || 'x'), le('oficina-1'), le('oficina-livre')].find(o => o && Array.isArray(o.carros) && o.carros.length),
     S0 = S;
   S = novo(1);
@@ -5038,13 +5069,14 @@ function capa() {
         ? '<button id="k1" class="p big w">Continuar a carreira</button>'
         : '<button id="k2" class="p big w">Come\xE7ar carreira</button>') +
       (vA ? `<button id="k6" class="a big w">Trazer meu jogo da Mec\xE2nica Real (${vA.carros.length} ${vA.carros.length == 1 ? 'carro' : 'carros'})</button>` : '') +
-      `<button id="k3" class="big">Modo livre</button>${a ? '<button id="k4" class="big">Recome\xE7ar</button><button id="k5" class="big w">Carregar jogo salvo</button>' : '<button id="k5" class="big">Carregar jogo salvo</button>'}`));
+      `<button id="k7" class="a big w">${vd ? 'Continuar na estrada' : 'Vida na Estrada'}</button><button id="k3" class="big">Modo livre</button>${a ? '<button id="k4" class="big">Recome\xE7ar</button><button id="k5" class="big w">Carregar jogo salvo</button>' : '<button id="k5" class="big">Carregar jogo salvo</button>'}`));
   let s = 0;
   ev({
     k1: () => comeca('mrlife-1', a),
     k6: () => (comeca(vA.livre ? 'mrlife-livre' : 'mrlife-1', vA), guarda()),
     k2: () => comeca('mrlife-1', null),
     k3: () => comeca('mrlife-livre', b),
+    k7: () => comeca('mrlife-vida', vd),
     k5() {
       ($('capa').classList.add('hide'),
         $('ui').classList.remove('hide'),
@@ -5108,6 +5140,9 @@ setTimeout(() => {
   (capa(), requestAnimationFrame(quadro));
 }, 30);
 window.oficina = {
+  get VIDA() {
+    return VIDA;
+  },
   ruaTela: ruaTela,
   RAD: RAD,
   clientes: clientesGalpao,
