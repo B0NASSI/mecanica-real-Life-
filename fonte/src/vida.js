@@ -139,9 +139,10 @@ export function criaVida(X) {
     const nota = V.n ? nb(V.est / V.n) : 'novo',
       cab = `<div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : 'quitada'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>nota ${nota}</b></div>`;
     if (V.at) {
-      const o = V.at;
+      const o = V.at,
+        erra = !serve(o.c, c, k);
       folha(
-        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="ln"><span>Carregar</span><b>${pt(o.a).n}</b></div><div class="ln"><span>Entregar</span><b>${pt(o.b).n}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}<p>${o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p><div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big">${na ? 'Continuar' : 'Pegar a estrada'}</button></div>${rodape(na)}`,
+        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="ln"><span>Carregar</span><b>${pt(o.a).n}</b></div><div class="ln"><span>Entregar</span><b>${pt(o.b).n}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}<p>${erra ? `<b>O ${c.nome} n\xE3o leva essa carga.</b> Volte para o caminh\xE3o do frete ou desista.` : o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p><div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big"${erra ? ' disabled' : ''}>${na ? 'Continuar' : 'Pegar a estrada'}</button></div>${rodape(na)}`,
       );
       let s = 0;
       ev({
@@ -288,7 +289,8 @@ export function criaVida(X) {
           return sem();
         },
         get fr() {
-          return X.S.vida.at;
+          const o = X.S.vida.at;
+          return o && serve(o.c, X.C, k) ? o : null;
         },
         cg: o => CG[o.c],
         abre: () => tela(),
