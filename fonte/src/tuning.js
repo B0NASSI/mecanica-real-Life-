@@ -46,7 +46,7 @@ const PT = {
   },
   pente: {
     n: 'Pente na turbina',
-    d: 'Chapa soldada no escape, logo depois da turbina. Ela assobia alto e o som desce devagar quando tira o p\xE9. Prende um pouco o escape: perde 2% de for\xE7a em alta.',
+    d: 'Chapa soldada no escape, logo depois da turbina. Quando tira o p\xE9, ela assobia alto e o som vai descendo. Prende um pouco o escape: perde 2% de for\xE7a em alta.',
     p: 280,
     so: 'diesel',
   },

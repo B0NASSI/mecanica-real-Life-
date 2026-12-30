@@ -1,6 +1,7 @@
 import { LEVE } from './leve.js';
 import GRAVA from './diesel.bin';
 import FLUT from './flutter.bin';
+import PENTE from './pente.bin';
 import * as L from './lata.js';
 import * as THREE from 'three';
 import { Som, DADOS, Motor } from './motor.js';
@@ -27,6 +28,7 @@ import { criaCopia } from './copia.js';
 
 Som.banco = GRAVA;
 Som.flut = FLUT;
+Som.pente = PENTE;
 for (const k in NOME) CAR_INFO[k].nome = NOME[k];
 const $ = i => document.getElementById(i);
 const R = Math.random;

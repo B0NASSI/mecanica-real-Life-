@@ -91,8 +91,10 @@ export function criaNucleo(sr) {
   // gravações reais de diesel, já fatiadas em ciclos do motor: a posição do virabrequim escolhe o ponto do som
   const CAB = {"gA": [0, 20, 4652, 6.2904], "gB": [93040, 46, 1988, 5.6153], "e3": [184488, 19, 3600, 4.8688], "ht": [252888, 32, 700, 5.2122]};
   let G = null;
-  let FL = null; const fls = [];
-  function som2(u8) { const n = u8.length >> 1; FL = new Float32Array(n + 1); for (let i = 0; i < n; i++) { const v = u8[2 * i] | u8[2 * i + 1] << 8; FL[i] = (v > 32767 ? v - 65536 : v) / 32768; } }
+  let FL = null, PN = null; const fls = [];
+  function le16(u8) { const n = u8.length >> 1, b = new Float32Array(n + 1); for (let i = 0; i < n; i++) { const v = u8[2 * i] | u8[2 * i + 1] << 8; b[i] = (v > 32767 ? v - 65536 : v) / 32768; } return b; }
+  function som2(u8) { FL = le16(u8); }
+  function som3(u8) { PN = le16(u8); }
   function banco(u8) {
     const mu = new Float32Array(256); for (let i = 0; i < 256; i++) { const v = (i > 127 ? i - 256 : i) / 127; mu[i] = (v < 0 ? -1 : 1) * (Math.pow(256, abs(v)) - 1) / 255; }
     const g = {}; for (const k in CAB) { const c = CAB[k], N = c[1] * c[2], d = new Float32Array(N + 1); for (let i = 0; i < N; i++) d[i] = mu[u8[c[0] + i]] * c[3]; g[k] = { d, n: c[1], N: c[2] }; } G = g;
@@ -117,7 +119,7 @@ export function criaNucleo(sr) {
   const ini = new Float64Array(6), amp = new Float64Array(6), chama = new Float64Array(6), tiq = new Float64Array(12);
   // estado que muda a cada amostra vive num objeto só (variável solta de closure aloca memória a cada escrita)
   const V = { tbW: 0.5, ronco: 0.5, maoL: 1, tbF: 0.5, fase: 0.5, rpm1: 0.5, rpm2: 0.5, tranco: 0.5, trMed: 0.5, lento: 0.5, galA: 0.5, correiaF: 0.5, corA: 0.5, corM: 0.5, mesh: 0.5, vf: 0.5, dcx: 0.5, dcy: 0.5, marrom: 0.5, pop: 0.5, popV: 0.5, popN: 0.5, esp: 0.5, espV: 0.5, popS: 0.5, espS: 0.5, gTroca: 0.5, dzE: 0.5, amG: 0.5, amAlvo: 0.5, amX: 0.5, l2: 0.5, l3: 0.5, pa: 0.5, pq: 0.5, pr: 0.5, pn: 0.5, pd: 0.5, pv: 0.5, la: 0.5, lb: 0.5 }; for (const k in V) V[k] = 0; V.gTroca = 1;
-  const pnB = BP(1800, 5), tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
+  const pnB = BP(1000, 1.1), tbB = BP(5200, 9), tbS = BP(1150, 0.9), grv = LP(210, 0.8), grvH = HP(230, 0.8), ven = LP(520, 0.6), ven2 = BP(1700, 0.6);
   const espB = BP(620, 1.1), espC = BP(1900, 0.9);
   let trocar = null;
   const suj = LP(6500), popL = LP(260), chi = BP(2300, 0.7), fanB = BP(700, 0.55), arrB = BP(1500, 0.8), sibBP = BP(4200, 0.8), pres = HP(260);
@@ -175,6 +177,8 @@ export function criaNucleo(sr) {
     // turbo sem válvula de alívio: a pressão volta em golpes pelo compressor, "stu-tu-tu-tu"
 // gravação do flutter: pressão alta toca desde o começo; pressão baixa entra no terceiro sopro, mais fraca
     flutter(o) { if (!FL) return; const g = Math.max(0.25, min(1, (o.g || 0.6) * 1.3)); for (const f of fls) f.fim = 1; fls.push({ t: g < 0.5 ? 0.229 * 32000 : 0, n: 0, v: (0.5 + 0.5 * g) * (g < 0.5 ? 1.3 : 1), r: 32000 / sr * (o.d ? 0.88 : 1) * (0.97 + 0.06 * rnd()), e: 0, fim: 0 }); if (fls.length > 3) fls.shift(); },
+    // pente na turbina: gravacao real. Turbina mais lenta entra mais adiante no som, onde ele ja esta mais grosso
+    pente(o) { if (!PN) return; const e = max(0, min(1, o.x == null ? 0.9 : o.x)); for (const f of fls) if (f.b === PN) f.fim = 1; fls.push({ b: PN, t: max(0, 0.92 - e) * 1.5 * 16000, n: 0, v: (0.45 + 0.55 * e) * 1.25, r: 16000 / sr * (0.98 + 0.04 * rnd()), e: 0, fim: 0 }); if (fls.length > 3) fls.shift(); },
     pneu(o) { const d = o.dur || 0.22; grao('b', 0, d, 0.05, 780 + rnd() * 120, 700, 1, 0.03, 1); grao('r', 0, d, 0.20, 1500, 1300, 3, 0.03, 1); },
     semaforo(o) { grao('m', 0, o.v ? 0.5 : 0.16, 0.24, o.v ? 1046 : 523, 0, 1, 0.004); },
     // câmbio e suspensão
@@ -212,7 +216,7 @@ export function criaNucleo(sr) {
     // cortes que mudam devagar: uma vez por bloco
     const rr = V.rpm2;
     sil.f(T.silF * (1 + 1.1 * s.carga) * (1 - 0.3 * s.rico) * (1 - 0.22 * s.atraso), T.silQ);
-    fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6); if (s.pente > 0.01) pnB.f(380 + 2350 * s.eixo, 5);
+    fanB.f(320 + rr * 0.24, 0.55); tbB.f((T.tf ? T.tf[0] : 1300) + (T.tf ? T.tf[1] : 7400) * s.eixo, 9); ven.f(260 + 700 * s.vento, 0.6); if (s.pente > 0.01) pnB.f(600 + 450 * s.eixo, 1.1);
     const AM = G && T.am, xr = AM ? max(0, min(1, (rr + 120 * s.carga - AM.x[0]) / (AM.x[1] - AM.x[0]))) : 0, xb1 = sin(xr * PI / 2), xa1 = Math.cos(xr * PI / 2);
     for (let i = 0; i < N; i++) {
       s.turbo += (alvo.turbo - s.turbo) * kL; s.eixo += (alvo.eixo - s.eixo) * kL; s.pente += (alvo.pente - s.pente) * kL; s.tub += (alvo.tub - s.tub) * kL; s.vento += (alvo.vento - s.vento) * kL; s.asp += (alvo.asp - s.asp) * kL;
@@ -326,12 +330,8 @@ export function criaNucleo(sr) {
           const e2 = s.eixo * s.eixo, g = e2 * (0.25 + 0.75 * s.carga) * (T.tg || 1);
           x += g * (0.050 * sin(TAU * V.tbF) + 0.022 * sin(TAU * V.tbF * 0.5) + 0.012 * sin(TAU * V.tbF * 1.5)) + tbB.p(bruto) * g * 0.85 + tbS.p(bruto) * s.turbo * (0.25 + 0.75 * s.carga) * 0.75;
         }
-        // -- pente: a chapa logo depois da turbina corta o gas e canta. Sobe com o eixo e desce devagar quando tira o pe
-        if (s.pente > 0.01 && s.eixo > 0.02) {
-          V.pnF = (V.pnF || 0) + (380 + 2350 * s.eixo) * (1 + 0.035 * V.tbW) / sr; if (V.pnF > 1) V.pnF -= 1;
-          const g = 3.6 * s.pente * Math.pow(s.eixo, 1.3) * (0.5 + 0.5 * s.carga) * (0.86 + 0.14 * sin(TAU * V.fase * 6)), q = TAU * V.pnF;
-          x += g * (0.15 * sin(q) + 0.055 * sin(2 * q + 0.4) + 0.03 * sin(3 * q)) + pnB.p(bruto) * g * 0.8;
-        }
+        // -- pente acelerando: so o chiado de ar no escape. O assobio forte vem da gravacao, quando tira o pe
+        if (s.pente > 0.01 && s.eixo > 0.02) x += pnB.p(bruto) * s.pente * Math.pow(s.eixo, 1.4) * s.carga * 1.1;
         // -- vento e pneu na pista
         // -- mecânica
         x += valv[0].p(0) + valv[1].p(0);
@@ -395,9 +395,9 @@ export function criaNucleo(sr) {
       let fE = 0; for (const f of fls) fE = max(fE, f.e * f.v * max(0, 1 - f.n / (1.3 * sr))); V.dk = (V.dk || 0) + (fE - (V.dk || 0)) * 0.002;
       x *= s.vol * 0.62 * (1 - 0.55 * V.dk);
       for (let k = fls.length - 1; k >= 0; k--) { // toca limpo, por fora dos filtros; se o pé volta ao acelerador, some rápido
-        const f = fls[k], a = Math.floor(f.t), w = f.t - a; if (a >= FL.length - 1 || (f.n > 200 && f.e < 1e-4)) { fls.splice(k, 1); continue; }
+        const f = fls[k], B = f.b || FL, a = Math.floor(f.t), w = f.t - a; if (a >= B.length - 1 || (f.n > 200 && f.e < 1e-4)) { fls.splice(k, 1); continue; }
         if (f.fim || (alvo.acel > 0.3 && f.n > 0.22 * sr)) f.e *= f.fim ? dF1 : dF2; else f.e += (1 - f.e) * 0.01;
-        x += (FL[a] + (FL[a + 1] - FL[a]) * w) * f.e * f.v * s.vol * FLG; f.t += f.r; f.n++;
+        x += (B[a] + (B[a + 1] - B[a]) * w) * f.e * f.v * s.vol * FLG; f.t += f.r; f.n++;
       }
       let rl = 0, rrr = 0;
       const a0 = sD[0][sI[0]], a1 = sD[1][sI[1]], a2 = sD[2][sI[2]], a3 = sD[3][sI[3]];
@@ -407,11 +407,11 @@ export function criaNucleo(sr) {
       L[i] = 0.94 * Math.tanh(x + rl); R[i] = 0.94 * Math.tanh(x + rrr);
     }
   }
-  return { param, aciona, bloco, banco, som2, get rpm() { return V.rpm2; }, get ocioso() { return V.rpm2 < 3 && !graos.length && !fls.length; } };
+  return { param, aciona, bloco, banco, som2, som3, get rpm() { return V.rpm2; }, get ocioso() { return V.rpm2 < 3 && !graos.length && !fls.length; } };
 }
 
 const FONTE = () => 'const criaNucleo=' + criaNucleo.toString() + `;
-registerProcessor('oficina-motor',class extends AudioWorkletProcessor{constructor(){super();this.n=criaNucleo(sampleRate);this.port.onmessage=e=>{const d=e.data;if(d.b)this.n.banco(d.b);if(d.f)this.n.som2(d.f);if(d.p)this.n.param(d.p);if(d.e)for(const x of d.e)this.n.aciona(x);};}
+registerProcessor('oficina-motor',class extends AudioWorkletProcessor{constructor(){super();this.n=criaNucleo(sampleRate);this.port.onmessage=e=>{const d=e.data;if(d.b)this.n.banco(d.b);if(d.f)this.n.som2(d.f);if(d.g)this.n.som3(d.g);if(d.p)this.n.param(d.p);if(d.e)for(const x of d.e)this.n.aciona(x);};}
 process(i,o){const s=o[0];if(s&&s[0])this.n.bloco(s[0],s[1]||s[0],s[0].length);return true;}});`;
 
 /* ===================== DADOS ===================== */
@@ -779,7 +779,7 @@ export class Som {
         if (this.ctx !== ctx) { URL.revokeObjectURL(u); return false; }
         const no = new AudioWorkletNode(ctx, 'oficina-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
         no.onprocessorerror = () => { try { no.disconnect(); } catch (e) { /* já solto */ } this._reserva(ctx); };
-        this._manda = m => no.port.postMessage(m); if (Som.banco) no.port.postMessage({ b: Som.banco, f: Som.flut }); no.connect(ctx.destination); this.no = no; this.modo = 'worklet';
+        this._manda = m => no.port.postMessage(m); if (Som.banco) no.port.postMessage({ b: Som.banco, f: Som.flut, g: Som.pente }); no.connect(ctx.destination); this.no = no; this.modo = 'worklet';
       } catch (e) { this._reserva(ctx); }
       if (u) URL.revokeObjectURL(u);
     } else this._reserva(ctx);
@@ -787,7 +787,7 @@ export class Som {
   }
   _reserva(ctx) {
     if (this.ctx !== ctx) return;
-    const nu = criaNucleo(ctx.sampleRate), no = ctx.createScriptProcessor(2048, 0, 2); if (Som.banco) { nu.banco(Som.banco); if (Som.flut) nu.som2(Som.flut); }
+    const nu = criaNucleo(ctx.sampleRate), no = ctx.createScriptProcessor(2048, 0, 2); if (Som.banco) { nu.banco(Som.banco); if (Som.flut) nu.som2(Som.flut); if (Som.pente) nu.som3(Som.pente); }
     no.onaudioprocess = ev => { const o = ev.outputBuffer, L = o.getChannelData(0), R = o.getChannelData(1); nu.bloco(L, R, L.length); };
     this._manda = m => { if (m.p) nu.param(m.p); if (m.e) m.e.forEach(nu.aciona); };
     no.connect(ctx.destination); this.no = no; this.modo = 'reserva'; this._par({ vol: this._mudo ? 0 : 1, sala: this._sala });
@@ -800,7 +800,9 @@ export class Som {
     const e = []; if (this._m !== m) { this._m = m; this._c = { l: m.nAli || 0, p: m.nPop, s: m.nEsp, c: m.nClac, a: m.arranque }; }
     const c = this._c;
     if (m.nPop !== c.p) e.push({ t: 'pop', g: m.gPop }); if (m.nEsp !== c.s) e.push({ t: 'espirro', g: 1 }); if (m.nClac !== c.c || (m.arranque && !c.a && m.est.bateria > 0.06)) e.push({ t: 'ef', nome: 'clac' });
-    if ((m.nAli || 0) !== c.l) e.push({ t: 'ef', nome: m.P && m.P.flut ? 'flutter' : m.die ? 'sopro' : 'alivio', o: { g: m.gAli, d: m.die ? 1 : 0 } }); c.l = m.nAli || 0;
+    if ((m.nAli || 0) !== c.l) e.push({ t: 'ef', nome: m.P && m.P.flut ? 'flutter' : m.die ? 'sopro' : 'alivio', o: { g: m.gAli, d: m.die ? 1 : 0 } });
+    if ((m.nAli || 0) !== c.l && m.P && m.P.pente && m._Tb) { m.P.flut || (e.length = Math.max(0, e.length - 1)); e.push({ t: 'ef', nome: 'pente', o: { x: Math.max(m.eixo, 0.95 * m.gAli / Math.min(1, m._Tb.bar)) } }); }
+    c.l = m.nAli || 0;
     c.p = m.nPop; c.s = m.nEsp; c.c = m.nClac; c.a = m.arranque;
     this._manda(e.length ? { p: m.audio(), e } : { p: m.audio() });
   }
