@@ -1,0 +1,404 @@
+/* Sala por codigo: ate 4 amigos na mesma estrada. Cada um manda so a propria posicao;
+   os outros aparecem como caminhoes sem colisao, 0,25 s atrasados para o movimento sair liso. */
+import * as THREE from 'three';
+import { NUVEM } from './nuvem.js';
+import { criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
+import { juntaPorMaterial } from './rua.js';
+const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
+  MAX = 4,
+  ATR = 0.25,
+  COR = ['#4fd1ff', '#ff8ad1', '#9dff7a'],
+  sorte = (n, a) => Array.from({ length: n }, () => a[(Math.random() * a.length) | 0]).join(''),
+  esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'),
+  gira = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+export function criaSala(X) {
+  const { folha, topo, ev, diz, ef, rua } = X,
+    url = () => {
+      try {
+        return localStorage.getItem('mrlife-nuvem') || NUVEM;
+      } catch {
+        return NUVEM;
+      }
+    },
+    gente = new Map(),
+    pronto = new Map();
+  let id = sorte(8, 'abcdefghijkmnpqrstuvwxyz23456789'),
+    cod = '',
+    con = null,
+    online = false,
+    ocup = 0,
+    tI = '',
+    tP = 0,
+    uP = '',
+    parado = 0,
+    bz = 0,
+    bat = 0,
+    relo = 0,
+    aberta = null,
+    pn = null;
+  const nome = () => {
+      try {
+        return localStorage.getItem('mrlife-nome') || '';
+      } catch {
+        return '';
+      }
+    },
+    limpo = t => t.replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+
+  // ---------- rede
+  const carrega = () =>
+    window.MRrede
+      ? Promise.resolve()
+      : new Promise((ok, no) => {
+          const s = document.createElement('script');
+          ((s.src = 'rede.js?v=' + X.ver), (s.onload = ok), (s.onerror = () => (s.remove(), no(new Error('rede')))), document.head.append(s));
+        });
+  function info() {
+    const c = X.C,
+      S = X.S,
+      R = rua(),
+      at = S && S.vida && S.vida.at,
+      car = R.reboque;
+    return {
+      n: nome() || 'Motorista',
+      m: (X.naRua() && X.carro() && X.carro().mod) || (c && c.mod) || 'm1113b',
+      g: (c && c.gr) || 0,
+      c: /^#[0-9a-f]{6}$/i.test((c && (c.corNova || c.cor)) || '') ? c.corNova || c.cor : '#6fa9c4',
+      t: (X.naRua() && car && car.userData.tipo) || '',
+      q: at && at.st ? 1 : 0,
+      f: at ? X.frete(at).slice(0, 40) : '',
+    };
+  }
+  async function entra(codigo, nova) {
+    if (ocup) return;
+    ocup = 1;
+    desenha('Conectando\u2026');
+    let falha = '';
+    try {
+      await carrega();
+      await MRrede.abre(url());
+      if (nova) {
+        for (let k = 0; k < 5; k++) {
+          codigo = sorte(5, AL);
+          if (!(await MRrede.conta(codigo))) break;
+        }
+      } else {
+        const n = await MRrede.conta(codigo);
+        if (!n) throw new Error('vazia');
+        if (n >= MAX) throw new Error('cheia');
+      }
+      const i = info();
+      tI = JSON.stringify(i);
+      uP = '';
+      cod = codigo;
+      con = await MRrede.entra(codigo, id, i, {
+        linha(v) {
+          online && !v && con && diz('Sem internet. Tentando voltar para a sala.', 4);
+          online = v;
+          aberta && con && desenha();
+        },
+        entrou(k) {
+          gente.set(k, { id: k, i: null, b: [], cor: COR[gente.size % COR.length], bz: null, visto: 0 });
+        },
+        saiu(k) {
+          const g = gente.get(k);
+          g && g.i && diz(`${g.i.n} saiu da sala.`, 3);
+          (g && some(g), gente.delete(k), aberta && desenha());
+        },
+        info(k, i) {
+          const g = gente.get(k);
+          if (!g || typeof i.n != 'string') return;
+          const novo = !g.i;
+          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '') };
+          novo && (diz(`${g.i.n} est\xE1 na sala.`, 4), ef('encaixa'));
+          aberta && desenha();
+        },
+        pos(k, p) {
+          const g = gente.get(k);
+          if (!g) return;
+          if (!p) return ((g.b = []), (g.visto = 0), aberta && desenha());
+          const v = p.split(',').map(Number);
+          if (v.length < 6 || !v.every(Number.isFinite)) return;
+          const fora = !g.visto;
+          g.visto = relo;
+          (fora || (g.b.length && Math.hypot(v[0] - g.b.at(-1).x, v[1] - g.b.at(-1).z) > 60)) && (g.b = []);
+          g.b.push({ t: relo, x: v[0], z: v[1], a: v[2], q: v[3], v: v[4] });
+          g.b.length > 12 && g.b.shift();
+          g.bz != null && v[5] != g.bz && (g.som = 1);
+          g.bz = v[5];
+          fora && aberta && desenha();
+        },
+      });
+      ef('vitoria');
+    } catch (e) {
+      falha = { vazia: 'N\xE3o achei essa sala. Confira o c\xF3digo, e se o seu amigo ainda est\xE1 nela.', cheia: `Essa sala j\xE1 tem ${MAX} motoristas.` }[e.message] || 'N\xE3o consegui conectar. Veja a internet e tente de novo.';
+      (con && con.sai(), (con = null), (cod = ''), limpa());
+    }
+    ocup = 0;
+    aberta && desenha(falha);
+  }
+  function limpa() {
+    for (const g of gente.values()) some(g);
+    gente.clear();
+  }
+  async function sai() {
+    const c = con;
+    ((con = null), (cod = ''), (online = false), limpa(), tiraPn());
+    aberta && desenha();
+    c && (await c.sai());
+  }
+
+  // ---------- caminhao dos outros
+  function some(g) {
+    g.o && (g.o.parent && g.o.parent.remove(g.o), (g.o = null));
+    g.r && (g.r.parent && g.r.parent.remove(g.r), (g.r = null));
+    if (g.et) (g.et.parent && g.et.parent.remove(g.et), g.et.material.map.dispose(), g.et.material.dispose(), (g.et = null));
+    g.ch = '';
+  }
+  // junta tudo por material e guarda as caixas do frangueiro separadas
+  function funde(m, chave) {
+    let L = pronto.get(chave);
+    if (!L) {
+      const u = m.userData,
+        G = juntaPorMaterial([m]),
+        I = [];
+      m.traverse(q => q.isInstancedMesh && I.push(q));
+      for (const q of I) G.add(q);
+      m.traverse(q => q.isMesh && !q.isInstancedMesh && q.geometry.dispose());
+      L = { G, frg: u.frg, h: u.height || 3.2, len: u.length || 7 };
+      pronto.set(chave, L);
+    }
+    // o mesmo modelo pode estar em uso por outro amigo: clona so os nos
+    const o = L.G.parent ? L.G.clone() : L.G;
+    return { o, frg: o == L.G ? L.frg : null, h: L.h, len: L.len };
+  }
+  const ENG = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 };
+  function monta(g) {
+    const i = g.i,
+      ch = [i.m, i.g, i.c, i.t].join();
+    if (g.ch != ch) {
+      some(g);
+      g.ch = ch;
+      try {
+        const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
+        i.g && k__1(m, X.tex, 0, i.g);
+        const a = funde(m, [i.m, i.g, i.c, i.t ? 1 : 0].join());
+        ((g.o = a.o), (g.f = a.frg), (g.h = a.h), (g.len = a.len));
+        if (i.t) {
+          const c = funde(criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0 }), 'c' + i.t);
+          ((g.r = c.o), (g.f = c.frg || g.f));
+        }
+      } catch {
+        ((g.o = new THREE.Group()), (g.h = 3), (g.len = 7));
+      }
+      const c = document.createElement('canvas');
+      ((c.width = 256), (c.height = 64));
+      const k = c.getContext('2d');
+      ((k.font = '700 40px "Barlow Condensed","Arial Narrow",Arial'), (k.textAlign = 'center'), (k.textBaseline = 'middle'));
+      const w = Math.min(250, k.measureText(i.n).width + 34);
+      ((k.fillStyle = '#0b1c1ed8'), k.fillRect(128 - w / 2, 4, w, 52), (k.fillStyle = g.cor), k.fillRect(128 - w / 2, 52, w, 6), (k.fillStyle = '#fff'), k.fillText(i.n, 128, 30, 236));
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      g.et = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: !0, depthWrite: !1, fog: !1 }));
+      g.nm = i.n;
+    }
+    g.f && g.f(i.q);
+    const cena = rua().cena;
+    for (const o of [g.o, g.r, g.et]) o && o.parent != cena && cena.add(o);
+  }
+  const chao = (o, x, z, a, L) => {
+    const R = rua(),
+      c = Math.cos(a),
+      s = Math.sin(a),
+      f = R.alto(x + c * L, z - s * L),
+      t = R.alto(x - c * L, z + s * L);
+    (o.position.set(x, (f + t) / 2, z), (o.rotation.order = 'YXZ'), o.rotation.set(0, a, Math.atan2(f - t, 2 * L)));
+  };
+  function move(g, eu, cam) {
+    const b = g.b,
+      vis = g.i && b.length && relo - g.visto < 10;
+    if (!vis) {
+      for (const o of [g.o, g.r, g.et]) o && (o.visible = !1);
+      g.p = null;
+      return;
+    }
+    const t = relo - ATR;
+    let k = b.length - 1;
+    while (k > 0 && b[k - 1].t > t) k--;
+    const B = b[k],
+      A = b[k - 1] || B;
+    let x, z, a, q;
+    if (t >= B.t || A == B) {
+      const d = Math.min(0.6, Math.max(0, t - B.t)) * B.v;
+      ((x = B.x + Math.cos(B.a) * d), (z = B.z - Math.sin(B.a) * d), (a = B.a), (q = B.q));
+    } else {
+      const u = (t - A.t) / Math.max(0.02, B.t - A.t);
+      ((x = A.x + (B.x - A.x) * u), (z = A.z + (B.z - A.z) * u), (a = gira(A.a, B.a, u)), (q = gira(A.q, B.q, u)));
+    }
+    // amacia o que sobrar
+    if (g.p) {
+      const n = 0.35;
+      if (Math.hypot(x - g.p.x, z - g.p.z) < 25) ((x = g.p.x + (x - g.p.x) * n), (z = g.p.z + (z - g.p.z) * n), (a = gira(g.p.a, a, n)), (q = gira(g.p.q, q, n)));
+    }
+    g.p = { x, z, a, q };
+    const d = Math.hypot(x - eu.X, z - eu.Z),
+      v = d > 4.5 && d < 420;
+    g.d = d;
+    if (g.som) ((g.som = 0), d < 260 && ef('buzina', { tipo: X.motor(g.i.m), dur: 0.7 }));
+    v && monta(g);
+    for (const o of [g.o, g.r]) o && (o.visible = v);
+    g.et && (g.et.visible = v && d < 260);
+    if (!v || !g.o) return;
+    chao(g.o, x, z, a, Math.max(1.6, g.len * 0.3));
+    if (g.r) {
+      const e = ENG[g.i.m] || -1.72,
+        hx = x + Math.cos(a) * e,
+        hz = z - Math.sin(a) * e;
+      chao(g.r, hx, hz, q, 5);
+      g.r.position.y = rua().alto(hx, hz);
+    }
+    const e = Math.max(1, Math.min(4.5, d / 22));
+    (g.et.position.set(x, g.o.position.y + (g.i.g || g.i.t ? 4.6 : g.h + 0.9) + e * 0.4, z), g.et.scale.set(3 * e, 0.75 * e, 1));
+  }
+
+  // ---------- por quadro, so na rua
+  function passo(dt, cam) {
+    relo += dt;
+    if (!con) return;
+    const e = rua().pos;
+    if (!rua().dentroDaRua) return;
+    ((tP += dt), (parado += dt));
+    if (tP > 0.125) {
+      tP = 0;
+      const p = [e.X.toFixed(2), e.Z.toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), bz].join(',');
+      if (online && (p != uP || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000)), (uP = p), (parado = 0));
+      const i = JSON.stringify(info());
+      i != tI && ((tI = i), con.info(JSON.parse(i)));
+    }
+    for (const g of gente.values()) move(g, e, cam);
+    painel(dt);
+  }
+  // fora da rua: some para os outros
+  setInterval(() => {
+    if (!con || (X.naRua() && !document.hidden)) return;
+    uP && (con.pos(''), (uP = ''));
+    tiraPn();
+  }, 700);
+  // relogio anda tambem com o jogo em menu, para nao congelar a fila
+  function painel(dt) {
+    if (!pn) {
+      pn = document.createElement('div');
+      pn.id = 'sal';
+      pn.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 206 : 268}px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none`;
+      pn.innerHTML =
+        '<button id="slH" style="pointer-events:auto;min-height:44px;padding:6px 16px;border-radius:22px;background:#0b1c1ee0;color:#fff;font:700 14px Barlow,Arial">Buzina</button><div id="slL" style="background:#0b1c1ed0;color:#fff;border-radius:6px;padding:5px 9px;font:600 14px/1.35 Barlow,Arial"></div>';
+      document.body.append(pn);
+      pn.querySelector('#slH').onpointerdown = e => {
+        (e.preventDefault(), bz++, (bz %= 1000), ef('buzina', { tipo: X.motor((X.carro() || {}).mod || 'm1113b'), dur: 0.7 }));
+      };
+      pn.t = 0;
+    }
+    if ((pn.t -= dt) > 0) return;
+    pn.t = 0.5;
+    const L = [...gente.values()].filter(g => g.i);
+    const h = !online
+      ? 'Reconectando\u2026'
+      : L.length
+        ? L.map(g => `<span style="color:${g.cor}">\u25CF</span> ${esc(g.i.n)} ${g.p ? (g.d < 1000 ? Math.round(g.d / 10) * 10 + ' m' : (g.d / 1000).toFixed(1).replace('.', ',') + ' km') : 'parado'}`).join('<br>')
+        : `Sala ${cod}: s\xF3 voc\xEA`;
+    h != pn.h && (pn.querySelector('#slL').innerHTML = pn.h = h);
+    pn.style.visibility = rua().pausa ? 'hidden' : '';
+  }
+  function tiraPn() {
+    pn && (pn.remove(), (pn = null));
+    for (const g of gente.values()) ((g.p = null), [g.o, g.r, g.et].forEach(o => o && (o.visible = !1)));
+  }
+
+  // ---------- tela
+  function tela(volta, codigo = '') {
+    aberta = { volta, codigo };
+    X.modo('lista');
+    desenha();
+  }
+  function fecha(f) {
+    aberta = null;
+    f();
+  }
+  function desenha(aviso = '') {
+    if (aberta && X.naRua() && !rua().pausa) aberta = null;
+    if (!aberta) return;
+    const v = aberta.volta;
+    topo('Rodar com amigos', con ? `Sala ${cod}` : 'At\xE9 4 na mesma estrada', () => fecha(v));
+    const av = aviso ? `<p class="nel">${aviso}</p>` : '';
+    if (con) {
+      const L = [...gente.values()].filter(g => g.i),
+        lin = (n, cor, s) => `<div class="ln"><span><span style="color:${cor}">\u25CF</span> ${esc(n)}</span><b style="font-size:16px">${esc(s)}</b></div>`;
+      folha(
+        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button><div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, g.b.length ? g.i.f || 'na estrada' : 'parado')).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
+      );
+      return ev({
+        async sl4(b) {
+          const u = location.origin + location.pathname + '?sala=' + cod,
+            t = `Bora rodar no Mec\xE2nica Real! Sala ${cod}`;
+          try {
+            if (navigator.share) return await navigator.share({ text: t, url: u });
+            await navigator.clipboard.writeText(t + ' ' + u);
+            b.textContent = 'Convite copiado';
+          } catch (e) {
+            e.name != 'AbortError' && (b.textContent = `Diga o c\xF3digo ${cod}`);
+          }
+        },
+        sl5: () => sai(),
+        sl6: () => fecha(X.rodar),
+      });
+    }
+    const dis = ocup ? ' disabled' : '';
+    folha(
+      `${av}<p>Um cria a sala e passa o c\xF3digo. O outro entra e os dois rodam na mesma estrada, cada um com o seu caminh\xE3o e o seu dinheiro.</p><label class="ln" for="slN"><span>Seu nome</span></label><input id="slN" class="cod" style="height:52px;font:600 18px inherit;margin:4px 0 14px" maxlength="14" autocomplete="off" placeholder="Como v\xE3o te ver" value="${esc(nome())}"><label class="ln" for="slK"><span>C\xF3digo da sala do amigo</span></label><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin:4px 0 14px"><input id="slK" class="cod" style="height:56px;margin:0;font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(aberta.codigo)}"><button id="sl2" class="${aberta.codigo ? 'p' : 'l'} big" style="min-width:110px"${dis}>Entrar</button></div><div class="pe"><button id="sl1" class="${aberta.codigo ? 'l' : 'p'} big w"${dis}>Criar uma sala</button></div>`,
+    );
+    const guardaN = () => {
+      const n = limpo(document.getElementById('slN').value);
+      if (!n) return (diz('Escreva o seu nome primeiro.', 3), document.getElementById('slN').focus(), 0);
+      try {
+        localStorage.setItem('mrlife-nome', n);
+      } catch {}
+      return 1;
+    };
+    ev({
+      sl1: () => guardaN() && entra('', 1),
+      sl2() {
+        const k = document.getElementById('slK').value.toUpperCase().replace(/[^A-Z2-9]/g, '');
+        aberta.codigo = k;
+        if (!guardaN()) return;
+        if (k.length != 5) return diz('O c\xF3digo tem 5 letras ou n\xFAmeros.', 3);
+        entra(k);
+      },
+    });
+  }
+  return {
+    tela,
+    passo,
+    sai,
+    get tem() {
+      return !!url();
+    },
+    get on() {
+      return !!con;
+    },
+    get cod() {
+      return cod;
+    },
+    get online() {
+      return online;
+    },
+    gente,
+    // pontos no mapa
+    pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, c: g.cor, n: g.i.n })),
+    // lugar na fila de saida, para nao nascer um dentro do outro
+    get vez() {
+      return con ? [...gente.keys(), id].sort().indexOf(id) : 0;
+    },
+    botao: () => (url() ? `<button class="it" id="vo" style="padding:12px"><div><b>Rodar com amigos</b><small>${con ? `Sala ${cod}, ${gente.size + 1} ${gente.size ? 'motoristas' : 'motorista'}.` : 'Crie uma sala e passe o c\xF3digo.'}</small></div></button>` : ''),
+  };
+}

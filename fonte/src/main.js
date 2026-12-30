@@ -10,6 +10,7 @@ import { CAR_INFO, buildCar } from './cars.js';
 import { criaVida } from './vida.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
+import { criaSala } from './sala.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
 import { extra, pedidoPrep, macio, veste, prepDe, caracol, confere, criaTuning, carga, tn } from './tuning.js';
 import { k_Fa, criaSombraAmb, k_zS, k_vv, k_o6, sujaMaterial, k_HS, k_GS, luzGalpao } from './chao.js';
@@ -1519,7 +1520,7 @@ function casa() {
           `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}</div><div class="sec">Oficina</div>`
         : '<p>O box est\xE1 livre. Escolha um cliente ou compre um carro para restaurar.</p>') +
         (S.vida ? `<button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button>` : '') +
-        `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
+        `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${SALA.botao()}${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
     ),
     ev({
       a5: () => MEC.chassi(),
@@ -1549,6 +1550,7 @@ function casa() {
       t2: TU.entra,
       a4: entrega,
       v1: () => VIDA.tela(),
+      vo: () => SALA.tela(casa),
       b1: clientesGalpao,
       b2: classif,
       b3: garagem,
@@ -4267,7 +4269,8 @@ function ruaTela(t, e) {
     sair: l,
   });
   if (vg && VIDA.sem()) {
-    const p = S.vida.pos || k_Oc.beira(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z);
+    let p = S.vida.pos || k_Oc.beira(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z);
+    S.vida.pos || !SALA.vez || (p = k_Oc.beira(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez));
     (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
   }
 }
@@ -4773,7 +4776,7 @@ function quadro(n) {
       ((cam.fov = r ? 66 : 50),
       cam.setViewOffset(a, i, 0, r ? $('pd').offsetHeight * 0.3 : i * 0.05, a, i),
       k_Oc.passo(dt, cam),
-      mode != 'rua')
+      mode != 'rua' || SALA.passo(dt, cam))
     )
       return;
     let o = ruaTela.car;
@@ -5050,6 +5053,10 @@ function comeca(k, ex) {
       ? (S.carros[S.ativo] && !S.carros[S.ativo].fora && poe(S.carros[S.ativo]), RE.escolha(() => telaBox()), vistaCarro())
       : telaBox());
   S.vida && C && (VIDA.cap || S.vida.at) && ($('msg').textContent = '', VIDA.tela(ex ? '' : '<p>Este 1113 cansado \xE9 seu, com <b>R$ 30 mil</b> de d\xEDvida. Pegue um frete e comece a pagar. A mec\xE2nica da estrada est\xE1 \xE0 venda por <b>R$ 50 mil</b>.</p>'));
+  if (CONV && SALA.tem && S.real != null) {
+    const k = CONV;
+    ((CONV = ''), SALA.tela(() => telaBox(), k));
+  }
 }
 let VIDA = criaVida({
   folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
@@ -5072,10 +5079,30 @@ let VIDA = criaVida({
   },
   pausa(v) {
     ((k_Oc.pausa = v), $('pd').classList.toggle('hide', !!v), v || topo('Vida na Estrada', C.nome, () => ruaTela.fim(null)));
-    for (let i of ['cvw', 'gps', 'rdb']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+    for (let i of ['cvw', 'gps', 'rdb', 'sal']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
   },
   grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
+  get sala() { return SALA; },
 });
+const SALA = criaSala({
+  folha, topo, ev, diz, ef, tex,
+  ver: +(((document.currentScript || {}).src || '').match(/v=(\d+)/) || [])[1] || 0,
+  rua: () => k_Oc,
+  get S() { return S; },
+  get C() { return C; },
+  tem: m => !!MOTOR_DE[m],
+  motor: m => MOTOR_DE[m] || 'om352',
+  carro: () => ruaTela.c,
+  naRua: () => mode == 'rua',
+  modo(m) { mode == 'rua' ? VIDA.pausar(1) : ((mode = m), k_k6 && (k_Io = 0)); },
+  frete: o => VIDA.CG[o.c].n,
+  rodar() { mode == 'rua' ? VIDA.voltarRua() : S.vida ? VIDA.tela() : C ? VIDA_dirigir() : telaBox(); },
+});
+const VIDA_dirigir = () => {
+  let i = impede(C);
+  i ? (telaBox(), diz(i, 5)) : ruaTela();
+};
+k_Oc.outros = SALA.pontos;
 const COPIA = criaCopia({
   folha: folha,
   topo: topo,
@@ -5107,6 +5134,7 @@ const COPIA = criaCopia({
     (desligaMotor(), tiraCarro(), (C = null), (S = null), (eng = null), comeca(k, s), guarda(), ef('vitoria'), diz('Jogo carregado.', 4));
   },
 });
+let CONV = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 5);
 function capa() {
   foraCena(0);
   let a = le('mrlife-1'),
@@ -5171,7 +5199,7 @@ async function novaV() {
         n = +(h.match(/jogo\.js\?v=(\d+)/) || [])[1] || 0;
       if (!(n > VER)) return;
       const vai2 = () => {
-        (S && guarda(), location.replace(location.pathname + '?v=' + n + '.' + (Date.now() % 1e6)));
+        (S && guarda(), location.replace(location.pathname + '?v=' + n + '.' + (Date.now() % 1e6) + (CONV ? '&sala=' + CONV : '')));
       };
       let ja = 0;
       try {
@@ -5199,6 +5227,7 @@ setTimeout(() => {
   (capa(), requestAnimationFrame(quadro));
 }, 30);
 window.oficina = {
+  SALA,
   get VIDA() {
     return VIDA;
   },

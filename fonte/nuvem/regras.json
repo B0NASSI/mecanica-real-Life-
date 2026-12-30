@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "salas": {
+      "$sala": {
+        ".read": "$sala.matches(/^[A-Z2-9]{5}$/)",
+        "$jog": {
+          ".write": "$sala.matches(/^[A-Z2-9]{5}$/) && $jog.matches(/^[a-z0-9]{8}$/)",
+          "i": {
+            ".validate": "newData.hasChildren(['n', 'm'])",
+            "n": { ".validate": "newData.isString() && newData.val().length <= 14" },
+            "m": { ".validate": "newData.isString() && newData.val().length <= 10" },
+            "g": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+            "c": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)" },
+            "t": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "q": { ".validate": "newData.isNumber()" },
+            "f": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "$x": { ".validate": false }
+          },
+          "p": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "$x": { ".validate": false }
+        }
+      }
+    }
+  }
+}

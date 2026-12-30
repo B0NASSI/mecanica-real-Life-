@@ -2459,6 +2459,11 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
       let [Ae, Me] = X(j.alvo.x, j.alvo.z);
       (b(Q, Ae, Me, 7, '#f5c518'), re(j.alvo.n, j.alvo.x, j.alvo.z, 11, '#f5c518', -12));
     }
+    if (OUTROS)
+      for (let Ae of OUTROS()) {
+        let [Me, oe] = X(Ae.x, Ae.z);
+        (b(Q, Me, oe, 7, Ae.c), re(Ae.n, Ae.x, Ae.z, 12, Ae.c, -12));
+      }
     {
       let [Ae, Me] = X(j.X, j.Z);
       g(Q, Ae, Me, k_wE / 2 - j.psi, 8);
@@ -2568,6 +2573,11 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
         let oe = Me(C.alvo.x, C.alvo.z, 1);
         b(N, oe[0], oe[1], 13, '#f5c518');
       }
+      if (OUTROS)
+        for (let oe of OUTROS()) {
+          let ve = Me(oe.x, oe.z, 1);
+          b(N, ve[0], ve[1], 13, oe.c, oe.n[0].toUpperCase());
+        }
       (g(N, O, O, 0, 13), N.beginPath(), N.arc(O, O, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#0d1a1d'), N.stroke());
       {
         let oe = O + Ae * (E - 13),
@@ -2582,6 +2592,7 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
     },
   };
 }
+let OUTROS = null;
 let k_b6 = Math.hypot;
 let k_Ov = (t, e, n) => (t < e ? e : t > n ? n : t);
 let k_FL = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.55, metalness: 0.2 });
@@ -4275,6 +4286,20 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ((ve = s[Ce].x + u[Ce].x * 2), (G = s[Ce].z + u[Ce].z * 2), ($ = Math.atan2(-d[Ce].z, d[Ce].x)), (me = 0), (K = Ce), (ze = 1));
     },
     termina: Ze,
+    cena: i,
+    alto: (Ce, tt) => k_zi + k_Sa(Ce, tt),
+    get yaw() {
+      return oe && oe.carreta ? Qe : $;
+    },
+    get reboque() {
+      return oe ? oe.carreta : null;
+    },
+    get dentroDaRua() {
+      return !!oe;
+    },
+    set outros(f) {
+      OUTROS = f;
+    },
     // acostamento mais perto de um ponto, na mao certa
     beira(Ce, tt) {
       let ft = 0,
@@ -4934,4 +4959,4 @@ let k_dA = (t, e) => '#' + new THREE.Color(t).multiplyScalar(e).getHexString();
 let k_Ku = k_Rn * 0.75;
 let k_Su = k_Rn * 1.5;
 
-export { k_v6, k_Ku, k_Su, k_Rn, k_Vv, k_Ms, k_Qu, k_dA, criaRua };
+export { k_v6, k_Ku, k_Su, k_Rn, k_Vv, k_Ms, k_Qu, k_dA, criaRua, juntaPorMaterial };
