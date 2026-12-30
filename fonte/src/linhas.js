@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
+import { quadro, sadia } from './pesados2.js';
 
 /* Interior de Concordia: estradas de chao, morros e comunidades.
    Ligacoes reais: Vitoria fica no caminho da Guarani, e uma secundaria liga a Guarani a Santa Catarina.
@@ -43,7 +44,7 @@ const SI = [
   { id: 'pinhal', n: 'Avi\xE1rio Linha Pinhal', t: 0, p: [-330, 330], l: 1, k: 'aves', vila: 'LINHA PINHAL', cl: 'Neri' },
   { id: 'carav', n: 'Granja Linha Caravaggio', t: 0, p: [-720, 232], l: -1, k: 'porco', vila: 'LINHA CARAVAGGIO', cl: 'Dona Ivete' },
   { id: 'vitoria', n: 'Avi\xE1rio Linha Vit\xF3ria', t: 1, p: [-400, -430], l: -1, k: 'aves', cl: 'Valdir' },
-  { id: 'guarani', n: 'Leiteria Linha Guarani', t: 1, p: [-660, -150], l: 1, k: 'leite', vila: 'LINHA GUARANI', cl: 'Seu Olivo' },
+  { id: 'guarani', n: 'Leiteria Linha Guarani', t: 1, p: [-660, -150], l: 1, k: 'leite', dono: 'Euclides M. Zanin', vila: 'LINHA GUARANI', cl: 'Seu Olivo' },
   { id: 'catarina', n: 'Armaz\xE9m Linha Santa Catarina', t: 2, p: [-1002, -20], l: 1, k: 'silo', vila: 'LINHA SANTA CATARINA', cl: 'Claudir' },
   { id: 'suruvi', n: 'Serraria Linha Suruvi', t: 3, p: [-660, 930], l: 1, k: 'serra', vila: 'LINHA SURUVI', cl: 'Ademar' },
 ];
@@ -511,6 +512,29 @@ function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, per
     }
     placa([s.n.toUpperCase()], 6.2, 0.75, '#f1ecdd', '#22343a', ...at(W(33, 6.4), y0 + 1.7), s, an + Math.PI);
     for (const q of [-2.6, 2.6]) cx(0.12, 1.8, 0.12, '#6b523a', 33 + q, 0.9, 6.5);
+    // placa do integrado, de frente para quem vem dos dois lados
+    if (s.dono) {
+      const ip = s.i - 10,
+        q0 = L[s.t].q[ip],
+        [ux, uz] = tg(L[s.t], ip),
+        x = q0.x - uz * s.l * 6.6,
+        z = q0.z + ux * s.l * 6.6,
+        t = Math.atan2(-uz, ux) + Math.PI / 2,
+        v = new THREE.Group();
+      (v.position.set(x, CH + alt(x, z), z), (v.rotation.y = t), g.add(v));
+      const p = criaMalha();
+      p.cx(3.3, 2.3, 0.15, '#f4f2ea', 0, 2.35, 0);
+      for (const q of [-1.35, 1.35]) p.cx(0.13, 3.5, 0.13, '#6b523a', q, 1.7, 0);
+      const m = p.fim();
+      (m.material.dispose(), (m.material = cor), (m.castShadow = true), v.add(m));
+      for (const q of [1, -1])
+        quadro(v, 3.24, 2.24, [0, 2.35, q * 0.085], q > 0 ? 0 : Math.PI, 1024, 708, k => {
+          ((k.fillStyle = '#f7f5ee'), k.fillRect(0, 0, 1024, 708));
+          (k.save(), k.translate(512 - 365 * 0.78, -48), k.scale(0.78, 0.78), sadia(k, '#c8281f', '#c8281f', 0), k.restore());
+          ((k.fillStyle = '#c8281f'), k.fillRect(0, 500, 1024, 208));
+          ((k.fillStyle = '#fff'), (k.textAlign = 'center'), (k.textBaseline = 'middle'), (k.font = '800 118px "Barlow Condensed","Arial Narrow",Arial'), k.fillText(s.dono, 512, 608, 960));
+        });
+    }
     const a = d.fim();
     (a.material.dispose(), (a.material = mat), (a.castShadow = a.receiveShadow = true), g.add(a));
     const b = te.fim();
