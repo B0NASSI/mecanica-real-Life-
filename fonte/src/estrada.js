@@ -1,10 +1,10 @@
-/* O que acontece na estrada: desgaste, quebra, freio-motor, balança, pedágio, polícia e as contas do dono */
+/* O que acontece na estrada: desgaste, quebra, freio-motor, balança, base da PRF e as contas do dono */
 import * as THREE from 'three';
 import { DIESEL } from './dados.js';
 import { fl, ch } from './mecanica.js';
 import { rl } from './real.js';
 import { placa } from './placas.js';
-import { criaMalha } from './gente.js';
+import { criaMalha, criaPessoa } from './gente.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   R = Math.random,
@@ -18,8 +18,7 @@ export const marcaPeca = (c, k, g, preco) => {
   c.qo = c.qo || {};
   g ? ((c.qp[k] = g), (c.qo[k] = Math.round(preco))) : (delete c.qp[k], delete c.qo[k]);
 };
-const EIXOS = { m1113b: 3, m1113: 3, fnm: 3, fnm180: 3, fnm210: 5, jacare: 5, s113: 6, p93: 5, p93c: 3, p93t: 3 },
-  LIMITE = 80,
+const LIMITE = 80,
   FRETES_MES = 8,
   LUZ = ['fe', 'fd', 'le', 'ld', 'pe', 'pd'],
   G3 = [
@@ -43,7 +42,6 @@ export function criaEstrada(X) {
     obras = null,
     bl = null,
     po = null,
-    pd = {},
     av = '',
     seg = null,
     fumo = null;
@@ -193,8 +191,7 @@ export function criaEstrada(X) {
     },
     passoK = () => X.rua().LT / X.rua().N,
     BAL = [372, 1690],
-    PED = [722, 1890],
-    BLZ = [130, 265, 412, 640, 1455, 1720, 1870];
+    PRF = 122;
   function finca(k, d, longe, lat, g) {
     const r = X.rua(),
       i = Math.round(k - (d * longe) / passoK()),
@@ -206,7 +203,7 @@ export function criaEstrada(X) {
     const r = X.rua(),
       tex = X.tex,
       mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-    obras = { bal: [], ped: [], blz: null };
+    obras = { bal: [], blz: null, luz: [] };
     const junta = (b, k) => {
       const [x, z, t] = W(k, 0),
         g = b.fim();
@@ -223,46 +220,118 @@ export function criaEstrada(X) {
         obras.bal.push(finca(k, d, 110, 6.8, placa(tex, { w: 3.6, hr: 0.62, cor: 'b', linhas: [['BALANÇA', '110 m'], ['CAMINHÕES: 40 km/h']] })));
       }
     }
-    for (const k of PED) {
-      const b = criaMalha();
-      for (const s of [-1, 1]) b.cx(0.34, 6, 0.34, '#b9c0c3', 0, 3, s * 5.6);
-      (b.cx(0.5, 0.5, 11.6, '#b9c0c3', 0, 6.05, 0), b.cx(0.3, 0.28, 0.5, '#23282b', 0.3, 5.68, 2), b.cx(0.3, 0.28, 0.5, '#23282b', -0.3, 5.68, -2));
-      junta(b, k);
-      for (const d of [1, -1]) finca(k, d, 90, 6.8, placa(tex, { w: 3.6, hr: 0.62, cor: 'b', linhas: [['PEDÁGIO', '90 m'], [`${din(PRE)} por eixo`]] }));
-    }
+    base(tex, mt);
   }
-  const PRE = 9;
-  function novaBlitz(longeDe) {
-    if (!obras) return;
-    const r = X.rua();
-    if (!obras.blz) {
-      const T = r.transito;
-      if (!T || !T.M || !T.M.length) return;
-      const g = new THREE.Group(),
-        M = T.M[Math.min(2, T.M.length - 1)],
-        b = criaMalha();
-      g.add(M.G.clone());
-      for (const i of [0, 1, 2]) (b.cil(0.03, 0.17, 0.6, '#e0581c', -5 - i * 2.6, 0.3, -1.3 + i * 0.5, 0, 0, 0, 10), b.cil(0.075, 0.105, 0.12, '#f4f1e8', -5 - i * 2.6, 0.36, -1.3 + i * 0.5, 0, 0, 0, 10));
-      // faixa da viatura
-      (b.cx(M.L * 0.62, 0.13, M.W + 0.02, '#1f3f7a', 0, 0.62, 0), b.cx(0.3, 0.05, 0.95, '#23282b', 0, 1.47, 0));
-      const h = b.fim();
-      g.add(h);
-      obras.luz = [-1, 1].map(s => {
-        const l = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.13, 0.42), new THREE.MeshBasicMaterial({ color: s > 0 ? '#ff2a1c' : '#2f6bff' }));
-        (l.position.set(0, 1.55, s * 0.24), g.add(l));
-        return l;
-      });
-      (r.cena.add(g), (obras.blz = g));
+  /* base da PRF: prédio, cobertura por cima da pista, viaturas e policiais */
+  function base(tex, mt) {
+    const r = X.rua(),
+      T = r.transito,
+      [x0, z0, t] = W(PRF, 0),
+      g = new THREE.Group(),
+      b = criaMalha(),
+      az = '#14356e',
+      am = '#f2c21a',
+      br = '#eceae0',
+      vd = '#22313a',
+      nome = (w, h, tx, fundo, cor) =>
+        new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshStandardMaterial({
+            roughness: 0.6,
+            map: tex(1024, Math.round((1024 * h) / w), (c, a, u) => {
+              ((c.fillStyle = fundo), c.fillRect(0, 0, a, u), (c.fillStyle = cor), (c.textAlign = 'center'), (c.textBaseline = 'middle'));
+              ((c.font = `800 ${Math.round(u * 0.7)}px "Barlow Condensed","Arial Narrow",Arial`), c.fillText(tx, a / 2, u * 0.54, a * 0.94));
+            }),
+          }),
+        );
+    g.position.set(x0, r.alto(x0, z0), z0);
+    g.rotation.y = Math.atan2(-t.z, t.x);
+    // pátio e recuo asfaltado dos dois lados
+    (b.cx(48, 0.06, 20, '#8b8a84', 0, 0.02, 18.6), b.cx(48, 0.05, 4.2, '#4a4d50', 0, 0.02, 6.6), b.cx(48, 0.05, 5.6, '#4a4d50', 0, 0.02, -7.3));
+    for (const s of [-1, 1]) for (let i = -5; i < 6; i++) b.cx(2.2, 0.02, 0.14, am, i * 4.2, 0.055, s * 4.75);
+    // prédio
+    (b.cx(20, 3.5, 8, br, 2, 1.75, 21), b.cx(20.1, 0.75, 8.1, az, 2, 0.4, 21), b.cx(20.12, 0.14, 8.12, am, 2, 0.84, 21), b.cx(21.4, 0.34, 9.4, az, 2, 3.66, 21), b.cx(21.44, 0.1, 9.44, am, 2, 3.5, 21));
+    for (const q of [-5.6, -2.6, 5.4, 8.6, 11]) (b.cx(1.7, 1.1, 0.06, vd, q, 2.1, 16.97), b.cx(1.86, 0.08, 0.14, '#c8c6bc', q, 1.5, 16.94));
+    (b.cx(2.6, 2.5, 0.06, vd, 1.4, 1.3, 16.96), b.cx(0.05, 2.5, 0.08, '#c8c6bc', 1.4, 1.3, 16.94), b.cx(4.4, 0.16, 2, br, 1.4, 2.95, 16.1), b.cx(2.2, 1.6, 0.1, '#6b7478', 12.03, 1.9, 21, 0, Math.PI / 2));
+    for (const q of [-4, 6]) (b.cx(1, 0.7, 0.9, '#d6d8d6', q, 4.15, 22.5), b.cil(0.3, 0.3, 0.03, '#3a4145', q, 4.15, 22.04, Math.PI / 2));
+    (b.cil(0.05, 0.09, 9, '#9aa2a6', 9.5, 8, 23.5), b.cx(1.1, 0.05, 0.05, '#9aa2a6', 9.5, 11, 23.5), b.cx(0.8, 0.05, 0.05, '#9aa2a6', 9.5, 11.7, 23.5));
+    // cobertura por cima da pista
+    for (const s of [-1, 1]) for (const q of [-3.6, 3.6]) (b.cx(0.5, 5.9, 0.5, br, q, 2.95, s * 10.3), b.cx(0.54, 1, 0.54, az, q, 0.5, s * 10.3), b.cx(0.55, 0.14, 0.55, am, q, 1.05, s * 10.3));
+    (b.cx(10, 0.3, 23, '#dcdbd2', 0, 5.95, 0), b.cx(10.4, 1.1, 23.4, az, 0, 6.5, 0), b.cx(10.44, 0.13, 23.44, am, 0, 6.06, 0));
+    for (const q of [-7.6, -2, 2, 7.6]) b.cx(1.6, 0.05, 0.3, '#fbf8ea', 0, 5.78, q);
+    // mastro com a bandeira, cones e cavaletes
+    (b.cil(0.05, 0.07, 8, '#c9ced0', -12, 4, 13.2), b.cx(1.9, 1.3, 0.03, '#12803c', -11, 7.2, 13.2));
+    (b.p(new THREE.CylinderGeometry(0.58, 0.58, 0.05, 4), am, -11, 7.2, 13.2, Math.PI / 2, 0, 0, [1.4, 1, 0.92]), b.cil(0.29, 0.29, 0.07, '#1b3f8f', -11, 7.2, 13.2, Math.PI / 2));
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const cxx = s * (13 + i * 2.6);
+        (b.cil(0.03, 0.17, 0.6, '#e0581c', cxx, 0.32, s * 4.9, 0, 0, 0, 10), b.cil(0.075, 0.105, 0.12, '#f4f1e8', cxx, 0.38, s * 4.9, 0, 0, 0, 10));
+      }
+    const h = b.fim();
+    (h.material.dispose(), (h.material = mt), g.add(h));
+    // letreiros: um para cada sentido e um no prédio
+    for (const s of [-1, 1]) {
+      const n = nome(15, 0.86, 'POLÍCIA RODOVIÁRIA FEDERAL', az, '#fff');
+      (n.position.set(s * 5.24, 6.56, 0), (n.rotation.y = (s * Math.PI) / 2), g.add(n));
     }
-    const L = BLZ.filter(k => {
-        const [x, z] = W(k, 0);
-        return !longeDe || hy(x - longeDe[0], z - longeDe[1]) > 420;
-      }),
-      k = L[(R() * L.length) | 0] ?? BLZ[0],
-      d = R() < 0.5 ? 1 : -1,
-      [x, z, t] = W(k, 7.2 * d);
-    (obras.blz.position.set(x, r.alto(x, z), z), (obras.blz.rotation.y = Math.atan2(-t.z * d, t.x * d)));
-    po = { k, d, x, z, st: 0, t: 0 };
+    const n2 = nome(6.4, 0.62, 'POLÍCIA RODOVIÁRIA FEDERAL', br, az);
+    (n2.position.set(7.4, 3.02, 16.96), (n2.rotation.y = Math.PI), g.add(n2));
+    // viaturas
+    obras.luz = [];
+    if (T && T.M && T.M.length) {
+      const M = T.M[Math.min(2, T.M.length - 1)];
+      for (const [vx, vz, a, pisca] of [
+        [-15, 13.4, 0.5, 1],
+        [-19.5, 13.4, 0.5, 0],
+        [17, -8.3, Math.PI, 1],
+      ]) {
+        const v = new THREE.Group(),
+          f = criaMalha();
+        (v.add(M.G.clone()), f.cx(M.L * 0.62, 0.13, M.W + 0.02, az, 0, 0.62, 0), f.cx(M.L * 0.62, 0.05, M.W + 0.03, am, 0, 0.72, 0), f.cx(0.3, 0.05, 0.95, '#23282b', 0, 1.47, 0));
+        v.add(f.fim());
+        for (const s of [-1, 1]) {
+          const l = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.13, 0.42), new THREE.MeshBasicMaterial({ color: s > 0 ? '#ff2a1c' : '#2f6bff' }));
+          (l.position.set(0, 1.55, s * 0.24), v.add(l));
+          pisca && obras.luz.push(l);
+        }
+        (v.position.set(vx, 0.05, vz), (v.rotation.y = a), g.add(v));
+      }
+    }
+    // policiais, um de cada lado
+    for (const [px, pz, a, pele] of [
+      [-2, 9.3, Math.PI / 2, '#b98058'],
+      [5, 9.6, Math.PI / 2 + 0.5, '#d8a37c'],
+      [2, -9.4, -Math.PI / 2, '#c78f66'],
+    ]) {
+      const pp = criaPessoa({ pele, cabelo: '#231a14', camisa: '#22355c', calca: '#1b2740', bone: '#14213f', colete: 1 }, 0);
+      (pp.position.set(px, 0.05, pz), (pp.rotation.y = a), g.add(pp));
+    }
+    (g.updateMatrixWorld(true), r.cena.add(g), (obras.blz = g));
+    // batida: prédio, colunas da cobertura e viaturas
+    const col = r.cidade && r.cidade.col;
+    if (col)
+      for (const [a, c, w, l] of [
+        [2, 21, 20, 8],
+        ...[-1, 1].flatMap(s => [-3.6, 3.6].map(q => [q, s * 10.3, 0.5, 0.5])),
+        [-15, 13.4, 3.4, 3],
+        [-19.5, 13.4, 3.4, 3],
+        [17, -8.3, 4.2, 1.8],
+      ]) {
+        const p = [
+          [a - w / 2, c - l / 2],
+          [a + w / 2, c - l / 2],
+          [a + w / 2, c + l / 2],
+          [a - w / 2, c + l / 2],
+        ].map(([ao, lat]) => W(PRF, lat, ao).slice(0, 2));
+        col.push({ p, b: [Math.min(...p.map(v => v[0])), Math.max(...p.map(v => v[0])), Math.min(...p.map(v => v[1])), Math.max(...p.map(v => v[1]))] });
+      }
+    for (const d of [1, -1]) finca(PRF, d, 190, 6.8, placa(tex, { w: 4.4, hr: 0.62, cor: 'b', linhas: [['POSTO DA PRF', '190 m'], [`VELOCIDADE MÁXIMA: ${LIMITE} km/h`]] }));
+  }
+  const BLZ_LAT = 6.9;
+  // cada passagem pela base sorteia de novo se mandam encostar
+  function novaBlitz() {
+    const [x, z] = W(PRF, 0);
+    po = { k: PRF, d: 1, x, z, st: 0, t: 0 };
   }
   const excesso = () => {
     const f = o.fr;
@@ -297,17 +366,21 @@ export function criaEstrada(X) {
         ...(pesado(c) && o.fr && o.fr.st ? [['Nota e peso', e ? `${nt(e)} a mais` : 'Certos', e ? 180 + e * 260 : 0]] : []),
         ...(po.vel ? [['Velocidade', `${po.vel} km/h`, 195]] : []),
       ],
-      t = it.reduce((a, i) => a + i[2], 0);
+      t0 = it.reduce((a, i) => a + i[2], 0),
+      // a primeira irregularidade fica só na conversa, menos excesso de peso e velocidade
+      av1 = t0 && !X.S.prf && !e && !po.vel,
+      t = av1 ? 0 : t0;
+    t0 && (X.S.prf = 1);
     po.st = 3;
     X.pausa(1);
-    topo('Fiscalização', c.nome, null);
+    topo('Base da PRF', c.nome, null);
     folha(
-      `<h2>${t ? `Multa de ${din(t)}` : 'Tudo em ordem'}</h2>${it.map(i => `<div class="ln"><span>${i[0]}</span><b class="${i[2] ? 'no' : 'ok'}">${i[1]}${i[2] ? `, ${din(i[2])}` : ''}</b></div>`).join('')}<div class="pe"><button id="gp" class="p big w">${t ? 'Pagar e seguir' : 'Seguir viagem'}</button></div>`,
+      `<h2>${t ? `Multa de ${din(t)}` : av1 ? 'Só advertência desta vez' : 'Tudo em ordem'}</h2>${it.map(i => `<div class="ln"><span>${i[0]}</span><b class="${i[2] ? 'no' : 'ok'}">${i[1]}${i[2] && !av1 ? `, ${din(i[2])}` : ''}</b></div>`).join('')}<div class="pe"><button id="gp" class="p big w">${t ? 'Pagar e seguir' : 'Seguir viagem'}</button></div>`,
     );
     ev({
       gp() {
         (t && (cobra(t, 'mu'), ef('moeda')), e && transborda(), volta(), X.guarda());
-        diz(t ? 'Arrume isso no próximo posto, ou a próxima blitz multa de novo.' : 'Boa viagem.', 4);
+        diz(t ? 'Arrume isso no próximo posto, ou a PRF multa de novo.' : av1 ? 'Arrume isso no próximo posto. Da próxima vez tem multa.' : 'Boa viagem.', 5);
       },
     });
   }
@@ -317,21 +390,12 @@ export function criaEstrada(X) {
     av = '';
     if (!obras) {
       if (!X.rua().transito) return;
-      (monta(), novaBlitz([p.x, p.z]));
+      (monta(), novaBlitz());
     }
     const pk = k => {
       const [x, z] = W(k, 0);
       return hy(p.x - x, p.z - z);
     };
-    // pedágio: pórtico, cobra sem parar
-    for (const k of PED) {
-      const d = pk(k);
-      if (d < 7 && !pd[k]) {
-        pd[k] = 1;
-        const n = pesado(X.C) ? EIXOS[X.C.mod] || 3 : 1;
-        (cobra(PRE * n, 'pe'), ef('moeda'), diz(`Pedágio: ${din(PRE * n)}, ${n} ${n > 1 ? 'eixos' : 'eixo'}.`, 3));
-      } else d > 60 && (pd[k] = 0);
-    }
     // balança
     if (pesado(X.C) && bl)
       for (const k of BAL) {
@@ -347,25 +411,26 @@ export function criaEstrada(X) {
       const d = hy(p.x - po.x, p.z - po.z),
         ind = p.hx * (po.x - p.x) + p.hz * (po.z - p.z);
       po.t += dt;
-      obras.luz.forEach((l, i) => (l.visible = ((po.t * 5) | 0) % 2 == i));
+      obras.luz.forEach((l, i) => (l.visible = ((po.t * 5) | 0) % 2 == i % 2));
       if (po.st == 0 && d < 165 && ind > 0 && p.naPista) {
         const c = X.C,
           t = W(po.k, 0)[2],
-          mao = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1,
-          sus = luzes(c).length || pega.pneu(c) < 0.25 ? 0.85 : 0.3;
-        if (mao == po.d && R() < sus) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz('Polícia: encoste e pare ao lado da viatura.', 7));
-        else ((po.st = 2), diz(`Polícia na estrada. O limite é ${LIMITE} km/h.`, 4));
+          sus = luzes(c).length || pega.pneu(c) < 0.25 ? 0.6 : 0.2;
+        po.d = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1;
+        [po.x, po.z] = W(po.k, BLZ_LAT * po.d);
+        if (R() < sus) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz('PRF: encoste e pare embaixo da cobertura.', 7));
+        else ((po.st = 2), diz(`Base da PRF à frente. O limite é ${LIMITE} km/h.`, 4));
       }
       if (po.st > 0 && po.st < 3 && d < 90 && Math.abs(p.v) * 3.6 > LIMITE + 7 && !po.vel) {
         po.vel = Math.round(Math.abs(p.v) * 3.6);
         po.st == 2 && (ef('erro'), diz(`Radar: ${po.vel} km/h. Multa de ${din(cobra(195, 'mu'))}.`, 5));
       }
       if (po.st == 1) {
-        av = 'Encoste ao lado da viatura';
+        av = 'Encoste na base da PRF';
         if (d < 26 && Math.abs(p.v) < 0.7) return { t: 'Falar com o policial', f: vistoria };
         if (d > 45 && ind < 0) ((po.st = 3), ef('erro'), diz(`Você furou a fiscalização. Multa de ${din(cobra(585, 'mu'))}.`, 7));
       }
-      (po.st >= 2 && d > 380 && po.t > 60) || po.t > 420 ? d > 380 && novaBlitz([p.x, p.z]) : 0;
+      po.st && d > 380 && novaBlitz();
     }
     return null;
   }
@@ -585,7 +650,6 @@ export function criaEstrada(X) {
   /* ---------- contas do dono ---------- */
   const LIN = [
       ['di', 'Diesel'],
-      ['pe', 'Pedágio'],
       ['ma', 'Peças e óleo'],
       ['so', 'Socorro'],
       ['mu', 'Multas'],
@@ -690,7 +754,7 @@ export function criaEstrada(X) {
       return bl;
     },
     BAL,
-    PED,
+    PRF,
     W,
     novaBlitz,
     /* meu: veículo do jogador, com desgaste, quebra e fiscalização */
@@ -700,7 +764,6 @@ export function criaEstrada(X) {
       q = null;
       ult = 0;
       av = '';
-      pd = {};
       q0 = {};
       bl = {};
       for (const k of BAL) bl[k] = { on: R() < 0.6 ? 1 : 0, v: 0, a: 0 };

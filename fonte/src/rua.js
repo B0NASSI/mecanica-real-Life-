@@ -3794,7 +3794,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       for (let je of [-13, 13])
         (je > 0 && f.some(we => Math.abs(ae - we.m) < we.meio)) ||
           Cn(ae, je, (we, De, $e) => {
-            if (k_zs(we, De) || k_Xu(we, De) < 18 || m.some(lt => x(we - lt[0], De - lt[1]) < lt[2] + 4)) return;
+            if (k_zs(we, De) || k_Xu(we, De) < 18 || x(we - s[122].x, De - s[122].z) < 32 || m.some(lt => x(we - lt[0], De - lt[1]) < lt[2] + 4)) return;
             let Xe = k_Sa(we, De),
               Je = k_Sa(we + Math.cos($e) * 6, De - Math.sin($e) * 6);
             if ((dt.cil(0.05, 0.06, 1.2, '#7a5a3a', we, 0.6 + k_zi + Xe, De, 0, 0, 0, 5), ((ae / 6) | 0) % 2 == 0))
@@ -3885,6 +3885,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       LI.desenha({ tex: e, bloco: Zt, mat: Ie, col: ae => _.col.push(ae), alt: k_Sa, LEVE: k_Fa, arv: kt });
       let we = new Map();
+      // patio da base da PRF (estrada.js): sem arvore e sem contar como grama
+      for (let De = kt.length; De--;) x(kt[De][0] - s[122].x, kt[De][1] - s[122].z) < 34 && kt.splice(De, 1);
+      m.push([s[122].x + u[122].x * 16, s[122].z + u[122].z * 16, 18], [s[122].x, s[122].z, 14]);
       for (let De of kt) {
         let $e = Math.floor(De[0] / 130) + ',' + Math.floor(De[1] / 130);
         (we.has($e) || we.set($e, []), we.get($e).push(De));

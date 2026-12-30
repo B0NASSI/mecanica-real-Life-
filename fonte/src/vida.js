@@ -12,9 +12,13 @@ const T = {
   RA = ['Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'];
 // b: carroceria do caminhao inteiro (g graneleiro, f bau); cr: carreta do cavalo; fr: fragilidade; m: multiplicador
 const CG = {
-    racao: { n: 'Ra\xE7\xE3o a granel', b: 'g', cr: 'racao', de: RA, pa: [...AV, ...GR], m: 1, fr: 0.3 },
-    milho: { n: 'Milho a granel', b: 'g', cr: 'gran', de: ['catarina', 'catarina', 'Cop\xE9rdia'], pa: RA, m: 1.12, fr: 0.3 },
-    farelo: { n: 'Farelo de soja', b: 'g', cr: 'gran', de: ['Cop\xE9rdia'], pa: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', ...GR], m: 1.05, fr: 0.3 },
+    racao: { n: 'Ra\xE7\xE3o a granel', b: 'g', cr: 'racao', de: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'], pa: [...AV, ...GR], m: 1, fr: 0.3 },
+    soja: { n: 'Soja em gr\xE3o', b: 'g', cr: 'gran', de: ['catarina'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.12, fr: 0.3 },
+    farinha: { n: 'Farinha de carne e osso', b: 'g', cr: 'gran', de: ['frig'], pa: RA, m: 1.15, fr: 0.3 },
+    marav: { n: 'Maravalha para avi\xE1rio', b: 'g', cr: 'gran', de: ['suruvi', 'Madeireira Arauc\xE1ria'], pa: AV, m: 1.2, fr: 0.3 },
+    cama: { n: 'Adubo de avi\xE1rio', b: 'g', cr: 'gran', de: AV, pa: ['guarani', 'sluiz', 'catarina'], m: 1.1, fr: 0.3 },
+    milho: { n: 'Milho a granel', b: 'g', cr: 'gran', de: ['catarina', 'Coopercarga'], pa: RA, m: 1.12, fr: 0.3 },
+    farelo: { n: 'Farelo de soja', b: 'g', cr: 'gran', de: ['Cop\xE9rdia', 'Coopercarga'], pa: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', ...GR], m: 1.05, fr: 0.3 },
     cong: { n: 'Frango congelado', b: 'f', cr: 'fria', de: ['frig', 'sadia'], pa: ['Vila Oper\xE1ria', 'Posto Roda Viva', 'Coopercarga'], m: 1.25, fr: 0.5, pz: 1 },
     embut: { n: 'Presunto e salame', b: 'f', cr: 'fria', de: ['sadia'], pa: ['Coopercarga', 'Vila Oper\xE1ria', 'Posto Roda Viva'], m: 1.35, fr: 0.5, pz: 1 },
     geral: { n: 'Carga fechada', b: 'f', cr: 'fria', de: ['Coopercarga'], pa: ['sadia', 'Cop\xE9rdia', 'Metal\xFArgica Oeste'], m: 1.1, fr: 0.5 },
@@ -36,10 +40,10 @@ const CG = {
   // carrocerias do caminhao inteiro, na ordem de c.gr
   CARR = [
     { b: 'f', n: 'ba\xFA', t: 'Ba\xFA frigor\xEDfico', d: 'Frango congelado, carne e pintinhos.' },
-    { b: 'g', n: 'graneleiro', t: 'Graneleiro', d: 'Ra\xE7\xE3o, milho e farelo.' },
+    { b: 'g', n: 'graneleiro', t: 'Graneleiro', d: 'Ra\xE7\xE3o, gr\xE3os, farelo, maravalha e adubo.' },
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
   ],
-  tag = c => c.id + CARR[c.gr || 0].b + 2,
+  tag = c => c.id + CARR[c.gr || 0].b + 3,
   MECA = 5e4;
 export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
 
@@ -90,10 +94,11 @@ export function criaVida(X) {
     const L = Object.keys(CG).filter(q => serve(q, c, k) && V.n >= (CG[q].min || 0)),
       o = [];
     let r = [];
-    for (let i = 0; i < 24 && o.length < 4; i++) {
+    for (let i = 0; i < 40 && o.length < 5; i++) {
       r.length || (r = [...L]);
       const q = oferta(r.splice((R() * r.length) | 0, 1)[0], onde);
-      o.some(v => v.c == q.c && v.a == q.a && v.b == q.b) || o.push(q);
+      // cada frete sai de um lugar diferente, enquanto houver lugar
+      o.some(v => (v.a == q.a && i < 30) || (v.c == q.c && v.a == q.a && v.b == q.b)) || o.push(q);
     }
     // de vez em quando oferecem mais do que o caminhao pode levar
     V.n >= 2 &&
