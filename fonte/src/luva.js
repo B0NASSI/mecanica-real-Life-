@@ -263,7 +263,7 @@ function pele(H, cor) {
       z = q[0] * S.d[1] - q[1] * S.d[0],
       fd = (-(m[0] * x + m[1] * y + m[2] * z) / Math.sqrt(x * x + y * y + z * z)) * H.sn - (iS % 3 == 2 && iS < 12 ? lim((U - 0.25) * 6, 0, 2) : 0),
       fp = m[0] * H.cos[0] + m[1] * H.cos[1] + m[2] * H.cos[2],
-      co = Math.min(iS > 11 ? mis(fp - 0.12, -1, lim(dedo * 1.5, 0, 1)) : mis(fp - 0.12, fd - 0.1, dedo), fp + 0.05);
+      co = Math.min(iS > 11 ? mis(fp - 0.12, -1, lim(dedo * 1.5, 0, 1)) : mis(fp - 0.12, fd - 0.1, dedo), fp - 0.1 - dedo * 0.35);
     CO[i] = co;
     FI.set([p[0] * q[0] + p[1] * q[1] + p[2] * q[2], p[0] + p[1] + p[2]], i * 2);
     t.multiplyScalar(mis(0.3, 1.06, ao * ao * (3 - 2 * ao)));
@@ -366,11 +366,11 @@ function criaMao(tipo, R = 0, { esq = 0, L = 0.42, gat = 0 } = {}) {
             float fw=fwidth(vFi.x), vis=clamp(1.-fw*380.,0.,1.);
             float ri=sin(vFi.x*2600.)*vis, pt=sin(vFi.y*3600.+step(0.,ri)*3.14)*vis;
             vec3 r3=vPl*620.; float ru=sin(r3.x+sin(r3.y*.7)*1.6)*sin(r3.y+sin(r3.z*.8)*1.6)*sin(r3.z+sin(r3.x*.6)*1.6)*clamp(1.-fw*300.,0.,1.);
-            altL=mix(ru*.00035,ri*.00028+pt*.00008,maL);
-            diffuseColor.rgb*=mix(vec3(.018,.115,.36)*(1.+ru*.25),vec3(.46,.49,.5)*(.86+ri*.2+pt*.07),maL);
+            altL=mix(ru*.00007,ri*.00028+pt*.00008,maL);
+            diffuseColor.rgb*=mix(vec3(.018,.115,.36)*(1.+ru*.05),vec3(.46,.49,.5)*(.86+ri*.2+pt*.07),maL);
             diffuseColor.rgb*=1.-.55*(1.-smoothstep(0.,.07,abs(vBa+on+.03))); }`,
         )
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.42,.95,maL);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.5,.95,maL);')
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>

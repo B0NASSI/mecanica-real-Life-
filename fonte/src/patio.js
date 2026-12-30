@@ -2978,6 +2978,25 @@ function criaPatio(t) {
       L && L.px && (m.remove(L.px), L.px.traverse(se => se.isMesh && (se.userData.nivel || [se.geometry]).forEach(q => q.dispose())), (L.px = null));
     },
     xn = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.6, metalness: 0.15 });
+  let caixas = new WeakMap(),
+    cxT = new THREE.Box3();
+  function caixaDe(L) {
+    let k = [L.g.position.x, L.g.position.z, L.g.rotation.y, L.t ? L.t.uuid + L.t.position.x + '/' + L.t.position.z : ''].join(),
+      q = caixas.get(L);
+    if (q && q.k == k) return q.c;
+    let c = new THREE.Box3();
+    for (let o of [L.g, L.t])
+      if (o) {
+        o.updateWorldMatrix(!0, !0);
+        o.traverse(x => {
+          if (!x.isMesh || !x.geometry.attributes.position) return;
+          x.geometry.boundingBox || x.geometry.computeBoundingBox();
+          let b = cxT.copy(x.geometry.boundingBox).applyMatrix4(x.matrixWorld);
+          Number.isFinite(b.min.x) && b.max.x - b.min.x < 40 && c.union(b);
+        });
+      }
+    return (caixas.set(L, { k: k, c: c }), c);
+  }
   function jn(L) {
     let se = new Map(),
       ee = new THREE.Group();
@@ -2999,7 +3018,7 @@ function criaPatio(t) {
             if (je.name == 'forro') return;
             {
               let lt = je.geometry;
-              if ((lt.boundingSphere || lt.computeBoundingSphere(), lt.boundingSphere.radius * je.matrixWorld.getMaxScaleOnAxis() < 0.3))
+              if ((lt.boundingSphere || lt.computeBoundingSphere(), lt.boundingSphere.radius * je.matrixWorld.getMaxScaleOnAxis() < 0.12))
                 return;
             }
             let we = je.geometry;
@@ -3056,8 +3075,8 @@ function criaPatio(t) {
       if (!ae) continue;
       let je = new THREE.Mesh(ae, ke.m);
       if (!ke.m.map) {
-        // de 14 a 19 m, ate 32 m e depois: nunca a malha inteira, que pesava 9 MB por caminhao
-        let q = [raleia(ae, 0.018, 1), raleia(ae, 0.04, 1), raleia(ae, 0.08, 1)];
+        // de 8 a 15 m, ate 28 m e depois: nunca a malha inteira, que pesava 9 MB por caminhao
+        let q = [raleia(ae, 0.01, 1), raleia(ae, 0.03, 1), raleia(ae, 0.07, 1)];
         (ae.dispose(), (je.geometry = q[0]), (je.userData.nivel = q));
       }
       ((je.castShadow = !1), (je.receiveShadow = !0), ee.add(je));
@@ -3102,14 +3121,16 @@ function criaPatio(t) {
             }
           vt = pn >= xt && ln <= gn;
         }
-        let ct = Math.hypot(je - lt.g.position.x + 5, we - lt.g.position.z),
-          yt = !vt || ct > (k_Fa ? 170 : 270) ? 0 : (ee == 'patio' && Je == T) || (!De && ct < (k_Fa ? 14 : 21)) ? 2 : 1;
+        // distancia ate a lataria mais proxima (caixa do conjunto inteiro), nao ate o meio dele
+        let cx = caixaDe(lt),
+          ct = Math.hypot(Math.max(cx.min.x - je, 0, je - cx.max.x), Math.max(cx.min.z - we, 0, we - cx.max.z)),
+          yt = !vt || ct > (k_Fa ? 170 : 270) ? 0 : (ee == 'patio' && Je == T) || ct < 8 ? 2 : 1;
         (yt == 1 && !lt.px && (Xe ? (yt = 2) : ((lt.px = jn(lt)), (Xe = 1))),
           ee == 'patio' && Je == T && Vn(lt),
           (lt.g.visible = yt == 2),
           lt.t && (lt.t.visible = yt == 2),
           lt.px && (lt.px.visible = yt == 1));
-        if (yt == 1 && lt.px) for (const q of lt.px.children) q.userData.nivel && (q.geometry = q.userData.nivel[ct > 32 ? 2 : ct > 19 ? 1 : 0]);
+        if (yt == 1 && lt.px) for (const q of lt.px.children) q.userData.nivel && (q.geometry = q.userData.nivel[ct > 28 ? 2 : ct > 15 ? 1 : 0]);
       }
       y && y !== $e && (y.visible = Math.hypot(je - k_gr.x, we - k_gr.z) < (k_Fa ? 190 : 300));
       for (let Je of R) Je.g.visible = Math.hypot(je - Je.x0, we - Je.z) < (k_Fa ? 190 : 300);
@@ -3268,6 +3289,8 @@ function criaPatio(t) {
     caixasD: rt,
     quadro: Oa,
     // monta de antemao a copia distante de um caminhao; devolve se ainda falta
+    caixa: i => b[i] && caixaDe(b[i]),
+    niveis: () => b.map(L => L && [L.g.visible ? 1 : 0, L.px && L.px.visible ? 1 : 0].join('')),
     prepara() {
       let L = b.find(se => se && !se.oc && !se.px);
       return L ? ((L.px = jn(L)), (L.px.visible = !1), !0) : !1;

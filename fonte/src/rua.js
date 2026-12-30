@@ -2576,7 +2576,7 @@ function juntaPorMaterial(t) {
     } catch {}
     for (let o of a.l) o.dispose();
     if (!i) continue;
-    a.m === k_FL && (i = raleia(i, 0.022));
+    a.m === k_FL && (i = raleia(i, 0.008));
     let r = new THREE.Mesh(i, a.m);
     ((r.castShadow = !0), (r.receiveShadow = !1), n.add(r));
   }

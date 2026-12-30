@@ -26,6 +26,10 @@ export function raleia(g, cel, guarda) {
       while (tab[h] >= 0 && ch[h] !== k) h = (h + 1) & M;
       return h;
     };
+  // perto: guarda mais direcoes de normal, para a lataria nao ficar facetada
+  const nq = cel < 0.02 ? 3 : 1.6,
+    b = cel < 0.02 ? 3 : 2,
+    B = b * 2 + 1;
   let nc = 0,
     nv = 0;
   for (let i = 0; i < n; i++) {
@@ -34,11 +38,11 @@ export function raleia(g, cel, guarda) {
       h = acha(c1, k1, k);
     if (c1[h] < 0) ((c1[h] = nc), (k1[h] = k), (cx[nc * 3] = P[a]), (cx[nc * 3 + 1] = P[a + 1]), (cx[nc * 3 + 2] = P[a + 2]), nc++);
     const q = (ce[i] = c1[h]),
-      x = Math.round(N[a] * 1.6) + 2,
-      y = Math.round(N[a + 1] * 1.6) + 2,
-      z = Math.round(N[a + 2] * 1.6) + 2,
+      x = Math.round(N[a] * nq) + b,
+      y = Math.round(N[a + 1] * nq) + b,
+      z = Math.round(N[a + 2] * nq) + b,
       cr = C ? Math.round(C[a] * 15) * 256 + Math.round(C[a + 1] * 15) * 16 + Math.round(C[a + 2] * 15) : 0,
-      kv = (q * 125 + x * 25 + y * 5 + z) * 4096 + cr,
+      kv = (((q * B + x) * B + y) * B + z) * 4096 + cr,
       w = acha(v1, k2, kv);
     if (v1[w] < 0) {
       ((v1[w] = nv), (k2[w] = kv));
