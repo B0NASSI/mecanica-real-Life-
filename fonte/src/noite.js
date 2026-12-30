@@ -240,13 +240,20 @@ gl_FragColor=vec4(o,1.);}`,
     const v = document.querySelector('#pd #vo'),
       P = ui.querySelector('#bzP'),
       r = v && v.getBoundingClientRect();
+    // deitado: o mapa encolhe se for preciso para nao cair em cima do volante
+    const G = document.getElementById('gps');
+    if (G) {
+      const e = innerHeight < 480 && r && r.width ? lim((r.top - 8 - G.offsetTop) / G.offsetHeight, 0.55, 1) : 1;
+      ((G.style.transformOrigin = '0 0'), (G.style.transform = e < 1 ? `scale(${e.toFixed(3)})` : ''));
+    }
     // no computador, pelo teclado, nao ha volante na tela: canto de baixo, com a tecla escrita
     const tc = !r || !r.width;
     for (const e of P.querySelectorAll('i')) e.style.display = tc ? '' : 'none';
     if (tc) ((P.style.left = '16px'), (P.style.top = innerHeight - 138 + 'px'));
-    else if (innerHeight < 480) ((P.style.left = r.right + 14 + 'px'), (P.style.top = r.bottom - 120 + 'px'));
+    else if (innerHeight < 480 || r.top < 464) ((P.style.left = r.right + 14 + 'px'), (P.style.top = r.bottom - 120 + 'px'));
     else ((P.style.left = 'calc(12px + env(safe-area-inset-left,0px))'), (P.style.top = r.top - 134 + 'px'));
   }
+  addEventListener('resize', () => ((tU = 0), ui && lugar()));
   addEventListener('keydown', e => {
     if (!ligada || e.repeat || (/INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type != 'range')) return;
     e.code == 'KeyH' ? buzina(1) : e.code == 'KeyL' && farol(1);
