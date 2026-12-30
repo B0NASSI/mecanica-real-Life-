@@ -3,6 +3,8 @@ import { DIESEL, DIANT, PRECO, INJ, NCIL, TDZ, FALHAS } from './dados.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const R = Math.random;
 const pick = a => a[(R() * a.length) | 0];
+/* peca paralela ou usada gasta mais rapido que a original */
+const dura = (c, k) => ({ p: 1.7, u: 2.8 })[c.qp && c.qp[k]] || 1;
 const DENT = t => /^(quatro|mpi|ohc|cinco)$/.test(t);
 const ATROPELA = t => t == 'cinco';
 const VENTEL = t => /^(quatro|mpi|ohc|cinco)$/.test(t);
@@ -236,7 +238,7 @@ function rodou(c, km, o = {}) {
     K = km * FATOR;
   if (((c.km += K), c.dono != 'meu')) return;
   const d = (k, vida) => {
-      c.p[k] != null && (c.p[k] = Math.max(0.05, c.p[k] - K / vida));
+      c.p[k] != null && (c.p[k] = Math.max(0.05, c.p[k] - (K * dura(c, k)) / vida));
     },
     D = (b, k, v) => (b[k] = Math.max(0.04, b[k] - K / v));
   for (let i = 1; i <= NCIL[c.t]; i++) (d('vela' + i, 3e4), DIESEL(c.t) && d('bico' + i, 9e4));
@@ -257,7 +259,7 @@ function rodou(c, km, o = {}) {
     D(r.sus, 'pivo', 15e4),
     D(r.sus, 'term', 14e4),
     D(r.sus, 'rolr', 18e4),
-    D(r.sus, 'pneu', 6e4),
+    D(r.sus, 'pneu', 6e4 / dura(c, 'pneu')),
     c.fl && (c.fl.oleo.q = Math.max(0.05, c.fl.oleo.q - K / 12e3)),
     c.ch && ((c.ch.amort_d = Math.max(0.1, c.ch.amort_d - K / 13e4)), (c.ch.amort_t = Math.max(0.1, c.ch.amort_t - K / 14e4))),
     DENT(c.t) && !r.dent.rot && r.dent.v < 0.14 && R() < km * 0.35)

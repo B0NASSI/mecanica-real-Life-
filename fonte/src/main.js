@@ -8,6 +8,7 @@ import { Som, DADOS, Motor } from './motor.js';
 import { NOME, MOTOR_DE, reg, NCIL, INJ, DIESEL, VARIANTE, TURBO, VALOR, FALHAS, serve, PRECO, base, CLIENTES, ANUNCIO, TRANS, V24, CODIGO, GIRO, REG } from './dados.js';
 import { CAR_INFO, buildCar } from './cars.js';
 import { criaVida } from './vida.js';
+import { criaEstrada, dura, marcaPeca } from './estrada.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
 import { criaNoite } from './noite.js';
@@ -1303,6 +1304,10 @@ function telaFora() {
 }
 function telaBox() {
   if (S && VIDA.sem()) return telaFora();
+  if (ESTR.temReclama() >= 0) {
+    (MEC.fecha(), RE.fecha(), saiMotor(), $('pd').classList.add('hide'), (mode = 'lista'), (seg = null));
+    return ESTR.reclama(telaBox);
+  }
   if (k_Es) return (MEC.fecha(), RE.fecha(), saiMotor(), $('pd').classList.add('hide'), (seg = null), guarda(), menuBox());
   (MEC.fecha(), RE.fecha());
   let t = k_Io && k_k6;
@@ -2373,7 +2378,7 @@ function peca(id) {
   (folha(
     barraModo() +
       `<h2>${nomeP(id)}</h2><p>${info ? info.d : ''}</p><div class="ln"><span>Estado</span><b class="${vi ? (v >= 0.6 ? 'ok' : 'no') : ''}">${vi ? nomeEst(v) + (v < 0.6 ? '. ' + ((C.t == 'ohc' && id == 'balancins' ? 'Pastilhas gastas, folga grande.' : id == 'cabecote' && C.rl && C.rl.dent.emp ? 'V\xE1lvulas empenadas, marcas nos pist\xF5es.' : DIESEL(C.t) && id == 'balancins' ? LAUDO.balancinsD : LAUDO[base(id)]) || 'Desgaste vis\xEDvel.') : '') : me ? 'Falta medir' : fechado ? 'S\xF3 tirando para ver' : 'N\xE3o examinada'}</b></div>${me ? me.l : ''}${id == 'correia' && DENT(C.t) && real(C) && (off || rl(C).dent.sab) ? (d => `<div class="ln"><span>Correia dentada</span><b class="${d.rot || d.d || d.v < 0.4 ? 'no' : 'ok'}">${d.rot ? 'Arrebentada' : d.d ? 'Fora do ponto' : d.v < 0.4 ? 'Ressecada, trocar' : 'Em ordem'}</b></div>`)(rl(C).dent) : ''}${C.tq[id] == 'ruim' && !off ? '<div class="ln"><span>Aperto</span><b class="no">Errado</b></div>' : ''}
- <div class="g2" style="margin-top:8px">${off ? `${me && (!me.med || me.h) ? me.h : ''}${me ? '' : `<button id="nv">Nova original, ${din(pr * 1.6)}</button><button id="np" class="l">Paralela, ${din(pr)}</button>${rec && v < 0.8 ? `<button id="rc" class="w">${rec[0]}, ${din(pr * 0.3)}</button>` : ''}`}${pt ? '<button id="mo" class="l w">Montar esta de volta</button>' : ''}` : px1 && !C.vi[id] && !fechado ? `<button id="px" class="l w">Montar a pr\xF3xima: ${nomeP(px1).toLowerCase()}</button>` : ''}</div>${(b => (b ? `<div class="pe">${b}</div>` : ''))(off ? (pt ? `<button id="pt1" class="p big">Tirar a pr\xF3xima: ${nomeP(pt).toLowerCase()}</button>` : `<button id="mo" class="${me && me.h ? '' : 'p '}big">Montar</button>`) : !C.vi[id] && !fechado ? '<button id="ex" class="p big">Examinar</button>' : px1 ? `<button id="px" class="p big">Montar a pr\xF3xima: ${nomeP(px1).toLowerCase()}</button>` : '')}`,
+ <div class="g2" style="margin-top:8px">${off ? `${me && (!me.med || me.h) ? me.h : ''}${me ? '' : `<button id="nv">Nova original, ${din(pr * 1.6)}</button><button id="np" class="l">Paralela, ${din(pr)}</button><button id="us" class="l${rec && v < 0.8 ? '' : ' w'}">Usada, ${din(pr * 0.5)}</button>${rec && v < 0.8 ? `<button id="rc">${rec[0]}, ${din(pr * 0.3)}</button>` : ''}`}${pt ? '<button id="mo" class="l w">Montar esta de volta</button>' : ''}` : px1 && !C.vi[id] && !fechado ? `<button id="px" class="l w">Montar a pr\xF3xima: ${nomeP(px1).toLowerCase()}</button>` : ''}</div>${(b => (b ? `<div class="pe">${b}</div>` : ''))(off ? (pt ? `<button id="pt1" class="p big">Tirar a pr\xF3xima: ${nomeP(pt).toLowerCase()}</button>` : `<button id="mo" class="${me && me.h ? '' : 'p '}big">Montar</button>`) : !C.vi[id] && !fechado ? '<button id="ex" class="p big">Examinar</button>' : px1 ? `<button id="px" class="p big">Montar a pr\xF3xima: ${nomeP(px1).toLowerCase()}</button>` : '')}`,
   ),
     ev({
       ...(me ? me.e : {}),
@@ -2391,7 +2396,8 @@ function peca(id) {
         monta(id);
       },
       nv: dois(`Comprar por ${din(pr * 1.6)}?`, () => compraP(id, pr * 1.6, 1, 1)),
-      np: dois(`Comprar por ${din(pr)}?`, () => compraP(id, pr, 0.88, 0)),
+      np: dois(`Comprar por ${din(pr)}?`, () => compraP(id, pr, 0.88, 0, 'p', pr * 1.6)),
+      us: dois(`Comprar por ${din(pr * 0.5)}?`, () => compraP(id, pr * 0.5, 0.64 + R() * 0.12, 0, 'u', pr * 1.6)),
       rc: dois(`Gastar ${din(pr * 0.3)}?`, () => {
         if (S.m < pr * 0.3) return diz('Falta dinheiro.');
         ((S.m -= Math.round(pr * 0.3)),
@@ -2476,7 +2482,7 @@ const LAUDO = {
   intercooler: 'Furado, mangueira solta.',
   sensor_rot: 'Sem sinal.',
 };
-function compraP(id, pr, q, o) {
+function compraP(id, pr, q, o, g, vo) {
   if (S.m < pr) {
     diz('Falta dinheiro para essa pe\xE7a.');
     return;
@@ -2484,6 +2490,7 @@ function compraP(id, pr, q, o) {
   ((S.m -= Math.round(pr)),
     (C.p[id] = q),
     (C.orig[id] = o),
+    marcaPeca(C, id, g, vo),
     (C.vi[id] = 1),
     id == 'cabecote' && C.rl && delete C.rl.dent.emp,
     (C.gasto = (C.gasto || 0) + pr),
@@ -3639,6 +3646,7 @@ function contaBox(c, q) {
   return { st, pg, l_2, d, m: Math.max(0, pg - (p.sinal || 0)) + d };
 }
 function fechaBox(c, { st, pg, d }) {
+  ESTR.garantia(c, k => (/^(pneu|lona|pastilha|disco|bucha|pivo|term|rolr|amort_[dt])$/.test(k) ? nomeX(c, '#' + k) : nomeP(k)));
   ((S.m += Math.max(0, pg - (c.ped.sinal || 0)) + d),
     (S.fama += st),
     S.feitos++,
@@ -4144,9 +4152,9 @@ const usoR = (km, fre, emb, des = 0) => {
   const q = rodou(c, km);
   (c.dono == 'meu' &&
     ((c.p.embreagem = Math.max(0.05, (c.p.embreagem ?? 1) - Math.min(0.02, emb / 9e6))),
-    (c.ch.pastilha = Math.max(0.05, c.ch.pastilha - fre / 16e3)),
-    (c.ch.disco = Math.max(0.1, c.ch.disco - fre / 6e4)),
-    (c.ch.lona = Math.max(0.05, c.ch.lona - fre / 34e3)),
+    (c.ch.pastilha = Math.max(0.05, c.ch.pastilha - (fre * dura(c, 'pastilha')) / 16e3)),
+    (c.ch.disco = Math.max(0.1, c.ch.disco - (fre * dura(c, 'disco')) / 6e4)),
+    (c.ch.lona = Math.max(0.05, c.ch.lona - (fre * dura(c, 'lona')) / 34e3)),
     (rl(c).sus.pneu = Math.max(0.05, rl(c).sus.pneu - des / 3500))),
     (eng.est = est(c)),
     q == 'dent' &&
@@ -4339,6 +4347,7 @@ function ruaTela(t, e) {
       ((S.m -= f), ($('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`));
     },
     destino: e || null,
+    es: (ESTR.entra(o, !r && !n && C.dono == 'meu'), ESTR),
     vida: vg,
     patio: vg && vg.cav && vg.fr && (vg.fr.st || vg.fr.c == 'frango') ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
@@ -4376,9 +4385,10 @@ function ondeAndar() {
   let rc = S.rec[C.mod] || {},
     f = t => (t ? `${(t / 60) | 0}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}` : '');
   (folha(
-    `<button class="it" id="o0" style="padding:14px"><div><b>Rua da oficina</b><small>Sai pelo port\xE3o, pega a estrada e volta para a vaga.</small></div></button><button class="it" id="o1" style="padding:14px"><div><b>Reta de 400 m</b><small>Arrancada, freada e troca de marcha.</small></div></button>${real(C) ? `<button class="it" id="o2" style="padding:14px"><div><b>Circuito</b><small>${(circ ? circ.LT / 1e3 : 1.2).toFixed(1).replace('.', ',')} km com curvas. Pneu frio escorrega, quente gruda.</small></div><span>${f(rc.volta)}</span></button>` : ''}<button id="o3" class="l" style="width:100%">Embreagem: ${S.embP ? 'no p\xE9' : 'autom\xE1tica'}</button>${real(C) || S.real ? `<button id="o4" class="l" style="width:100%;margin-top:8px">Ajuda no circuito: ${['nenhuma', 'pouca', 'muita'][S.ajd ?? 2]}</button>` : ''}`,
+    `<button class="it" id="o0" style="padding:14px"><div><b>Rua da oficina</b><small>Sai pelo port\xE3o, pega a estrada e volta para a vaga.</small></div></button>${C.dono == 'meu' ? '<button class="it" id="o5" style="padding:14px"><div><b>Revis\xE3o antes de sair</b><small>Pneu, freio, \xF3leo, luzes, \xE1gua e estepe.</small></div></button>' : ''}<button class="it" id="o1" style="padding:14px"><div><b>Reta de 400 m</b><small>Arrancada, freada e troca de marcha.</small></div></button>${real(C) ? `<button class="it" id="o2" style="padding:14px"><div><b>Circuito</b><small>${(circ ? circ.LT / 1e3 : 1.2).toFixed(1).replace('.', ',')} km com curvas. Pneu frio escorrega, quente gruda.</small></div><span>${f(rc.volta)}</span></button>` : ''}<button id="o3" class="l" style="width:100%">Embreagem: ${S.embP ? 'no p\xE9' : 'autom\xE1tica'}</button>${real(C) || S.real ? `<button id="o4" class="l" style="width:100%;margin-top:8px">Ajuda no circuito: ${['nenhuma', 'pouca', 'muita'][S.ajd ?? 2]}</button>` : ''}`,
   ),
     ev({
+      o5: () => ESTR.revisao(ondeAndar),
       o0: () => ruaTela(),
       o4() {
         ((S.ajd = ((S.ajd ?? 2) + 2) % 3), guarda(), ondeAndar());
@@ -5155,6 +5165,10 @@ function comeca(k, ex) {
     ((CONV = ''), SALA.tela(() => telaBox(), k));
   }
 }
+function PAUSA(v) {
+    ((k_Oc.pausa = v), $('pd').classList.toggle('hide', !!v), v || topo(S.vida ? 'Vida na Estrada' : 'Na rua', C.nome, () => ruaTela.fim(null)));
+    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'rcb', 'rcp']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+  }
 let VIDA = criaVida({
   folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
   cria: k_K0,
@@ -5174,12 +5188,22 @@ let VIDA = criaVida({
     let i = impede(C);
     i ? diz(i, 5) : ruaTela();
   },
-  pausa(v) {
-    ((k_Oc.pausa = v), $('pd').classList.toggle('hide', !!v), v || topo('Vida na Estrada', C.nome, () => ruaTela.fim(null)));
-    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
-  },
+  pausa: PAUSA,
   grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
   get sala() { return SALA; },
+  get estrada() { return ESTR; },
+});
+let ESTR = criaEstrada({
+  folha, topo, ev, diz, din, nb, ef, tex, guarda,
+  rua: () => k_Oc,
+  naRua: () => mode == 'rua',
+  pausa: v => PAUSA(v),
+  preco: m => (VIDA.T[m] || { p: 6e4 }).p,
+  atual() { eng && C && (eng.est = est(C)); },
+  grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
+  get S() { return S; },
+  get C() { return C; },
+  get eng() { return eng; },
 });
 const NOITE = criaNoite({
   cena, SOL: k_xT, mancha: somb.material.map, spot: sol, sol: k_xT.sun, ceu: k_xT.hemi, l3, dentro: () => !!k_Zo.on, tex, diz, ef,
@@ -5336,6 +5360,9 @@ setTimeout(() => {
 window.oficina = {
   NOITE,
   SALA,
+  get ESTR() {
+    return ESTR;
+  },
   get VIDA() {
     return VIDA;
   },

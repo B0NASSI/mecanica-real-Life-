@@ -761,7 +761,7 @@ export class Motor {
   audio() {
     const d = this._d, e = this.est;
     return {
-      tipo: this.tipo, rpm: this.rpm, carga: this.map, acel: this.ab, pino: this.pn, rico: lim(deg(0.2, 1, d.ric), 0, 1), pobre: lim(d.pob, 0, 1), atraso: lim(-d.a / 16, 0, 1), furo: Math.max(1 - e.escape, this.P ? this.P.furo || 0 : 0), turbo: this._Tb ? lim((this.bo || 0) / Math.max(1.1, this._Tb.bar), 0, 1) : 0, asp: this.P ? this.P.asp || 0 : 0, eixo: this.eixo || 0, pente: this._Tb && this.P && this.P.pente ? 1 : 0, tub: this._Tb ? 1 : 0, vento: this.vento || 0,
+      tipo: this.tipo, rpm: this.rpm, carga: this.fmt ? Math.max(this.map, 0.3 + 0.3 * this.fmt) : this.map, acel: this.ab, pino: this.pn, rico: lim(deg(0.2, 1, d.ric), 0, 1), pobre: lim(d.pob, 0, 1), atraso: lim(-d.a / 16, 0, 1), furo: Math.max(1 - e.escape, (this.fmt || 0) * 0.45, this.P ? this.P.furo || 0 : 0), turbo: this._Tb ? lim((this.bo || 0) / Math.max(1.1, this._Tb.bar), 0, 1) : 0, asp: this.P ? this.P.asp || 0 : 0, eixo: this.eixo || 0, pente: this._Tb && this.P && this.P.pente ? 1 : 0, tub: this._Tb ? 1 : 0, vento: this.vento || 0,
       correia: e.correia < 0.04 ? 0 : lim((1 - e.correia) * 1.25 - 0.12, 0, 1) * (0.5 + 0.5 * Math.min(1, this.map + (this.arranque || this.tLig < 1.5 ? 0.7 : 0))), bate: e.bateMotor,
       motorArr: this.arranque && e.bateria >= 0.3 && this.rpm < this.D.arranque[1] * 1.6 ? 1 : 0,
       queima: this.chave && this.rpm > 60 && this.t - this.queimou < 0.35 ? 1 : 0, pf: this.D.corte && this.rpm > this.D.corte ? this._pf.map(() => 0) : this._pf.slice(), q: this._q.slice(), tec: this._tec.slice(), vaz: e.cil.map(c => lim((0.75 - c.comp) / 0.6, 0, 1))

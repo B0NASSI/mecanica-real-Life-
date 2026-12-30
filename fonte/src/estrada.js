@@ -1,0 +1,741 @@
+/* O que acontece na estrada: desgaste, quebra, freio-motor, balança, pedágio, polícia e as contas do dono */
+import * as THREE from 'three';
+import { DIESEL } from './dados.js';
+import { fl, ch } from './mecanica.js';
+import { rl } from './real.js';
+import { placa } from './placas.js';
+import { criaMalha } from './gente.js';
+
+const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
+  R = Math.random,
+  hy = Math.hypot,
+  pc = v => Math.round(cl(v, 0, 1) * 100) + '%';
+/* procedência da peça: quanto dura a menos que a original */
+export const DURA = { p: 1.7, u: 2.8 };
+export const dura = (c, k) => DURA[c.qp && c.qp[k]] || 1;
+export const marcaPeca = (c, k, g, preco) => {
+  c.qp = c.qp || {};
+  c.qo = c.qo || {};
+  g ? ((c.qp[k] = g), (c.qo[k] = Math.round(preco))) : (delete c.qp[k], delete c.qo[k]);
+};
+const EIXOS = { m1113b: 3, m1113: 3, fnm: 3, fnm180: 3, fnm210: 5, jacare: 5, s113: 6, p93: 5, p93c: 3, p93t: 3 },
+  LIMITE = 80,
+  FRETES_MES = 8,
+  LUZ = ['fe', 'fd', 'le', 'ld', 'pe', 'pd'],
+  G3 = [
+    ['', 'Original'],
+    ['p', 'Paralela'],
+    ['u', 'Usada'],
+  ];
+export const pesado = c => !!c && DIESEL(c.t) && c.mod != 'valmet';
+
+export function criaEstrada(X) {
+  const { folha, topo, ev, diz, din, nb, ef } = X;
+  let o = null, // viagem atual
+    q = null, // o que quebrou
+    q0 = {}, // último estado da pista
+    ac = 0,
+    ult = 0,
+    fm = 0,
+    bt = null,
+    tB = 0,
+    tM = 0,
+    obras = null,
+    bl = null,
+    po = null,
+    pd = {},
+    av = '',
+    seg = null,
+    fumo = null;
+  const m = { fre: 1, puxa: 0, arr: 0, tomba: 0, quica: 0 },
+    V = () => X.S.vida,
+    nt = v => nb(v, v % 1 ? 1 : 0) + ' t',
+    din0 = v => Math.round(v),
+    /* paga ou vira dívida; anota na conta do mês e na do frete */
+    anota = (k, v) => {
+      const d = V();
+      if (!d) return;
+      d.mes = d.mes || { n: 0 };
+      d.mes[k] = (d.mes[k] || 0) + v;
+      if (d.at) ((d.at.cx = d.at.cx || {}), (d.at.cx[k] = (d.at.cx[k] || 0) + v));
+    },
+    cobra = (v, k) => {
+      v = din0(v);
+      const S = X.S,
+        a = Math.min(Math.max(0, S.m), v);
+      S.m -= a;
+      V() && v > a && (V().div += v - a);
+      (anota(k, v), X.grana());
+      return v;
+    },
+    fp = c => (pesado(c) ? Math.sqrt(X.preco(c.mod) / 42e3) : 0.32),
+    tab = c => {
+      const f = fp(c),
+        a = (v, n = 1) => Math.round((v * f * n) / 10) * 10;
+      return {
+        pneu: [a(2400), a(1300), a(700)],
+        lona: [a(620), a(360), a(180)],
+        oleo: [a(420), a(260)],
+        mg: a(160),
+        luz: 35,
+        agua: 30,
+        este: a(380),
+      };
+    },
+    luzes = c => {
+      const L = rl(c).el.lam;
+      return LUZ.filter(k => L[k] != null && L[k] < 0.5);
+    },
+    pega = {
+      pneu: c => rl(c).sus.pneu,
+      lona: c => ch(c).lona,
+      oleo: c => fl(c).oleo.q * (fl(c).oleo.n < 0.5 ? 0.5 : 1),
+      mg: c => c.mg ?? (c.mg = 0.8),
+    },
+    poe = {
+      pneu: (c, v) => (rl(c).sus.pneu = v),
+      lona: (c, v) => ((ch(c).lona = v), pesado(c) && ((ch(c).pastilha = v), (ch(c).disco = Math.max(ch(c).disco, 0.85)))),
+      oleo: (c, v) => (fl(c).oleo = { n: 1, q: v }),
+      mg: (c, v) => (c.mg = v),
+    };
+
+  /* ---------- desgaste ---------- */
+  function gasta(c, km, p) {
+    const vida = V() ? 1 : 0,
+      ex = o.fr && o.fr.ex ? 1.5 : 1,
+      a = [pega.pneu(c), pega.lona(c), pega.oleo(c)];
+    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 110 : 260)) * dura(c, 'pneu') * (p.terra ? 1.5 : 1) * ex - p.arr * 0.0009 * dura(c, 'pneu')));
+    const l = Math.max(0.04, a[1] - p.calor * 0.0085 * dura(c, 'lona') * (1 + 4 * cl((p.hot - 0.5) * 3, 0, 1)));
+    ch(c).lona = l;
+    pesado(c) && (ch(c).pastilha = Math.min(ch(c).pastilha, Math.max(l, 0.04)));
+    vida && (fl(c).oleo.q = Math.max(0.05, fl(c).oleo.q - (km / 75) * dura(c, 'oleo')));
+    c.mg = Math.max(0.03, pega.mg(c) - km / 85);
+    if (vida) for (const k in c.p) c.p[k] = Math.max(0.2, c.p[k] - km / 600);
+    if (R() < km * 0.022) {
+      const L = LUZ.filter(k => rl(c).el.lam[k] >= 0.5);
+      L.length && (rl(c).el.lam[L[(R() * L.length) | 0]] = 0);
+    }
+    if (V() && V().at) {
+      const t = tab(c);
+      anota('ds', Math.max(0, a[0] - pega.pneu(c)) * t.pneu[0] + Math.max(0, a[1] - l) * t.lona[0] + Math.max(0, a[2] - pega.oleo(c)) * t.oleo[0]);
+    }
+  }
+  /* ---------- quebra ---------- */
+  const NOMEQ = { pneu: 'Pneu furado', ar: 'Mangueira de ar estourada', ferve: 'Motor fervendo', junta: 'Junta queimada' };
+  function sorteiaQ(c, km, p) {
+    if (q || p.vkm < 1.2 || (V() && V().n < 1) || p.naCid) return;
+    const g = v => Math.pow(cl((0.55 - v) / 0.5, 0, 1), 1.5),
+      ex = o.fr && o.fr.ex ? 1.6 : 1,
+      peso = pesado(c);
+    if (R() < km * (0.008 + 0.17 * g(pega.pneu(c))) * (p.terra ? 1.8 : 1) * ex * (dura(c, 'pneu') > 2 ? 1.6 : 1)) return quebra('pneu');
+    if (peso && R() < km * (0.005 + 0.14 * g(pega.mg(c)))) return quebra('ar');
+    if (p.sobe > 0.045 && p.v > 2 && c.t != 'boxer') {
+      const f = fl(c),
+        pt = k => c.p[k] ?? 1,
+        r = Math.min(pt('radiador'), pt('bomba_agua'), pt('correia')),
+        z = f.agua.n < 0.62 || f.agua.q < 0.3 ? 1 : g(r);
+      if (R() < km * (0.05 + 3.2 * z) * (o.fr && o.fr.st ? 1.5 : 1)) return quebra('ferve');
+    }
+  }
+  function quebra(t) {
+    q = { t, k: 0, s: R() < 0.5 ? -1 : 1, d: 0 };
+    ult = 0;
+    ef(t == 'ferve' ? 'f_agua' : 'pancada', t == 'ferve' ? { forca: 0.4 } : { g: 1 });
+    t == 'ferve' && (fl(X.C).agua.n = Math.min(fl(X.C).agua.n, 0.45));
+    diz(
+      {
+        pneu: 'O pneu furou! Segure o volante e encoste no acostamento.',
+        ar: 'Estourou a mangueira de ar! O freio vai travar. Encoste logo.',
+        ferve: 'O motor está fervendo. Encoste antes que queime a junta.',
+        junta: 'Queimou a junta do cabeçote. Só de guincho.',
+      }[t],
+      7,
+    );
+  }
+  function efeitos(dt, p) {
+    m.fre = 1;
+    m.puxa = m.arr = m.tomba = m.quica = 0;
+    if (!q) return;
+    q.k += dt;
+    q.d += Math.abs(p.v) * dt;
+    if (q.t == 'pneu') {
+      m.puxa = q.s * 2.6;
+      m.arr = 0.55;
+      m.tomba = q.s * 0.035;
+      m.fre = 0.75;
+      m.quica = 0.7;
+      if (q.d > 700 && !q.ruim) ((q.ruim = 1), ef('pancada', { g: 1 }), diz('O pneu se rasgou todo e amassou a roda. Agora só de guincho.', 6));
+    } else if (q.t == 'ar') {
+      m.fre = cl(1 - q.k / 16, 0.25, 1);
+      if (q.k > 16) ((m.arr = 5), q.tr || ((q.tr = 1), ef('pancada', { g: 0.7 }), diz('Acabou o ar e o freio travou.', 4)));
+    } else if (q.t == 'ferve') {
+      const e = X.eng;
+      e.temp = Math.max(e.temp, Math.min(115, 100 + q.k));
+      if (q.k > 45 && Math.abs(p.v) > 1.5) {
+        const c = X.C;
+        c.p.cabecote != null && (c.p.cabecote = Math.min(c.p.cabecote, 0.18));
+        ef('espana');
+        q = null;
+        quebra('junta');
+        X.eng.desliga();
+      }
+    } else if (q.t == 'junta') m.arr = 2.5;
+  }
+
+  /* ---------- na beira da estrada ---------- */
+  const W = (k, lat, ao = 0) => {
+      const r = X.rua(),
+        n = r.N,
+        i = ((k % n) + n) % n,
+        a = r.P[i],
+        t = r.tg[i];
+      return [a.x - t.z * lat + t.x * ao, a.z + t.x * lat + t.z * ao, t];
+    },
+    passoK = () => X.rua().LT / X.rua().N,
+    BAL = [372, 1690],
+    PED = [722, 1890],
+    BLZ = [130, 265, 412, 640, 1455, 1720, 1870];
+  function finca(k, d, longe, lat, g) {
+    const r = X.rua(),
+      i = Math.round(k - (d * longe) / passoK()),
+      [x, z, t] = W(i, lat * d);
+    (g.position.set(x, r.alto(x, z), z), (g.rotation.y = Math.atan2(-t.x * d, -t.z * d)), r.cena.add(g));
+    return g;
+  }
+  function monta() {
+    const r = X.rua(),
+      tex = X.tex,
+      mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+    obras = { bal: [], ped: [], blz: null };
+    const junta = (b, k) => {
+      const [x, z, t] = W(k, 0),
+        g = b.fim();
+      (g.material.dispose(), (g.material = mt), g.position.set(x, r.alto(x, z), z), (g.rotation.y = Math.atan2(-t.z, t.x)), r.cena.add(g));
+      return g;
+    };
+    for (const k of BAL) {
+      const b = criaMalha();
+      // chapas da balança nas duas mãos, cabine e semáforo
+      for (const s of [-1, 1]) (b.cx(6, 0.05, 3.3, '#6f7779', 0, 0.02, s * 2), b.cx(6.3, 0.03, 0.14, '#e3b21c', 0, 0.045, s * 3.7), b.cx(0.14, 0.03, 3.3, '#e3b21c', -3.1, 0.045, s * 2), b.cx(0.14, 0.03, 3.3, '#e3b21c', 3.1, 0.045, s * 2));
+      (b.cx(3.2, 2.7, 2.4, '#e9e6da', 0, 1.35, 9.4), b.cx(3.7, 0.16, 2.9, '#2c5a86', 0, 2.78, 9.4), b.cx(2.4, 0.95, 0.06, '#22313a', 0, 1.75, 8.18), b.cx(0.06, 0.95, 1.6, '#22313a', -1.62, 1.75, 9.4), b.cx(0.06, 0.95, 1.6, '#22313a', 1.62, 1.75, 9.4));
+      junta(b, k);
+      for (const d of [1, -1]) {
+        obras.bal.push(finca(k, d, 110, 6.8, placa(tex, { w: 3.6, hr: 0.62, cor: 'b', linhas: [['BALANÇA', '110 m'], ['CAMINHÕES: 40 km/h']] })));
+      }
+    }
+    for (const k of PED) {
+      const b = criaMalha();
+      for (const s of [-1, 1]) b.cx(0.34, 6, 0.34, '#b9c0c3', 0, 3, s * 5.6);
+      (b.cx(0.5, 0.5, 11.6, '#b9c0c3', 0, 6.05, 0), b.cx(0.3, 0.28, 0.5, '#23282b', 0.3, 5.68, 2), b.cx(0.3, 0.28, 0.5, '#23282b', -0.3, 5.68, -2));
+      junta(b, k);
+      for (const d of [1, -1]) finca(k, d, 90, 6.8, placa(tex, { w: 3.6, hr: 0.62, cor: 'b', linhas: [['PEDÁGIO', '90 m'], [`${din(PRE)} por eixo`]] }));
+    }
+  }
+  const PRE = 9;
+  function novaBlitz(longeDe) {
+    if (!obras) return;
+    const r = X.rua();
+    if (!obras.blz) {
+      const T = r.transito;
+      if (!T || !T.M || !T.M.length) return;
+      const g = new THREE.Group(),
+        M = T.M[Math.min(2, T.M.length - 1)],
+        b = criaMalha();
+      g.add(M.G.clone());
+      for (const i of [0, 1, 2]) (b.cil(0.03, 0.17, 0.6, '#e0581c', -5 - i * 2.6, 0.3, -1.3 + i * 0.5, 0, 0, 0, 10), b.cil(0.075, 0.105, 0.12, '#f4f1e8', -5 - i * 2.6, 0.36, -1.3 + i * 0.5, 0, 0, 0, 10));
+      // faixa da viatura
+      (b.cx(M.L * 0.62, 0.13, M.W + 0.02, '#1f3f7a', 0, 0.62, 0), b.cx(0.3, 0.05, 0.95, '#23282b', 0, 1.47, 0));
+      const h = b.fim();
+      g.add(h);
+      obras.luz = [-1, 1].map(s => {
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.13, 0.42), new THREE.MeshBasicMaterial({ color: s > 0 ? '#ff2a1c' : '#2f6bff' }));
+        (l.position.set(0, 1.55, s * 0.24), g.add(l));
+        return l;
+      });
+      (r.cena.add(g), (obras.blz = g));
+    }
+    const L = BLZ.filter(k => {
+        const [x, z] = W(k, 0);
+        return !longeDe || hy(x - longeDe[0], z - longeDe[1]) > 420;
+      }),
+      k = L[(R() * L.length) | 0] ?? BLZ[0],
+      d = R() < 0.5 ? 1 : -1,
+      [x, z, t] = W(k, 7.2 * d);
+    (obras.blz.position.set(x, r.alto(x, z), z), (obras.blz.rotation.y = Math.atan2(-t.z * d, t.x * d)));
+    po = { k, d, x, z, st: 0, t: 0 };
+  }
+  const excesso = () => {
+    const f = o.fr;
+    return f && f.st && f.ex ? f.ex : 0;
+  };
+  function transborda() {
+    const f = o.fr,
+      ant = f.t;
+    f.t = Math.round((f.t - f.ex) * 2) / 2;
+    f.pay = Math.round((f.pay * 0.92 * f.t) / ant / 10) * 10;
+    f.ex = 0;
+    X.rua().repesa(f);
+  }
+  function passaBalanca(p) {
+    if (!pesado(X.C)) return;
+    if (Math.abs(p.v) > 11.9) return void (ef('erro'), diz(`Passou rápido demais na balança. Multa de ${din(cobra(290, 'mu'))}.`, 6));
+    const e = excesso();
+    if (!e) return void (ef('torque'), diz('Balança: peso certo. Boa viagem.', 4));
+    const v = cobra(180 + e * 260, 'mu');
+    transborda();
+    (ef('erro'), diz(`Balança: ${nt(e)} acima do limite. Multa de ${din(v)} e o excesso ficou no pátio.`, 8), X.guarda());
+  }
+  /* mostra a vistoria do policial */
+  function vistoria() {
+    const c = X.C,
+      L = luzes(c),
+      e = excesso(),
+      it = [
+        ['Luzes', L.length ? `${L.length} queimada${L.length > 1 ? 's' : ''}` : 'Certas', L.length ? 130 : 0],
+        ['Pneus', pega.pneu(c) < 0.25 ? 'Carecas' : 'Bons', pega.pneu(c) < 0.25 ? 195 : 0],
+        ['Freio', pega.lona(c) < 0.2 ? 'Lona no fim' : 'Bom', pega.lona(c) < 0.2 ? 195 : 0],
+        ...(pesado(c) && o.fr && o.fr.st ? [['Nota e peso', e ? `${nt(e)} a mais` : 'Certos', e ? 180 + e * 260 : 0]] : []),
+        ...(po.vel ? [['Velocidade', `${po.vel} km/h`, 195]] : []),
+      ],
+      t = it.reduce((a, i) => a + i[2], 0);
+    po.st = 3;
+    X.pausa(1);
+    topo('Fiscalização', c.nome, null);
+    folha(
+      `<h2>${t ? `Multa de ${din(t)}` : 'Tudo em ordem'}</h2>${it.map(i => `<div class="ln"><span>${i[0]}</span><b class="${i[2] ? 'no' : 'ok'}">${i[1]}${i[2] ? `, ${din(i[2])}` : ''}</b></div>`).join('')}<div class="pe"><button id="gp" class="p big w">${t ? 'Pagar e seguir' : 'Seguir viagem'}</button></div>`,
+    );
+    ev({
+      gp() {
+        (t && (cobra(t, 'mu'), ef('moeda')), e && transborda(), volta(), X.guarda());
+        diz(t ? 'Arrume isso no próximo posto, ou a próxima blitz multa de novo.' : 'Boa viagem.', 4);
+      },
+    });
+  }
+  const volta = () => (parou(), folha(''), X.pausa(0));
+
+  function beira(dt, p) {
+    av = '';
+    if (!obras) {
+      if (!X.rua().transito) return;
+      (monta(), novaBlitz([p.x, p.z]));
+    }
+    const pk = k => {
+      const [x, z] = W(k, 0);
+      return hy(p.x - x, p.z - z);
+    };
+    // pedágio: pórtico, cobra sem parar
+    for (const k of PED) {
+      const d = pk(k);
+      if (d < 7 && !pd[k]) {
+        pd[k] = 1;
+        const n = pesado(X.C) ? EIXOS[X.C.mod] || 3 : 1;
+        (cobra(PRE * n, 'pe'), ef('moeda'), diz(`Pedágio: ${din(PRE * n)}, ${n} ${n > 1 ? 'eixos' : 'eixo'}.`, 3));
+      } else d > 60 && (pd[k] = 0);
+    }
+    // balança
+    if (pesado(X.C) && bl)
+      for (const k of BAL) {
+        const d = pk(k),
+          b = bl[k];
+        if (d > 200) b.v = b.a = 0;
+        else if (d < 135 && !b.a && !b.v) ((b.a = 1), diz(b.on ? 'Balança aberta: passe a até 40 km/h.' : 'Balança fechada hoje. Pode seguir.', 5));
+        if (b.on && d < 135 && b.a == 1 && !b.v) av = 'Balança: até 40 km/h';
+        if (d < 7 && !b.v) ((b.v = 1), b.on && passaBalanca(p));
+      }
+    // polícia
+    if (po) {
+      const d = hy(p.x - po.x, p.z - po.z),
+        ind = p.hx * (po.x - p.x) + p.hz * (po.z - p.z);
+      po.t += dt;
+      obras.luz.forEach((l, i) => (l.visible = ((po.t * 5) | 0) % 2 == i));
+      if (po.st == 0 && d < 165 && ind > 0 && p.naPista) {
+        const c = X.C,
+          t = W(po.k, 0)[2],
+          mao = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1,
+          sus = luzes(c).length || pega.pneu(c) < 0.25 ? 0.85 : 0.3;
+        if (mao == po.d && R() < sus) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz('Polícia: encoste e pare ao lado da viatura.', 7));
+        else ((po.st = 2), diz(`Polícia na estrada. O limite é ${LIMITE} km/h.`, 4));
+      }
+      if (po.st > 0 && po.st < 3 && d < 90 && Math.abs(p.v) * 3.6 > LIMITE + 7 && !po.vel) {
+        po.vel = Math.round(Math.abs(p.v) * 3.6);
+        po.st == 2 && (ef('erro'), diz(`Radar: ${po.vel} km/h. Multa de ${din(cobra(195, 'mu'))}.`, 5));
+      }
+      if (po.st == 1) {
+        av = 'Encoste ao lado da viatura';
+        if (d < 26 && Math.abs(p.v) < 0.7) return { t: 'Falar com o policial', f: vistoria };
+        if (d > 45 && ind < 0) ((po.st = 3), ef('erro'), diz(`Você furou a fiscalização. Multa de ${din(cobra(585, 'mu'))}.`, 7));
+      }
+      (po.st >= 2 && d > 380 && po.t > 60) || po.t > 420 ? d > 380 && novaBlitz([p.x, p.z]) : 0;
+    }
+    return null;
+  }
+
+  /* ---------- consertar na estrada ---------- */
+  const PASSOS = {
+    pneu: [
+      ['Calce as rodas e suba no macaco', 'Segure para levantar', 'catraca'],
+      ['Solte as porcas', 'Segure para soltar', 'solta'],
+      ['Coloque o estepe', 'Segure para encaixar', 'encaixa'],
+      ['Aperte as porcas em cruz', 'Segure para apertar', 'chave'],
+    ],
+    ar: [
+      ['Siga o chiado até achar o rasgo', 'Segure para procurar', 'spray'],
+      ['Corte o pedaço rasgado', 'Segure para cortar', 'lixa'],
+      ['Ponha a emenda e aperte', 'Segure para apertar', 'chave'],
+    ],
+    ferve: [
+      ['Espere o motor esfriar', 'Segure para esperar', 'spray'],
+      ['Abra a tampa com um pano, devagar', 'Segure para abrir', 'solta'],
+      ['Complete a água', 'Segure para despejar', 'f_agua'],
+    ],
+  };
+  const parou = () => seg && (clearInterval(seg), (seg = null));
+  function socorro() {
+    const c = X.C,
+      t = q.t,
+      T = tab(c),
+      temE = (c.este ?? 1) > 0,
+      pode = t != 'junta' && !q.ruim && !(t == 'pneu' && !temE),
+      g = Math.round((260 * Math.max(0.6, fp(c)) + (t == 'junta' ? 900 * fp(c) : t == 'pneu' ? T.pneu[1] / 6 : 0)) / 10) * 10;
+    X.pausa(1);
+    topo(NOMEQ[t], c.nome, volta);
+    folha(
+      `<h2>${NOMEQ[t]}</h2><p>${
+        {
+          pneu: temE ? 'Você tem um estepe. Depois de usar, compre outro no posto.' : 'Você já usou o estepe. Só o guincho resolve.',
+          ar: 'Sem ar, a mola trava as rodas. Dá para emendar a mangueira aqui.',
+          ferve: 'Nunca abra o radiador quente. Espere esfriar e complete a água.',
+          junta: 'O motor não roda assim.',
+        }[t]
+      }${q.ruim && t == 'pneu' ? ' A roda amassou, o estepe não entra.' : ''}</p><div class="pe g2"><button id="gu" class="l big">Guincho, ${din(g)}</button><button id="co" class="p big"${pode ? '' : ' disabled'}>Consertar aqui</button></div>`,
+    );
+    let s = 0;
+    ev({
+      co: () => conserta(0),
+      gu(e) {
+        if (!s) return ((s = 1), (e.textContent = `Pagar ${din(g)}?`));
+        cobra(g, 'so');
+        resolve(1);
+        const r = X.rua(),
+          a = ['posto0', 'posto1'].map(r.ponto).sort((x, y) => hy(x.x - q0.x, x.z - q0.z) - hy(y.x - q0.x, y.z - q0.z))[0];
+        o.fr && (o.fr.tempo += 60);
+        (r.poe(...r.beira(a.x, a.z)), volta(), ef('moeda'), diz(`O guincho deixou você no ${a.n}, consertado.`, 6));
+      },
+    });
+  }
+  function conserta(i) {
+    const P = PASSOS[q.t],
+      [tt, bb, som] = P[i];
+    topo(NOMEQ[q.t], `Passo ${i + 1} de ${P.length}`, volta);
+    folha(`<h2>${tt}</h2><div id="tq"><i style="width:0"></i></div><button id="sgc" class="p big w" style="width:100%">${bb}</button>`);
+    const b = document.getElementById('sgc'),
+      br = document.querySelector('#tq i');
+    let on = 0,
+      k = 0,
+      u = 0;
+    b.onpointerdown = e => (e.preventDefault(), (on = 1));
+    b.onpointerup = b.onpointercancel = b.onpointerleave = () => (on = 0);
+    b.oncontextmenu = e => e.preventDefault();
+    parou();
+    seg = setInterval(() => {
+      if (!b.isConnected) return parou();
+      if (!on) return;
+      k += 0.05 / (q.t == 'ferve' && !i ? 3 : 1.4);
+      (u -= 0.05) < 0 && ((u = 0.3), ef(som, som == 'spray' ? { dur: 0.25 } : som == 'f_agua' ? { forca: 0.3 } : {}));
+      br.style.width = cl(k, 0, 1) * 100 + '%';
+      if (k < 1) return;
+      parou();
+      o.fr && (o.fr.tempo += 8);
+      if (i + 1 < P.length) return conserta(i + 1);
+      const t = q.t;
+      resolve(0);
+      (volta(), ef('torque'), diz({ pneu: 'Estepe no lugar. Compre outro quando passar no posto.', ar: 'Mangueira emendada, o ar está subindo.', ferve: 'Água no lugar. Suba com calma.' }[t], 5));
+    }, 50);
+  }
+  function resolve(gu) {
+    const c = X.C;
+    if (q.t == 'pneu') (gu || (c.este = 0), poe.pneu(c, Math.min(1, pega.pneu(c) * 0.85 + 0.12)));
+    if (q.t == 'ar') c.mg = Math.max(c.mg, gu ? 0.9 : 0.6);
+    if (q.t == 'ferve' || q.t == 'junta') ((fl(c).agua.n = 1), (X.eng.temp = 85));
+    if (q.t == 'junta' && c.p.cabecote != null) ((c.p.cabecote = 0.85), X.atual());
+    q = null;
+    (efeitos(0, { v: 0 }), X.guarda());
+  }
+
+  /* ---------- botão do freio-motor ---------- */
+  function botao() {
+    if (!pesado(o.c)) return;
+    bt = document.createElement('button');
+    bt.id = 'fmt';
+    bt.textContent = 'Freio motor';
+    bt.style.cssText =
+      'position:fixed;z-index:4;width:66px;height:50px;min-height:0;padding:2px 6px;border-radius:12px;border:2px solid #efe6d055;background:#0d1a1dd0;color:#efe6d0;font:700 14px/1.05 "Barlow Condensed","Avenir Next",sans-serif;box-shadow:0 4px 12px #0009;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+    bt.onpointerdown = e => (e.preventDefault(), liga(!fm));
+    document.body.append(bt);
+    lugar();
+  }
+  function liga(v) {
+    fm = v ? 1 : 0;
+    ef('encaixa');
+    if (!bt) return;
+    bt.style.background = fm ? '#f0b429' : '#0d1a1dd0';
+    bt.style.color = fm ? '#14100a' : '#efe6d0';
+  }
+  function lugar() {
+    if (!bt) return;
+    const g = i => {
+        const e = document.getElementById(i),
+          r = e && e.getBoundingClientRect();
+        return r && r.width ? r : null;
+      },
+      f = g('q1'),
+      t = g('q4') || f;
+    bt.style.display = f && !X.rua().pausa ? '' : 'none';
+    if (!f) return;
+    const deit = innerHeight < 480;
+    bt.style.left = (deit ? Math.min(t.left, f.left) - 76 : Math.min(f.left, t.left)) + 'px';
+    bt.style.top = (deit ? f.bottom - 58 : Math.min(f.top, t.top) - 60) + 'px';
+  }
+  addEventListener('keydown', e => o && !e.repeat && e.code == 'KeyB' && !/INPUT|TEXTAREA/.test(e.target.tagName) && pesado(o.c) && liga(!fm));
+
+  /* vapor na frente quando ferve */
+  function vapor(dt, p) {
+    const on = q && (q.t == 'ferve' || q.t == 'junta');
+    if (!on && !fumo) return;
+    if (!fumo) {
+      const T = X.tex(64, 64, c => {
+        const g = c.createRadialGradient(32, 32, 2, 32, 32, 31);
+        (c.clearRect(0, 0, 64, 64), g.addColorStop(0, 'rgba(240,244,246,.8)'), g.addColorStop(1, 'rgba(240,244,246,0)'), (c.fillStyle = g), c.fillRect(0, 0, 64, 64));
+      });
+      fumo = Array.from({ length: 5 }, (_, i) => {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T, transparent: true, depthWrite: false, opacity: 0 }));
+        ((s.userData.k = i / 5), X.rua().cena.add(s));
+        return s;
+      });
+    }
+    const y = X.rua().alto(p.x, p.z);
+    for (const s of fumo) {
+      s.visible = !!on;
+      const k = (s.userData.k = (s.userData.k + dt * 0.6) % 1),
+        z = 0.5 + k * 1.6;
+      (s.position.set(p.x + p.hx * (p.len / 2 + 0.1) - p.hz * (s.id % 3 - 1) * 0.4, y + 1.1 + k * 1.6, p.z + p.hz * (p.len / 2 + 0.1) + p.hx * (s.id % 3 - 1) * 0.4), s.scale.set(z, z, 1));
+      s.material.opacity = 0.5 * Math.sin(k * 3.14);
+    }
+  }
+
+  /* ---------- revisão ---------- */
+  const perto = () => ['posto0', 'posto1'].some(i => {
+    const a = X.rua().ponto(i);
+    return hy(a.x - X.rua().pos.X, a.z - X.rua().pos.Z) < 32;
+  });
+  function revisao(sai, aviso = '') {
+    const c = X.C,
+      T = tab(c),
+      na = X.naRua(),
+      ok = !na || perto(),
+      L = luzes(c),
+      it = [
+        ['pneu', 'Pneus', pega.pneu(c), T.pneu[2]],
+        ['lona', 'Lona de freio', pega.lona(c), T.lona[2]],
+        ['oleo', 'Óleo do motor', pega.oleo(c), T.oleo[1]],
+        ...(pesado(c) ? [['mg', 'Mangueiras de ar', pega.mg(c), T.mg]] : []),
+      ],
+      est = (k, v) => `${pc(v)}${c.qp && c.qp[k] ? (c.qp[k] == 'p' ? ', paralela' : ', usada') : ''}${v < 0.3 ? '. Trocar logo' : ''}`,
+      bar = v => `<div class="br"><i style="width:${cl(v, 0, 1) * 100}%;background:${v < 0.3 ? 'var(--no,#c2402a)' : v < 0.55 ? '#d99a1c' : 'var(--vd)'}"></i></div>`,
+      h = {};
+    topo('Revisão', c.nome, sai);
+    folha(
+      `${aviso}${ok ? '' : '<p>Para trocar peça, pare em um posto ou volte para a base.</p>'}${it
+        .map(([k, n, v, p]) => `<button class="it" id="rv_${k}" style="padding:12px"${ok ? '' : ' disabled'}><div style="flex:1"><b>${n}</b><small>${est(k, v)}</small>${bar(v)}</div><b>${k == 'mg' ? '' : 'de '}${din(p)}</b></button>`)
+        .join('')}<button class="it" id="rv_luz" style="padding:12px"${ok && L.length ? '' : ' disabled'}><div><b>Luzes</b><small>${L.length ? `${L.length} queimada${L.length > 1 ? 's' : ''}. A polícia multa.` : 'Todas acesas'}</small></div><b>${L.length ? din(T.luz * L.length) : ''}</b></button><button class="it" id="rv_agua" style="padding:12px"${ok && fl(c).agua.n < 0.9 ? '' : ' disabled'}><div><b>Água do radiador</b><small>${fl(c).agua.n < 0.62 ? 'Baixa, ferve na subida' : fl(c).agua.n < 0.9 ? 'Um pouco baixa' : 'No nível'}</small></div><b>${fl(c).agua.n < 0.9 ? din(T.agua) : ''}</b></button><button class="it" id="rv_este" style="padding:12px"${ok && (c.este ?? 1) < 1 ? '' : ' disabled'}><div><b>Estepe</b><small>${(c.este ?? 1) < 1 ? 'Sem estepe' : 'Cheio e no lugar'}</small></div><b>${(c.este ?? 1) < 1 ? din(T.este) : ''}</b></button>${mesHtml()}`,
+    );
+    const paga = (v, f) => () => {
+      if (X.S.m < v) return diz(`Falta dinheiro. Custa ${din(v)}.`, 3);
+      (cobra(v, 'ma'), f(), X.atual(), X.guarda(), ef('torque'), revisao(sai));
+    };
+    for (const k of ['pneu', 'lona', 'oleo']) h['rv_' + k] = () => escolhe(k, sai);
+    h.rv_mg = paga(T.mg, () => poe.mg(c, 1));
+    h.rv_luz = paga(T.luz * L.length, () => L.forEach(k => (rl(c).el.lam[k] = 1)));
+    h.rv_agua = paga(T.agua, () => (fl(c).agua = { ...fl(c).agua, n: 1, q: 1 }));
+    h.rv_este = paga(T.este, () => (c.este = 1));
+    ev(h);
+  }
+  function escolhe(k, sai) {
+    const c = X.C,
+      P = tab(c)[k],
+      nm = { pneu: 'Pneus', lona: 'Lona de freio', oleo: 'Óleo do motor' }[k],
+      n3 = k == 'pneu' ? ['Novos, originais', 'Recapados', 'Usados'] : k == 'oleo' ? ['Óleo original', 'Óleo paralelo'] : ['Original', 'Paralela', 'Usada'],
+      d3 = ['Dura mais.', 'Mais barato, gasta quase no dobro da velocidade.', k == 'pneu' ? 'Já vem gasto e fura mais.' : 'Já vem gasta e acaba logo.'],
+      h = {};
+    topo(nm, `${din(X.S.m)} no bolso`, () => revisao(sai));
+    folha(P.map((p, i) => `<button class="it" id="es${i}" style="padding:12px"><div><b>${n3[i]}</b><small>${d3[i]}</small></div><b>${din(p)}</b></button>`).join(''));
+    P.forEach((p, i) => {
+      h['es' + i] = () => {
+        if (X.S.m < p) return diz(`Falta dinheiro. Custa ${din(p)}.`, 3);
+        (cobra(p, 'ma'), poe[k](c, [1, 0.92, 0.6][i]), marcaPeca(c, k, G3[i][0], P[0]), X.atual(), X.guarda(), ef('torque'), revisao(sai, `<p><b>${nm}: feito.</b></p>`));
+      };
+    });
+    ev(h);
+  }
+
+  /* ---------- contas do dono ---------- */
+  const LIN = [
+      ['di', 'Diesel'],
+      ['pe', 'Pedágio'],
+      ['ma', 'Peças e óleo'],
+      ['so', 'Socorro'],
+      ['mu', 'Multas'],
+      ['ip', 'IPVA e seguro'],
+    ],
+    soma = x => LIN.reduce((a, [k]) => a + (x[k] || 0), 0),
+    ln = (a, b, z = '') => `<div class="ln"><span>${a}</span><b class="${z}">${b}</b></div>`;
+  function mesHtml() {
+    const d = V(),
+      x = d && d.mes;
+    if (!x) return '';
+    const l = (x.re || 0) - soma(x);
+    return `<div class="sec">Contas do mês, ${x.n || 0} de ${FRETES_MES} fretes</div>${ln('Recebeu', din(din0(x.re || 0)))}${LIN.filter(([k]) => x[k] >= 1)
+      .map(([k, n]) => ln(n, '- ' + din(din0(x[k]))))
+      .join('')}${ln('Lucro', `${l < 0 ? '- ' : ''}${din(Math.abs(din0(l)))}`, l < 0 ? 'no' : 'ok')}`;
+  }
+  /* chamado na entrega: devolve o resumo do frete e fecha o mês quando chega a hora */
+  function fechaFrete(f, paga) {
+    const d = V(),
+      c = X.C,
+      x = f.cx || {};
+    d.mes = d.mes || { n: 0 };
+    d.mes.re = (d.mes.re || 0) + paga;
+    d.mes.n = (d.mes.n || 0) + 1;
+    const gs = soma(x) + (x.ds || 0) - (x.ma || 0),
+      l = paga - gs;
+    let h = `<div class="sec">Quanto sobrou deste frete</div>${ln('Recebeu', din(paga))}${[...LIN.filter(i => i[0] != 'ma'), ['ds', 'Desgaste de pneu, lona e óleo']]
+      .filter(([k]) => x[k] >= 1)
+      .map(([k, n]) => ln(n, '- ' + din(din0(x[k]))))
+      .join('')}${ln('Lucro', `${l < 0 ? '- ' : ''}${din(Math.abs(din0(l)))}`, l < 0 ? 'no' : 'ok')}`;
+    if (d.mes.n >= FRETES_MES) {
+      const at = d.at;
+      d.at = null;
+      cobra(Math.round((X.preco(c.mod) * 0.006) / 10) * 10, 'ip');
+      d.at = at;
+      const t = mesHtml();
+      h += t.replace(/<div class="sec">.*?<\/div>/, '<div class="sec">Fechou o mês</div>');
+      d.mesA = d.mes;
+      d.mes = { n: 0 };
+    }
+    return h;
+  }
+
+  /* ---------- cliente que volta reclamando ---------- */
+  function garantia(c, nomeP) {
+    if (c.dono != 'cliente' || !c.qp) return;
+    const L = Object.keys(c.qp).filter(k => R() < (c.qp[k] == 'u' ? 0.5 : 0.2));
+    if (!L.length) return;
+    const k = L[(R() * L.length) | 0];
+    (X.S.recl = X.S.recl || []).push({ cli: c.ped.cli, nome: c.nome, pc: nomeP(k), g: c.qp[k], v: Math.max(40, c.qo[k] || 100), em: X.S.feitos + 1 + ((R() * 3) | 0) });
+  }
+  const temReclama = () => (X.S && X.S.recl ? X.S.recl.findIndex(r => r.em <= X.S.feitos) : -1);
+  function reclama(sai) {
+    const S = X.S,
+      i = temReclama(),
+      r = S.recl[i];
+    if (!r) return sai();
+    const us = r.g == 'u',
+      p2 = Math.round((r.v * 0.62) / 5) * 5,
+      fim = t => (S.recl.splice(i, 1), X.guarda(), sai(), diz(t, 6));
+    topo('Cliente voltou', r.nome, null);
+    folha(
+      `<h2>${r.cli} voltou reclamando</h2><p>“A peça ${us ? 'usada' : 'paralela'} que você pôs não durou nada: ${r.pc.toLowerCase()}.”</p><button class="it" id="rc0" style="padding:12px"><div><b>Trocar pela original</b><small>De graça para o cliente. Não volta mais.</small></div><b>${din(r.v)}</b></button><button class="it" id="rc1" style="padding:12px"><div><b>Pôr outra paralela</b><small>Pode voltar de novo.</small></div><b>${din(p2)}</b></button><button class="it" id="rc2" style="padding:12px"><div><b>Não dar garantia</b><small>Você perde ${us ? '3 estrelas' : '2 estrelas'}.</small></div></button>`,
+    );
+    const pg = v => (S.m < v ? (diz('Falta dinheiro.', 3), 0) : ((S.m -= v), X.grana(), ef('moeda'), 1));
+    ev({
+      rc0: () => pg(r.v) && ((S.fama += 1), fim(`${r.cli} gostou da garantia e vai recomendar você.`)),
+      rc1() {
+        if (!pg(p2)) return;
+        R() < 0.4 && S.recl.push({ ...r, g: 'p', em: S.feitos + 2 });
+        fim(`${r.cli} levou o carro, desconfiado.`);
+      },
+      rc2: () => ((S.fama = Math.max(0, S.fama - (us ? 3 : 2))), ef('erro'), fim(`${r.cli} saiu falando mal da oficina.`)),
+    });
+  }
+
+  return {
+    m,
+    estado: c => [pega.pneu(c), pega.lona(c), pega.oleo(c)],
+    revisao,
+    fechaFrete,
+    garantia,
+    temReclama,
+    reclama,
+    quebra,
+    get fm() {
+      return fm && o ? 1 : 0;
+    },
+    set fm(v) {
+      liga(v);
+    },
+    get av() {
+      return q ? NOMEQ[q.t] + ': encoste' : av;
+    },
+    get q() {
+      return q;
+    },
+    get po() {
+      return po;
+    },
+    get bl() {
+      return bl;
+    },
+    BAL,
+    PED,
+    W,
+    novaBlitz,
+    /* meu: veículo do jogador, com desgaste, quebra e fiscalização */
+    entra(c, meu) {
+      this.sai();
+      o = { c, meu, fr: null };
+      q = null;
+      ult = 0;
+      av = '';
+      pd = {};
+      q0 = {};
+      bl = {};
+      for (const k of BAL) bl[k] = { on: R() < 0.6 ? 1 : 0, v: 0, a: 0 };
+      efeitos(0, { v: 0 });
+      botao();
+      if (obras && meu) novaBlitz();
+    },
+    sai() {
+      (parou(), bt && bt.remove(), (bt = null), (fm = 0), (o = null), (q = null), (po = null));
+      fumo && fumo.forEach(s => (s.visible = false));
+    },
+    diesel(v) {
+      o && o.meu && anota('di', v);
+    },
+    /* uma vez por quadro. Devolve o botão que deve aparecer */
+    passo(dt, p) {
+      if (!o) return null;
+      (tB -= dt) < 0 && ((tB = 0.4), lugar());
+      if (!o.meu) return null;
+      q0 = p;
+      o.fr = V() && V().at && p.fr ? V().at : null;
+      (tM += p.dist);
+      ult += p.dist / 1e3;
+      ac += p.dist / 1e3;
+      o.cal = (o.cal || 0) + p.calor;
+      o.arr = (o.arr || 0) + p.arrasta * dt;
+      if (ac > 0.05) {
+        gasta(o.c, ac, { ...p, calor: o.cal, arr: o.arr });
+        sorteiaQ(o.c, ac, { ...p, vkm: ult });
+        ac = o.cal = o.arr = 0;
+      }
+      efeitos(dt, p);
+      vapor(dt, p);
+      const b = beira(dt, p);
+      if (q && Math.abs(p.v) < 0.6) {
+        if (p.lado >= 3.1 || p.fora || q.t == 'junta' || q.tr) return { t: 'Resolver: ' + NOMEQ[q.t].toLowerCase(), f: socorro };
+        return { t: 'Encoste mais no acostamento', f: () => diz('Tire o caminhão da pista antes de descer.', 3) };
+      }
+      return b;
+    },
+  };
+}

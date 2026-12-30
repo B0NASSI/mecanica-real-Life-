@@ -2779,6 +2779,13 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
     let G = (ve + 5) % i;
     E[ve] = Math.abs(n[ve].x * n[G].z - n[ve].z * n[G].x) / (5 * r);
   }
+  // rampa: subida positiva no sentido da estrada
+  let RP = new Float32Array(i);
+  for (let ve = 0; ve < i; ve++) {
+    let G = (ve + 6) % i,
+      $ = (ve - 6 + i) % i;
+    RP[ve] = (c(e[G].x, e[G].z) - c(e[$].x, e[$].z)) / (12 * r);
+  }
   let R = (ve, G) => {
       let $ = (((ve / r) % i) + i) % i,
         me = $ | 0,
@@ -2829,9 +2836,9 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       return (N.push(Z), Z);
     };
   {
-    let ve = u ? 7 : 14,
-      G = u ? 4 : 8,
-      $ = u ? 2 : 5,
+    let ve = u ? 10 : 16,
+      G = u ? 6 : 9,
+      $ = u ? 6 : 7,
       me = ve + G + $,
       Z = 0,
       F = () => ((Z++ + h() * 0.6) / me) * o,
@@ -2875,12 +2882,21 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
     }
   }
   let re = 0,
+    PL = null,
     Ae = null;
   function Me(ve, G) {
     let $ = performance.now() / 1e3,
       me = k_Ov($ - re, 0, 0.1);
     if (((re = $), !me)) return;
     Ae = G || null;
+    // o jogador tambem conta para quem quer ultrapassar
+    PL = null;
+    if (Ae && Ae.ix != null) {
+      let P = e[Ae.ix],
+        I = a[Ae.ix],
+        w = (Ae.X - P.x) * I.x + (Ae.Z - P.z) * I.z;
+      Math.abs(w) < 5.5 && (PL = { s: Ae.ix * r, d: Ae.hx * n[Ae.ix].x + Ae.hz * n[Ae.ix].z > 0 ? 1 : -1, L: Ae.L, par: Math.abs(w) > 2.9 && Math.abs(Ae.v) < 0.5 ? 1 : 0 });
+    }
     let Z = ve.position.x,
       F = ve.position.z,
       P = u ? 300 : 420;
@@ -2906,6 +2922,12 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       R(I.s, j);
       let U = j.i,
         V = I.vm;
+      // caminhao carregado sobe devagar e desce segurando
+      if (w.tipo) {
+        let sb = RP[U] * I.d;
+        sb > 0.02 && (V *= Math.max(w.tipo == 2 ? 0.36 : 0.52, 1 - sb * (w.tipo == 2 ? 7 : 5)));
+        sb < -0.03 && (V *= w.tipo == 2 ? 0.68 : 0.82);
+      }
       (S[U] && (V = Math.min(V, 10.5)), (V = Math.min(V, Math.sqrt(2.6 / (E[U] + 0.0015)))));
       let k = V;
       if (I.modo == 0 && I.d == 1 && w.tipo > 0) {
@@ -2924,12 +2946,22 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       }
       I.modo == 2 && ((k = Math.min(k, 9)), Math.abs(I.lat - 2) < 0.25 && ((I.modo = 0), (I.nao = null)));
       let q = 1e9,
+        qv = 0,
         K = 0;
       for (let Ee of N)
         if (Ee !== I && Ee.d == I.d && Math.abs(Ee.lat - I.lat) < 2.6) {
           let pe = C(Ee.s, I.s, I.d) - (Ee.M.L / 2 - Ee.M.cx) - (w.L / 2 + w.cx);
-          pe < q && ((q = pe), (K = Ee.v));
+          pe < q && ((q = pe), (K = Ee.v), (qv = Ee));
+        } else if (Ee !== I && Ee.d != I.d && (Ee.ult || I.ult) && Math.abs(Ee.lat + I.lat) < 2.4) {
+          // de frente com quem esta ultrapassando: os dois freiam
+          let pe = C(Ee.s, I.s, I.d) - (Ee.M.L / 2 + Math.abs(Ee.M.cx)) - (w.L / 2 + Math.abs(w.cx));
+          pe < 90 && pe / 2 < q && ((q = pe / 2), (K = 0));
         }
+      // caminhao parado no acostamento: desvia um pouco e passa
+      if (PL && I.modo == 0 && !I.ult) {
+        let Ee = C(PL.s, I.s, I.d);
+        PL.par && PL.d == I.d && (Ee < 45 || Ee > o - PL.L / 2 - w.L / 2 - 3) ? (I.latT = 0.5) : I.latT == 0.5 && (I.latT = 2);
+      } else !PL && I.latT == 0.5 && (I.latT = 2);
       if (Ae) {
         let Ee = Ae.X - I.x,
           pe = Ae.Z - I.z,
@@ -2937,7 +2969,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
           He = -Ee * I.hz + pe * I.hx;
         if (Ue > 0 && Ue < 70 && Math.abs(He) < 2.4 + Math.min(1.2, Ue * 0.02)) {
           let Ve = Ue - (w.L / 2 + w.cx) - Ae.L / 2;
-          (Ve < q && ((q = Ve), (K = Math.max(0, Ae.v * (Ae.hx * I.hx + Ae.hz * I.hz)))),
+          (Ve < q && ((q = Ve), (qv = 1), (K = Math.max(0, Ae.v * (Ae.hx * I.hx + Ae.hz * I.hz)))),
             Ve < 9 &&
               I.v < 0.6 &&
               ((I.bz += me),
@@ -2947,7 +2979,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       if (I.modo == 0 && w.tipo < 2) {
         let Ee = pe => (((U + I.d * pe) % i) + i) % i;
         if (I.ult) {
-          k = V * 1.15;
+          k = V * (w.tipo ? 1.15 : 1.35);
           let pe = 1,
             Ue = 0;
           for (let He of N)
@@ -2955,20 +2987,32 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
               if (He.d == I.d) {
                 if (Math.abs(He.lat - 2) < 1.4) {
                   let Ve = C(He.s, I.s, I.d);
-                  (Ve < He.M.L / 2 - He.M.cx + (w.L / 2 + w.cx) + 7 || Ve > o - (w.L / 2 - w.cx) - (He.M.L / 2 + He.M.cx) - 7) && (pe = 0);
+                  (Ve < He.M.L / 2 - He.M.cx + (w.L / 2 + w.cx) + 3 || Ve > o - (w.L / 2 - w.cx) - (He.M.L / 2 + He.M.cx) - 7) && (pe = 0);
                 }
-              } else C(He.s, I.s, I.d) < 110 && (Ue = 1);
-          (pe || Ue || S[Ee(25)]) && ((I.ult = 0), (I.latT = 2));
-        } else if ((q < 16 && K < V - 3 && !S[U] && E[U] < 0.003 ? (I.pres = (I.pres || 0) + me) : (I.pres = 0), I.pres > 4)) {
-          let pe = !S[Ee(40)] && !S[Ee(90)] && E[Ee(40)] < 0.003 && E[Ee(80)] < 0.003;
-          if ((Ae && k_b6(Ae.X - I.x, Ae.Z - I.z) < 330 && (pe = 0), pe))
-            for (let Ue of N) Ue !== I && (Ue.d != I.d ? C(Ue.s, I.s, I.d) < 230 : Ue.ult) && (pe = 0);
+              } else C(He.s, I.s, I.d) < 130 && (Ue = 1);
+          if (PL)
+            if (PL.d == I.d) {
+              let Ve = C(PL.s, I.s, I.d);
+              (Ve < PL.L / 2 + (w.L / 2 + w.cx) + 8 || Ve > o - (w.L / 2 - w.cx) - PL.L - 8) && (pe = 0);
+            } else C(PL.s, I.s, I.d) < 140 && (Ue = 1);
+          // so termina depois de passar quem estava na frente
+          I.tu = (I.tu || 0) + me;
+          if (I.ult == 1) {
+            let Ve = I.av == 1 ? (PL ? C(PL.s, I.s, I.d) : o) : I.av ? C(I.av.s, I.s, I.d) : o;
+            Ve < o / 2 && (I.tu < 16 ? (pe = 0) : (I.ult = 2));
+          }
+          // so volta para a mao quando cabe; com gente vindo e sem vaga, freia e entra atras
+          pe ? ((I.ult = 0), (I.latT = 2)) : (Ue || S[Ee(25)] || I.ult == 2) && ((I.ult = 2), (k = Math.min(k, Math.max(2.5, V * 0.45))));
+        } else if ((q < 16 && K < V - 3 && !S[U] && E[U] < 0.0045 ? (I.pres = (I.pres || 0) + me) : (I.pres = 0), I.pres > 4)) {
+          let pe = !S[Ee(40)] && !S[Ee(90)] && E[Ee(40)] < 0.0045 && E[Ee(80)] < 0.0045;
+          if ((PL && PL.d != I.d && C(PL.s, I.s, I.d) < 420 && (pe = 0), pe))
+            for (let Ue of N) Ue !== I && (Ue.d != I.d ? C(Ue.s, I.s, I.d) < 400 || Ue.ult && C(Ue.s, I.s, I.d) < 700 : Ue.ult || (Ue !== qv && C(Ue.s, qv == 1 ? PL ? PL.s : I.s : qv.s, I.d) < 26 + w.L + Ue.M.L)) && (pe = 0);
           if (pe)
             for (let Ue of ne) {
               let He = C(Ue.s, I.s, I.d);
               (He < 200 || He > o - 80) && (pe = 0);
             }
-          ((I.pres = pe ? 0 : 2), pe && ((I.ult = 1), (I.latT = -2)));
+          ((I.pres = pe ? 0 : 2), pe && ((I.ult = 1), (I.tu = 0), (I.av = qv), (I.latT = -2)));
         }
       }
       if (q < 1e8) {
@@ -2996,6 +3040,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
   }
   return {
     passo: Me,
+    M: x,
     parados: X,
     perto: (ve, G, $) => {
       let me = [];
@@ -3937,7 +3982,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         filas: p,
         parados: A,
       })),
-      b.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length, ef: oe.ef } : null));
+      b.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length + (oe.carreta ? 10 : 0), ix: K, ef: oe.ef } : null));
     let tt = k_Fa ? 300 : 400;
     for (let ft of y) ft.g.visible = Math.hypot(ft.x - Ce.position.x, ft.z - Ce.position.z) < ft.r + tt;
   }
@@ -4227,7 +4272,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Lt = Rt
           ? `<b style="font-size:15px">${Rt.st ? 'Entregar' : 'Carregar'}: ${Nt.n}</b><br>${ft.cg(Rt).n}, ${String(Rt.t).replace('.', ',')} t${Rt.prazo ? `, ${(rn / 60) | 0}:${String(Math.floor(rn % 60)).padStart(2, '0')}` : ''}${Rt.st && Rt.dano > 0.04 ? `, carga ${Math.round((1 - Rt.dano) * 100)}%` : ''}`
           : '<b style="font-size:15px">Sem carga</b><br>Pare e toque para ver fretes';
-      (tFr > 0.55 && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ff8a5a">Freio quente: reduza a marcha</b>`), Lt != vTx && ((vTx = Lt), (vEl.innerHTML = Lt)));
+      (oe.es && oe.es.av && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${oe.es.av}</b>`),
+        tFr > 0.55 && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ff8a5a">Freio quente: ${oe.es && oe.es.fm ? 'reduza a marcha' : 'use o freio motor'}</b>`),
+        Lt != vTx && ((vTx = Lt), (vEl.innerHTML = Lt)));
       return St;
     };
   function Ze() {
@@ -4314,6 +4361,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     ponto,
     distancia: (Ce, tt) => LI.dist(Ce.x, Ce.z, tt.x, tt.z),
     descarrega,
+    repesa(f) {
+      oe && ((oe.k.m = oe.k.m0 + pesoMais(f, 1)), J && J.peso());
+    },
     get pausa() {
       return pausa;
     },
@@ -4449,6 +4499,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     sai() {
       (oe && descarrega(1), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
       if ((qe(), g && g.fecha(), !!oe)) {
+        oe.es && oe.es.sai();
+        oe.eng.fmt = 0;
         ((oe.eng.rpmImposta = null), (oe.eng.vento = 0));
         for (let Ce of oe.car.userData.wheels) ((Ce.rotation.y = 0), (Ce.rotation.x = 0));
         (oe.car.rotation.set(0, 0, 0), (oe.pn.innerHTML = ''), (oe.pd.className = 'hide'), (oe.pd.innerHTML = ''), n.fora(!1));
@@ -4511,6 +4563,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             ? (J.marcha(1, me), (pe = 0.7))
             : Xe > J.sai && De < En * 0.46 && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.82
               ? (J.marcha(-1, me), (pe = 0.6))
+              : oe.es && oe.es.fm && !ot && Xe > 2 && me > 6.5 && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.9
+                ? (J.marcha(-1, me), (pe = 0.55))
               : me < 0.3 && !ot && (J.mar = 0)
           : ot && ((J.mar = J.sai - 1), J.marcha(1, Math.max(0, me)), (pe = 0.7));
       }
@@ -4523,6 +4577,16 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Ea = (ve - s[K].x) * u[K].x + (G - s[K].z) * u[K].z,
         Gn = !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) && !m.some(De => x(ve - De[0], G - De[1]) < De[2]) ? Math.abs(Ea) > k_Bv / 2 + 1 : 0;
       terra = !Gn && Math.abs(Ea) > k_Bv / 2 + 1 && LI.perto(ve, G).d < 60 && !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) ? 1 : 0;
+      let calor = 0,
+        d0 = de,
+        fmF = 0,
+        freioMotor = ped => {
+          if (!oe.es || !oe.es.fm || ped > 0.05 || !J.mar || !ft.ligado || (J.auto ? 0 : k > 0.5) || me < 0.6) return (fmF = 0);
+          // segura mais quanto mais alto o giro. Peso acima do limite passa do que ele aguenta
+          let r = k_Pr((((me / Rt.r) * 60 * Rt.g[J.mar - 1] * Rt.f) / (2 * k_vi) - ft.est.lenta) / (En - ft.est.lenta), 0, 1.1),
+            ex = oe.vida && oe.vida.fr && oe.vida.fr.st ? (oe.vida.fr.ex || 0) * 1e3 : 0;
+          return (fmF = (Rt.m - ex) * (0.35 + 0.75 * r) * k_Pr(me / 5, 0, 1));
+        };
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
@@ -4532,9 +4596,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         let Je = J.mu * (Gn ? 0.68 : terra ? 0.8 : 1) * (1 - 0.12 * oe.mc.quica),
           lt = Je * Ua,
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
-          vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)),
+          vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
           ct = Math.min(0.6, Math.atan((Lt * 1.28 * lt) / Math.max(me * me, 1))),
-          yt = I * ct + oe.mc.puxa * 0.0022 * Math.min(1, Math.abs(me) / 12);
+          yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
           ((me += k_Pr((gt ? -2.4 : 0) - me, -Dn * 1.1, Dn * 3)),
             (Z += ((me / Lt) * Math.tan(yt) - Z) * Math.min(1, Dn * 8)),
@@ -4545,14 +4609,20 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           let Mt = J.passo(Dn, Math.max(0, me), ot, gt, k),
             xt = gt * Math.min(vt, Rt.m * lt * 0.97),
             gn = 0.6 * Rt.cx * Rt.A * me * me + (me > 0.05 ? Rt.m * Ua * (Gn ? 0.09 : terra ? 0.024 : 0.014) : 0),
-            ln = Mt;
+            ln = Mt - freioMotor(ot);
+          oe.es && me > 0.05 && (gn += Rt.m * oe.es.m.arr);
           (Gn && Mt > Rt.m * Ua * 0.26 && (ln = Rt.m * Ua * 0.26), (J.lat = k_Pr(Math.abs(Z * me) / lt, 0, 0.98)));
           let pn = (me / Lt) * Math.tan(yt),
             ea = Math.abs(pn * me) / lt;
           (ea > 1 && ((pn /= ea), (J.pat = 1)),
             (Z += (pn - Z) * Math.min(1, Dn * 8)),
-            (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * (oe.vida ? 0.5 : 0.15) : 0)) * Dn)));
-          tFr = oe.vida ? k_Pr(tFr + ((xt * me) / (Rt.m0 * 900 + (Rt.m - Rt.m0) * 250) - tFr * (0.012 + me * 0.0009)) * Dn, 0, 1.1) : 0;
+            (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * (oe.vida ? (yn < 0 ? 0.5 + 0.3 * k_Pr((Rt.m - Rt.m0) / 6e3, 0, 1) : 0.5) : 0.15) : 0)) * Dn)));
+          {
+            // descendo carregado a lona nao tem folga para esfriar
+            let cal = ((xt * me) / (Rt.m0 * 900 + (Rt.m - Rt.m0) * 250)) * (yn < -0.035 && Rt.m > Rt.m0 * 1.2 ? 4.5 : 1);
+            calor += cal * Dn;
+            tFr = oe.vida ? k_Pr(tFr + (cal - tFr * (0.012 + me * 0.0009)) * Dn, 0, 1.1) : 0;
+          }
         }
         if ((($ -= Z * Dn), (ve += Math.cos($) * me * Dn), (G -= Math.sin($) * me * Dn), oe.carreta)) {
           let Mt = $ - Qe;
@@ -4672,12 +4742,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       {
         let De = oe.c,
           $e = R(De.mod),
-          Xe = C[Wn ? 'd' : 'g'];
+          Xe = oe.vida ? 6.1 : C[Wn ? 'd' : 'g'],
+          cb0 = De.comb;
         if (
           ((De.comb = Math.max(
             0,
             De.comb - (((((Math.abs(me) * Ce) / 1e3) * 28) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.012 : 0)) / $e,
           )),
+          oe.es && oe.es.diesel(Math.max(0, cb0 - De.comb) * $e * Xe),
           De.comb <= 0 && !D && ((D = 1), (Se = 3), ft.desliga(), oe.diz('Acabou o combust\xEDvel.', 4)),
           D && (Se -= Ce) < 0 && !ue)
         ) {
@@ -4754,6 +4826,30 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         let vS = oe.vida ? vidaPasso(Ce, oe.carreta) : 0;
         if (pausa || !oe) return;
         vS && !Pe && (gn = vS);
+        let eS = oe.es
+          ? oe.es.passo(Ce, {
+              x: ve,
+              z: G,
+              v: me,
+              hx: Math.cos($),
+              hz: -Math.sin($),
+              len: rn.length,
+              dist: de - d0,
+              calor,
+              arrasta: Math.max(0, Math.abs(Z * me) - 2.2) + (J.pat ? 3 : 0),
+              hot: tFr,
+              terra,
+              sobe: yn,
+              naCid: k_zs(ve, G),
+              naPista: !terra && Math.abs(Ea) < 6,
+              lado: Math.abs(Ea),
+              fora: terra || Gn || Me(ve, G) || Ae(ve, G),
+              fr: !!(oe.vida && oe.vida.fr),
+            })
+          : null;
+        if (pausa || !oe) return;
+        ft.fmt = fmF > 0 ? k_Pr(fmF / (Rt.m * 0.6), 0.35, 1) : 0;
+        eS && !Pe && ((gn = 9), xt && xt._r != eS.t && ((xt._r = eS.t), (_e = -1)));
         oe.vida && poeira(Ce, rn.length);
         vS == 8 && xt && (xt.textContent = `${oe.vida.fr.st ? 'Descarregando' : 'Carregando'}: ${Math.round((1 - vz / 5) * 100)}%`);
         xt &&
@@ -4771,6 +4867,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
                   }))
               : gn == 8
                 ? (xt.onclick = null)
+              : gn == 9
+                ? ((xt.textContent = eS.t), (xt.onclick = eS.f))
               : gn == 6
                 ? ((xt.textContent = 'Soltar o caminh\xE3o aqui' + (k_Fa ? '' : ' (T)')), (xt.onclick = () => ne()))
                 : gn == 5
@@ -4827,7 +4925,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (at.rotation.y = $));
       let _t = k_Pr((Z * me) / 9.8, -1, 1);
       if (
-        ((ce += (-_t * (0.035 + 0.03 * oe.mc.quica) - ce) * Math.min(1, Ce * 6)),
+        ((ce += (-_t * (0.035 + 0.03 * oe.mc.quica) + (oe.es ? oe.es.m.tomba : 0) - ce) * Math.min(1, Ce * 6)),
         (W += ((ot && J.mar && me < 30 ? 0.01 : 0) - gt * 0.012 * (me > 1) - W) * Math.min(1, Ce * 5)),
         (at.rotation.x = ce - kt),
         (at.rotation.z = W + Xt),
