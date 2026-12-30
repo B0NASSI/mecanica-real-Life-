@@ -2435,6 +2435,7 @@ function criaPatio(t) {
       s('O cavalo ainda est\xE1 na oficina. Termine o servi\xE7o dele e entregue l\xE1 dentro primeiro.', 6);
       return;
     }
+    engataPronto(ee);
     if (!Y(ee)) {
       s('Falta engatar o cavalo. V\xE1 at\xE9 a frente da carreta.', 6);
       return;
@@ -2469,11 +2470,8 @@ function criaPatio(t) {
     }
     Nt(L, 0);
   }
-  function Nt(L, se) {
-    let ee = u(),
-      ke = ee.vg[L];
-    if (!ke) return t.casa();
-    t.modo('lista');
+  // conta da entrega de uma vaga, sem mexer em nada
+  function contaVaga(ke, se) {
     let ae = ke.ext.filter(Xe => Z(ke, Xe) >= 0.5),
       je = ae.reduce(
         (Xe, Je) =>
@@ -2487,13 +2485,26 @@ function criaPatio(t) {
       we = ae.length == ke.ext.length ? 3 : ae.length ? 2 : ke.ext.length > 1 ? 1 : 2,
       De = Math.round((ke.pay * (we == 3 ? 1.1 : 1)) / 10) * 10,
       $e = ke.mec ? Math.round((De * (En(ke.mec) || { pc: 0.3 }).pc) / 5) * 5 : 0;
-    ((t.S.m += De - ke.sinal + je + se - $e),
-      (t.S.fama += we),
-      t.S.feitos++,
-      ee.n++,
-      (ee.vg[L] = null),
-      q(),
-      l(we > 1 ? 'vitoria' : 'moeda'),
+    return { ae, je, we, De, $e, m: De - ke.sinal + je + se - $e };
+  }
+  // fecha o serviço da vaga: dinheiro, fama e vaga livre
+  function fechaVaga(L, se) {
+    let ee = u(),
+      ke = ee.vg[L],
+      k = contaVaga(ke, se);
+    ((t.S.m += k.m), (t.S.fama += k.we), t.S.feitos++, ee.n++, (ee.vg[L] = null), q());
+    return k;
+  }
+  // vaga que o mecânico terminou: cavalo ainda no box segura a carreta
+  let prontoVaga = ke => ke && ke.mec && ke.feito && !P(ke) && !ke.culpa.some(je => Z(ke, je) < 0.5);
+  // quem fez o serviço também engata o cavalo
+  let engataPronto = ke => ke.mec && ke.feito && !de(ke) && !Y(ke) && (ke.eng = 3);
+  function Nt(L, se) {
+    let ke = u().vg[L];
+    if (!ke) return t.casa();
+    t.modo('lista');
+    let { ae, je, we, De, $e } = fechaVaga(L, se);
+    (l(we > 1 ? 'vitoria' : 'moeda'),
       t.guarda(),
       r('Entrega', k_no[ke.tipo].n, null),
       i(
@@ -2566,7 +2577,7 @@ function criaPatio(t) {
           : PECAS_RODA[se.slice(3)],
     Ht = L => {
       if (L.mec && !L.feito) return `${(En(L.mec) || { n: 'O mec\xE2nico' }).n} est\xE1 nessa carreta. Pegue outra vaga enquanto isso.`;
-      if (L.sc && L.eng != null && L.eng < 3 && !de(L))
+      if (L.sc && L.eng != null && L.eng < 3 && !de(L) && !(L.mec && L.feito))
         return 'O cavalo j\xE1 saiu do box. V\xE1 at\xE9 a frente da carreta e engate: pino-rei, mangueiras e p\xE9 de apoio, nessa ordem.';
       let se = L.culpa.filter(ae => Z(L, ae) < 0.5);
       if (!se.length) return 'O que o cliente reclamou est\xE1 resolvido. Entregue, ou confira o resto: achado extra vale estrela.';
@@ -2627,7 +2638,7 @@ function criaPatio(t) {
       (ee.pg = 1),
       Vn(b[L]),
       l('vitoria'),
-      s(`${ke.n} terminou o servi\xE7o da vaga ${L + 1}. \xC9 s\xF3 entregar ao cliente.`, 7),
+      s(`${ke.n} terminou o servi\xE7o da vaga ${L + 1}. Toque em Prontos para despachar.`, 7),
       q(),
       t.guarda());
   }
@@ -3240,6 +3251,28 @@ function criaPatio(t) {
     junto: ft,
     preso: de,
     recebe: Nt,
+    // o que os mecânicos já terminaram (ok) e o que ainda está com eles
+    comMec() {
+      let L = u();
+      return !L
+        ? []
+        : L.vg.flatMap((ke, i) => {
+            if (!ke || !ke.mec || ke.meu) return [];
+            let ok = prontoVaga(ke),
+              k = ok && contaVaga(ke, 0);
+            return [{ i, nome: ke.cj ? X(ke.mod) + ' ' + k_no[ke.tipo].n.toLowerCase() : k_no[ke.tipo].n, cli: ke.cli, mec: (En(ke.mec) || { n: 'mecânico' }).n, pg: ke.pg || 0, ok, preso: ok && de(ke) ? ke.sc : 0, m: ok ? k.m : 0, st: ok ? k.we : 0 }];
+          });
+    },
+    nProntos() {
+      let L = u();
+      return L ? L.vg.reduce((n, ke) => n + (prontoVaga(ke) && !ke.meu && !de(ke) ? 1 : 0), 0) : 0;
+    },
+    despacha(i) {
+      let ke = u().vg[i];
+      if (!prontoVaga(ke) || de(ke)) return null;
+      engataPronto(ke);
+      return fechaVaga(i, 0);
+    },
     engate: Lt,
     equipe: Gn,
     escalaBox: dt,

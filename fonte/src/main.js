@@ -1236,6 +1236,9 @@ function topo(t, s, bk) {
     (volta = bk),
     ($('gr').innerHTML = S ? `${din(S.m)}<small>\u2605 ${S.fama}</small>` : ''));
 }
+$('prt').onclick = () => {
+  mode == 'casa' && (ef('encaixa'), $('prt').classList.add('hide'), telaProntos());
+};
 $('bk').onclick = () => {
   (ef('porta'), volta && volta());
 };
@@ -1520,6 +1523,7 @@ function casa() {
             : `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div>`) +
           `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}</div><div class="sec">Oficina</div>`
         : '<p>O box est\xE1 livre. Escolha um cliente ou compre um carro para restaurar.</p>') +
+        (nProntos() ? `<button id="prm" class="a big w" style="width:100%;margin-bottom:10px">Serviços prontos (${nProntos()})</button>` : '') +
         (S.vida ? `<button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button>` : '') +
         `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${SALA.botao()}${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
     ),
@@ -1550,6 +1554,7 @@ function casa() {
       t1: TU.tela,
       t2: TU.entra,
       a4: entrega,
+      prm: telaProntos,
       v1: () => VIDA.tela(),
       vo: () => SALA.tela(casa),
       b1: clientesGalpao,
@@ -1626,6 +1631,7 @@ function htmlMecanico(t) {
         : '';
 }
 function lanternas(t) {
+  botaoProntos(t);
   if (car && car.userData.lg && C && C.lan) {
     let a = C.lan,
       i = car.userData.lg,
@@ -1636,7 +1642,7 @@ function lanternas(t) {
   if (!e) return;
   let n = e.ped;
   if (((n.mpg = Math.min(1, (n.mpg || 0) + t / (n.mdur || 200))), !(n.mpg < 1 || mode != 'casa'))) {
-    ((n.mecOk = 1), (e.off = {}));
+    ((n.mecOk = 1), (e.off = {}), (e.ar = 0));
     for (let a of n.culpa || []) a[0] != '#' && a in e.p && (e.p[a] = 1);
     ((n.pay = Math.round((n.pay * (1 - (n.mpc || 0.3))) / 5) * 5),
       (S.pat.boxMec = null),
@@ -1644,7 +1650,7 @@ function lanternas(t) {
       ef('vitoria'),
       telaBox(),
       diz(
-        `${n.mn} terminou o ve\xEDculo de ${n.cli} e fica com ${Math.round((n.mpc || 0.3) * 100)}% do servi\xE7o. Entregue ao cliente.`,
+        `${n.mn} terminou o ve\xEDculo de ${n.cli} e fica com ${Math.round((n.mpc || 0.3) * 100)}% do servi\xE7o. Toque em Prontos para despachar.`,
         9,
       ),
       guarda());
@@ -3583,6 +3589,132 @@ function guia(o) {
     id_2 = id == '#oleo';
   return `<p class="nel"><b>Mestre Nelson:</b> ${(id_2 ? c.fl.oleo.q > 0.6 && c.fl.oleo.n > 0.6 : id && !c.off[id] && c.p[id] > 0.58) && !falta(c).length ? (o == 'casa' ? 'Agora entregue o caminh\xE3o.' : 'Resolvido. Toque em Voltar e entregue o caminh\xE3o.') : id_2 ? (o == 'casa' ? 'Vamos come\xE7ar pelo simples. Entre em Motor e abra Fluidos.' : 'Em Fluidos, puxe a vareta. \xD3leo preto e baixo pede troca, n\xE3o s\xF3 completar. Troque o \xF3leo e entregue o caminh\xE3o.') : o == 'casa' ? 'Vamos achar o defeito. Entre em Motor.' : o == 'diag' ? 'D\xEA a partida e cancele um cilindro por vez. Naquele em que nada mudar, est\xE1 o problema. Desligue e confirme em Fa\xEDsca.' : 'Comece por Diagn\xF3stico. Quando souber o cilindro, volte aqui, toque em Tirar e tire o cabo e a vela dele. Troque a vela, toque em Montar e monte tudo.'}</p>`;
 }
+/* nota de um conserto: peças reclamadas, regulagem, níveis e aperto */
+function avalia(c) {
+  let p = c.ped,
+    q = 1,
+    l = [];
+  let cu = (p.culpa || []).map(id => [nomeP(id), V(c, id) >= 0.58 ? 1 : 0]),
+    g = regula(c).map(o => [o[0], o[1] ? 1 : o[2] * 0.6]);
+  l = [...cu, ...g];
+  let res = cu.every(o => o[1] == 1),
+    G = n => (g.find(o => o[0].startsWith(n)) || [0, 1])[1],
+    rk = (p.k || []).every(k =>
+      /^d?(ponto|atras)$/.test(k)
+        ? G('Ponto') == 1
+        : k == 'rico' || k == 'carb'
+          ? G('Mistura') >= 0.45
+          : k == 'ddeb'
+            ? G('D\xE9bito') >= 0.45
+            : k == 'valvulas' || k == 'valvpresa'
+              ? G('Folga') == 1
+              : !0,
+    ),
+    mg = g.length ? g.reduce((a, o) => a + o[1], 0) / g.length : 1;
+  q = res && rk ? (p.tipo == 'regula' ? mg : 0.72 + 0.28 * mg) : 0.2;
+  {
+    let b = MEC.baixo(c),
+      k = '#' + b;
+    if (
+      (b && !(p.culpa || []).includes(k) && ((q -= 0.15), l.push([b == 'oleo' ? 'N\xEDvel do \xF3leo' : 'N\xEDvel da \xE1gua', 0])),
+      ch(c).mexeu && !(p.culpa || []).includes('#alinha'))
+    ) {
+      let a = val(c, '#alinha') == 1;
+      (a || (q -= 0.12), l.push(['Alinhamento', a ? 1 : 0]));
+    }
+  }
+  let ru = Object.values(c.tq).filter(v => v == 'ruim').length;
+  ru && ((q -= 0.12 * ru), l.push(['Aperto dos parafusos', cl(1 - ru * 0.3, 0, 1)]));
+  return [q, l];
+}
+function contaBox(c, q) {
+  let p = c.ped,
+    st = q >= 0.93 ? 3 : q >= 0.75 ? 2 : 1,
+    pg =
+      Math.round(
+        (p.pay * (0.7 + 0.3 * q) * (st == 3 ? 1.12 : 1) * (p.dicaU ? 0.92 : 1) * (p.tipo == 'lata' && PATIO.tem('cabine') ? 1.2 : 1)) / 5,
+      ) * 5,
+    l_2 = c.ub ? c.ub.ext.filter(u => c.ub.g[u] >= 0.5) : [],
+    d = l_2.length * 140;
+  return { st, pg, l_2, d, m: Math.max(0, pg - (p.sinal || 0)) + d };
+}
+function fechaBox(c, { st, pg, d }) {
+  ((S.m += Math.max(0, pg - (c.ped.sinal || 0)) + d),
+    (S.fama += st),
+    S.feitos++,
+    (S.enc = Math.min(3, (S.enc ?? 1) + 1)),
+    (S.rv = {}),
+    S.carros.splice(S.carros.indexOf(c), 1),
+    (S.ativo = Math.max(0, C && C !== c ? S.carros.indexOf(C) : 0)));
+}
+/* ---- Prontos: despacha de qualquer lugar o que os mecânicos terminaram ---- */
+const boxPronto = c => c.dono == 'cliente' && c.ped && c.ped.mecOk && !falta(c).length;
+const nProntos = () => (S ? S.carros.filter(boxPronto).length + PATIO.nProntos() : 0);
+function listaProntos() {
+  let l = S.carros
+    .filter(c => c.dono == 'cliente' && c.ped && c.ped.mec)
+    .map(c => {
+      let ok = boxPronto(c),
+        k = ok && contaBox(c, Math.max(avalia(c)[0], c.ped.mq || 0.8));
+      return { c, onde: 'Box', nome: c.nome, cli: c.ped.cli, mec: c.ped.mn, pg: c.ped.mpg || 0, ok, preso: 0, falta: c.ped.mecOk && !ok, m: ok ? k.m : 0, st: ok ? k.st : 0, k };
+    });
+  return [...l, ...PATIO.comMec().map(v => ({ ...v, onde: 'Vaga ' + (v.i + 1) }))];
+}
+function despacha(v) {
+  if (!v.c) return PATIO.despacha(v.i);
+  if (!S.carros.includes(v.c)) return null;
+  if (v.c === C) (desligaMotor(), tiraCarro(), (C = null));
+  fechaBox(v.c, v.k);
+  return v.k;
+}
+function telaProntos() {
+  mode = 'lista';
+  let l = listaProntos(),
+    vai1 = l.filter(v => v.ok && !v.preso),
+    // carreta que só espera o cavalo, e o cavalo também está pronto: sai junto em "todos"
+    vai2 = l.filter(v => v.ok && v.preso && vai1.some(o => o.c && o.c.id == v.preso)),
+    outros = l.filter(v => !vai1.includes(v)),
+    tot = [...vai1, ...vai2].reduce((n, v) => n + v.m, 0),
+    solta = f => {
+      let n = 0,
+        m = 0,
+        e = 0;
+      for (let v of f) {
+        let k = despacha(v);
+        k && (n++, (m += v.m), (e += v.st));
+      }
+      (ef(n > 1 || e > 1 ? 'vitoria' : 'moeda'), guarda(), nProntos() ? telaProntos() : telaBox());
+      diz(`${n > 1 ? n + ' serviços despachados' : f[0].cli + ' levou o veículo'}: ${m < 0 ? '−' : '+'} ${din(Math.abs(m))} e ${e} ${e > 1 ? 'estrelas' : 'estrela'}.`, 5);
+    },
+    m = {};
+  (topo('Serviços prontos', 'Despache daqui mesmo', telaBox),
+    folha(
+      (vai1.length
+        ? vai1
+            .map((v, n) => ((m['dp' + n] = () => solta([v])), `<div class="it"><div><b>${v.nome}</b><small>${v.onde} · ${v.cli} · feito por ${v.mec}<br>${'★'.repeat(v.st)}${'☆'.repeat(3 - v.st)} · a receber ${din(v.m)}</small></div><button id="dp${n}" class="p">Despachar</button></div>`))
+            .join('')
+        : '<p>Nada pronto agora. Quando um mecânico terminar, o serviço aparece aqui.</p>') +
+        (outros.length
+          ? '<div class="sec">Ainda na oficina</div>' +
+            outros
+              .map(
+                v =>
+                  `<div class="ln"><span>${v.onde}: ${v.nome}</span><b>${v.preso ? (vai2.includes(v) ? 'Sai com o cavalo' : 'Espera o cavalo') : v.falta ? 'Falta montar peça' : Math.round(v.pg * 100) + '%'}</b></div>`,
+              )
+              .join('')
+          : '') +
+        (vai1.length + vai2.length > 1 ? `<div class="pe"><button id="dpt" class="a big w">Despachar todos (${vai1.length + vai2.length}), ${din(tot)}</button></div>` : ''),
+    ),
+    ev({ ...m, dpt: () => solta([...vai1, ...vai2]) }));
+}
+let prT = 0;
+function botaoProntos(t) {
+  if ((prT -= t) > 0) return;
+  prT = 0.4;
+  let n = mode == 'casa' ? nProntos() : 0,
+    b = $('prt');
+  (b.classList.toggle('hide', !n), n && b.dataset.n != n && ((b.dataset.n = n), (b.innerHTML = `<b>${n}</b>${n > 1 ? 'Prontos' : 'Pronto'}`)));
+}
 function entrega() {
   let c = C,
     p = c.ped,
@@ -3639,37 +3771,7 @@ function entrega() {
     let g = p.req.find(r => r.cv);
     q = l.every(o => o[1]) ? (g ? 0.84 + 0.16 * cl((c.tn.cv / g.cv - 1) / 0.035, 0, 1) : 1) : 0.2;
   } else {
-    let cu = (p.culpa || []).map(id => [nomeP(id), V(c, id) >= 0.58 ? 1 : 0]),
-      g = regula(c).map(o => [o[0], o[1] ? 1 : o[2] * 0.6]);
-    l = [...cu, ...g];
-    let res = cu.every(o => o[1] == 1),
-      G = n => (g.find(o => o[0].startsWith(n)) || [0, 1])[1],
-      rk = (p.k || []).every(k =>
-        /^d?(ponto|atras)$/.test(k)
-          ? G('Ponto') == 1
-          : k == 'rico' || k == 'carb'
-            ? G('Mistura') >= 0.45
-            : k == 'ddeb'
-              ? G('D\xE9bito') >= 0.45
-              : k == 'valvulas' || k == 'valvpresa'
-                ? G('Folga') == 1
-                : !0,
-      ),
-      mg = g.length ? g.reduce((a, o) => a + o[1], 0) / g.length : 1;
-    q = res && rk ? (p.tipo == 'regula' ? mg : 0.72 + 0.28 * mg) : 0.2;
-    {
-      let b = MEC.baixo(c),
-        k = '#' + b;
-      if (
-        (b && !(p.culpa || []).includes(k) && ((q -= 0.15), l.push([b == 'oleo' ? 'N\xEDvel do \xF3leo' : 'N\xEDvel da \xE1gua', 0])),
-        ch(c).mexeu && !(p.culpa || []).includes('#alinha'))
-      ) {
-        let a = val(c, '#alinha') == 1;
-        (a || (q -= 0.12), l.push(['Alinhamento', a ? 1 : 0]));
-      }
-    }
-    let ru = Object.values(c.tq).filter(v => v == 'ruim').length;
-    ru && ((q -= 0.12 * ru), l.push(['Aperto dos parafusos', cl(1 - ru * 0.3, 0, 1)]));
+    [q, l] = avalia(c);
   }
   if ((p.mecOk && ((q = Math.max(q, p.mq || 0.8)), (l = l.map(u => [u[0], 1]))), q < 0.45)) {
     (folha(
@@ -3684,20 +3786,8 @@ function entrega() {
       larga());
     return;
   }
-  let st = q >= 0.93 ? 3 : q >= 0.75 ? 2 : 1,
-    pg =
-      Math.round(
-        (p.pay * (0.7 + 0.3 * q) * (st == 3 ? 1.12 : 1) * (p.dicaU ? 0.92 : 1) * (p.tipo == 'lata' && PATIO.tem('cabine') ? 1.2 : 1)) / 5,
-      ) * 5,
-    l_2 = c.ub ? c.ub.ext.filter(u => c.ub.g[u] >= 0.5) : [],
-    d = l_2.length * 140;
-  ((S.m += Math.max(0, pg - (p.sinal || 0)) + d),
-    (S.fama += st),
-    S.feitos++,
-    (S.enc = Math.min(3, (S.enc ?? 1) + 1)),
-    (S.rv = {}),
-    S.carros.splice(S.carros.indexOf(c), 1),
-    (S.ativo = 0),
+  let { st, pg, l_2, d } = contaBox(c, q);
+  (fechaBox(c, { st, pg, d }),
     topo('Entrega', c.nome, null),
     (mode = 'fim'),
     PES.posa(),
