@@ -16,7 +16,6 @@ function criaNoite(X) {
     alta = 0, // dedo segurando
     pisca = 9, // tempo desde o ultimo toque
     conta = 0,
-    bz = 0,
     segB = 0,
     tU = 0,
     t = 0,
@@ -173,10 +172,19 @@ gl_FragColor=vec4(o,1.);}`,
       H = h | 0;
     return `${String(H).padStart(2, '0')}:${String((((h - H) * 6) | 0) * 10).padStart(2, '0')}`;
   };
+  // cada aperta e solta, com a hora certa, para o ritmo chegar igual nos amigos
+  const toques = [];
+  let nT = 0;
+  function toque() {
+    nT = (nT + 1) % 1000;
+    toques.push(performance.now());
+    toques.length > 5 && toques.shift();
+  }
   function buzina(on) {
     if (on) {
-      ((bz = (bz + 1) % 1000), (segB = 1), X.ef('buzina', { on: 1, tipo: X.motor() }), cumprimenta());
-    } else if (segB) ((segB = 0), X.ef('buzina', { on: 0 }));
+      if (segB) return;
+      (toque(), (segB = 1), X.ef('buzina', { on: 1, tipo: X.motor() }), cumprimenta());
+    } else if (segB) (toque(), (segB = 0), X.ef('buzina', { on: 0 }));
   }
   function farol(on) {
     if (on) ((alta = 1), (pisca = 0), (conta = (conta + 1) % 1000), X.ef('tec', { g: 0.5 }), cumprimenta());
@@ -378,9 +386,11 @@ gl_FragColor=vec4(o,1.);}`,
     get k() {
       return k;
     },
+    // quantos toques ja foram (impar = apertada) e a hora dos ultimos
     get bz() {
-      return bz;
+      return nT;
     },
+    toques,
     get farol() {
       return conta * 2 + alta;
     },

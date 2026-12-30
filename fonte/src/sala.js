@@ -103,7 +103,7 @@ export function criaSala(X) {
         saiu(k) {
           const g = gente.get(k);
           g && g.i && diz(`${g.i.n} saiu da sala.`, 3);
-          (g && some(g), gente.delete(k), aberta && desenha());
+          (g && (cala(g), some(g)), gente.delete(k), aberta && desenha());
         },
         info(k, i) {
           const g = gente.get(k);
@@ -116,16 +116,16 @@ export function criaSala(X) {
         pos(k, p) {
           const g = gente.get(k);
           if (!g) return;
-          if (!p) return ((g.b = []), (g.visto = 0), aberta && desenha());
-          const v = p.split(',').map(Number);
+          if (!p) return (cala(g), (g.b = []), (g.visto = 0), aberta && desenha());
+          const P = p.split(','),
+            v = P.slice(0, 8).map(Number);
           if (v.length < 6 || !v.every(Number.isFinite)) return;
           const fora = !g.visto;
           g.visto = relo;
           (fora || (g.b.length && Math.hypot(v[0] - g.b.at(-1).x, v[1] - g.b.at(-1).z) > 60)) && (g.b = []);
           g.b.push({ t: relo, x: v[0], z: v[1], a: v[2], q: v[3], v: v[4] });
           g.b.length > 12 && g.b.shift();
-          g.bz != null && v[5] != g.bz && (g.som = 1);
-          g.bz = v[5];
+          corneta(g, v[5], P[8] || '');
           const fa = v[6] || 0;
           (g.fa != null && fa >> 1 != g.fa >> 1 && (g.pis = relo), (g.fa = fa));
           fora && aberta && desenha();
@@ -140,7 +140,7 @@ export function criaSala(X) {
     aberta && desenha(falha);
   }
   function limpa() {
-    for (const g of gente.values()) some(g);
+    for (const g of gente.values()) (cala(g), some(g));
     gente.clear();
   }
   async function sai() {
@@ -148,6 +148,39 @@ export function criaSala(X) {
     ((con = null), (cod = ''), (online = false), limpa(), tiraPn());
     aberta && desenha();
     c && (await c.sai());
+  }
+
+  let bzE = 0;
+  // ---------- buzina dos outros
+  // hora em centesimos, em 3 letras. A menor demora ja vista acerta os dois relogios;
+  // tudo toca com uma folga fixa, assim o ritmo nao muda quando a internet oscila
+  const VT = 46656,
+    c3 = t => (Math.round(t / 10) % VT).toString(36).padStart(3, '0'),
+    vol = d => (d > 420 ? 0.001 : 1 / (1 + Math.pow(d / 45, 1.5)));
+  function cala(g) {
+    g.bz % 2 && ef('buzina', { on: 0, id: g.id });
+    ((g.bz = null), (g.hT = null));
+  }
+  function corneta(g, n, h) {
+    const T = h.match(/[0-9a-z]{3}/g);
+    if (!T || !g.i || !X.naRua() || rua().pausa) return cala(g);
+    const L = T.map(q => parseInt(q, 36)),
+      eu = performance.now() / 1e3,
+      m = L.shift();
+    // mensagem velha que chegou atrasada: nao toca de novo
+    if (g.hT != null && (m - g.hT + VT) % VT > VT / 2) return;
+    if (g.hT == null) ((g.hT = m), (g.hA = m / 100), (g.of = eu - g.hA), (g.fol = 0.3));
+    else ((g.hA += ((m - g.hT + VT) % VT) / 100), (g.hT = m), (g.of = Math.min(g.of + 0.001, eu - g.hA)));
+    const novos = g.bz == null ? n % 2 : Math.min(L.length, (n - g.bz + 1000) % 1000);
+    g.bz = n;
+    for (let k = novos; k > 0; k--) {
+      const quando = g.hA - ((m - L[L.length - k] + VT) % VT) / 100 + g.of,
+        falta = eu - quando - g.fol;
+      falta > 0 && falta < 0.6 && (g.fol += falta);
+      const em = Math.max(0, quando + g.fol - eu),
+        on = (n - k + 1) % 2 ? 1 : 0;
+      ef('buzina', on ? { on, id: g.id, em, tipo: X.motor(g.i.m), g: vol(g.p ? g.d : 60) } : { on, id: g.id, em });
+    }
   }
 
   // ---------- caminhao dos outros
@@ -222,6 +255,7 @@ export function criaSala(X) {
     if (!vis) {
       for (const o of [g.o, g.r, g.et]) o && (o.visible = !1);
       g.p = null;
+      g.bz % 2 && cala(g);
       return;
     }
     const t = relo - ATR;
@@ -246,7 +280,7 @@ export function criaSala(X) {
     const d = Math.hypot(x - eu.X, z - eu.Z),
       v = d > 4.5 && d < 420;
     g.d = d;
-    if (g.som) ((g.som = 0), d < 260 && ef('buzina', { tipo: X.motor(g.i.m), dur: 0.7 }));
+    if (g.bz % 2 && relo - (g.tv || 0) > 0.2) ((g.tv = relo), ef('buzina', { on: 2, id: g.id, g: vol(d) }));
     v && monta(g);
     for (const o of [g.o, g.r]) o && (o.visible = v);
     g.et && (g.et.visible = v && d < 260);
@@ -270,10 +304,12 @@ export function criaSala(X) {
     const e = rua().pos;
     if (!rua().dentroDaRua) return;
     ((tP += dt), (parado += dt));
-    if (tP > 0.125) {
+    if (tP > 0.125 || (tP > 0.04 && X.noite.bz != bzE)) {
+      bzE = X.noite.bz;
       tP = 0;
       const p = [e.X.toFixed(2), e.Z.toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), X.noite.bz, X.noite.farol].join(',');
-      if (online && (p != uP || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000)), (uP = p), (parado = 0));
+      const hr = c3(performance.now()) + X.noite.toques.map(c3).join('');
+      if (online && (p != uP || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000) + ',' + hr), (uP = p), (parado = 0));
       const i = JSON.stringify(info());
       i != tI && ((tI = i), con.info(JSON.parse(i)));
     }
@@ -310,7 +346,7 @@ export function criaSala(X) {
   }
   function tiraPn() {
     pn && (pn.remove(), (pn = null));
-    for (const g of gente.values()) ((g.p = null), [g.o, g.r, g.et].forEach(o => o && (o.visible = !1)));
+    for (const g of gente.values()) (cala(g), (g.p = null), [g.o, g.r, g.et].forEach(o => o && (o.visible = !1)));
   }
 
   // ---------- tela

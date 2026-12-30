@@ -204,10 +204,13 @@ export function criaNucleo(sr) {
     clac() { grao('r', 0, 0.02, 0.8, 1300, 0, 2); grao('t', 0, 0.05, 0.45, 260, 170); grao('t', 0, 0.045, 0.14, 1750); },
     // corneta: soa enquanto o dedo segura (on 1 / on 0) ou por um tempo certo (dur)
     buzina(o) {
-      if (o.on === 0) { for (const z of bzs) if (z.on) z.fim = z.t; return; }
+      // id: de quem e (vazio = minha). em: daqui a quantos segundos. on 2: so muda o volume
+      if (o.on === 0) { for (const z of bzs) if (z.on && z.id === o.id) { z.fim = z.t + (o.em || 0); z.on = 0; } return; }
+      if (o.on === 2) { for (const z of bzs) if (z.id === o.id) z.vA = z.v0 * o.g; return; }
       const T = { seis: [345, 432], injet: [415, 500], cinco: [405, 490], quatro: [440], ohv: [370, 455], ohc: [425], mwm3: [410] };
-      const c = CNT[o.tipo], f = c ? [610 * c, 758 * c, 822 * c] : T[o.tipo] || [388]; if (bzs.length > 4) bzs.shift();
-      bzs.push({ f, ph: f.map(() => rnd()), p2: f.map(() => rnd()), w: f.map((_, k) => (c ? CN[k] : BZC)), a: c ? 1 : 0, on: o.on ? 1 : 0, t: 0, e: 0, fim: o.on ? 7 : (o.dur || 0.55), v: (o.g || 1) * (c ? 0.42 : 0.36) / Math.sqrt(f.length) });
+      const c = CNT[o.tipo], f = c ? [610 * c, 758 * c, 822 * c] : T[o.tipo] || [388]; if (bzs.length > 9) bzs.shift();
+      const v0 = (c ? 0.42 : 0.36) / Math.sqrt(f.length), v = v0 * (o.g || 1);
+      bzs.push({ id: o.id, v0, vA: v, f, ph: f.map(() => rnd()), p2: f.map(() => rnd()), w: f.map((_, k) => (c ? CN[k] : BZC)), a: c ? 1 : 0, on: o.on ? 1 : 0, t: -(o.em || 0), e: 0, fim: o.on ? 20 : (o.dur || 0.55), v });
     },
   };
 
@@ -408,7 +411,7 @@ export function criaNucleo(sr) {
         }
       }
       for (let k = bzs.length - 1; k >= 0; k--) {
-        const z = bzs[k]; z.t += 1 / sr; if (z.t > z.fim) { z.e *= 1 - (z.a ? 48 : 26) / sr; if (z.e < 0.002) { bzs.splice(k, 1); continue; } } else z.e += (1 - z.e) * (z.a ? 170 : 130) / sr;
+        const z = bzs[k]; z.t += 1 / sr; if (z.t < 0) continue; z.v += (z.vA - z.v) * 12 / sr; if (z.t > z.fim) { z.e *= 1 - (z.a ? 48 : 26) / sr; if (z.e < 0.002) { bzs.splice(k, 1); continue; } } else z.e += (1 - z.e) * (z.a ? 170 : 130) / sr;
         const gl = 0.975 + 0.025 * z.e, dt = z.a ? 1.0008 : 1.0035, m2 = z.a ? 0.3 : 0.5; let v = 0;
         for (let n = 0; n < z.f.length; n++) { const d = z.f[n] * gl / sr, w = z.w[n]; if ((z.ph[n] += d) >= 1) z.ph[n] -= 1; if ((z.p2[n] += d * dt) >= 1) z.p2[n] -= 1; v += w[(z.ph[n] * 1024) | 0] + m2 * w[(z.p2[n] * 1024) | 0]; }
         x += (v * (z.a ? 1 + 0.45 * Math.exp(-z.t * 40) : 1) + (z.a ? bruto * 0.12 : 0)) * z.e * z.v;
