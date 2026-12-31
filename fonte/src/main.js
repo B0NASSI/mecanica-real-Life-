@@ -8,6 +8,7 @@ import { Som, DADOS, Motor } from './motor.js';
 import { NOME, MOTOR_DE, reg, NCIL, INJ, DIESEL, VARIANTE, TURBO, VALOR, FALHAS, serve, PRECO, base, CLIENTES, ANUNCIO, TRANS, V24, CODIGO, GIRO, REG } from './dados.js';
 import { CAR_INFO, buildCar } from './cars.js';
 import { criaVida } from './vida.js';
+import { criaAla, criaRuaFrente, PORTA_A } from './ala.js';
 import { cargaAberta } from './carga.js';
 import { criaEstrada, dura, marcaPeca } from './estrada.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
@@ -614,17 +615,21 @@ function oficina() {
         ((x.fillStyle = `rgba(30,22,14,${R() * 0.1})`), x.fillRect(X, h * 0.6 + R() * h * 0.2, 2 + R() * 3, h));
       }
     }),
-    pared = (x, z, r) => {
-      let m = new THREE.Mesh(new THREE.PlaneGeometry(18.2, 4.6), new THREE.MeshStandardMaterial({ map: par_2, roughness: 0.92 }));
+    pared = (x, z, r, w = 18.2, y0 = 0) => {
+      let G_ = new THREE.PlaneGeometry(w, 4.6 - y0),
+        u_ = G_.attributes.uv;
+      for (let i = 0; i < 4; i++) u_.setXY(i, 0.5 + ((x + (u_.getX(i) - 0.5) * w) / 18.2), (y0 + u_.getY(i) * (4.6 - y0)) / 4.6);
+      let m = new THREE.Mesh(G_, new THREE.MeshStandardMaterial({ map: par_2, roughness: 0.92 }));
       (k_HS(m.material),
         sujaMaterial(m.material, { tex: 'reboco', tam: 1.9, k: 0.6, kn: 0.6, forca: 0.05, sujo: 0.22, alt: 1 }),
         (m.material.shadowSide = THREE.DoubleSide),
         (m.castShadow = m.receiveShadow = !0),
-        m.position.set(x, 2.3, z),
+        m.position.set(x, 2.3 + y0 / 2, z),
         (m.rotation.y = r),
         g_2.add(m));
     };
-  (pared(0, -5.2, 0), pared(0, 9, PI));
+  // a parede de tras tem a passagem para a ala dos carros
+  (pared(0, -5.2, 0), pared((PORTA_A[0] - 9.1) / 2, 9, PI, PORTA_A[0] + 9.1), pared((PORTA_A[1] + 9.1) / 2, 9, PI, 9.1 - PORTA_A[1]), pared((PORTA_A[0] + PORTA_A[1]) / 2, 9, PI, PORTA_A[1] - PORTA_A[0], 2.6));
   let teto = new THREE.Mesh(new THREE.PlaneGeometry(18.4, 17.2), M_2('#2a302e'));
   (k_GS(teto.material),
     (teto.material.shadowSide = THREE.DoubleSide),
@@ -1270,9 +1275,11 @@ function vistaCarro(y = 0.72, ty = 0) {
 let k_k6 = 0;
 // Vida na Estrada sem oficina: o caminhao fica na beira da estrada, nao no box
 let foraG = null,
+  foraE = null,
+  foraB = null, // estrada ou galpao da transportadora
   foraL = null;
 function foraCena(v) {
-  if (!v == !foraL) return;
+  if (!v == !foraL) return void (v && fundoFora());
   if (!v) {
     for (const o of foraL) o.visible = !0;
     ((foraL = null), (foraG.visible = !1));
@@ -1291,11 +1298,65 @@ function foraCena(v) {
       s = new THREE.DirectionalLight('#fff0d6', 2.4);
     (t.position.set(0, -0.015, -1.5), a.position.set(0, -0.005, -8.6), f.position.set(0, 0, -8.6), s.position.set(9, 14, 10));
     for (const m of [g, t, a, f]) m.receiveShadow = !0;
-    (foraG.add(g, t, a, f, s, s.target, new THREE.HemisphereLight('#dfeaf2', '#6a5a3a', 0.9)), cena.add(foraG));
+    ((foraE = new THREE.Group()).add(g, t, a, f), (foraB = galpaoFora()));
+    (foraG.add(foraE, foraB, s, s.target, new THREE.HemisphereLight('#dfeaf2', '#6a5a3a', 0.9)), cena.add(foraG));
   }
   foraL = [];
   for (const o of cena.children) o !== car && o !== somb && o !== foraG && o.visible && ((o.visible = !1), foraL.push(o));
   foraG.visible = !0;
+  fundoFora();
+}
+// parado no caminho, aparece a estrada; guardado, o galpao da Dr. Maruri
+function fundoFora() {
+  const p = !!(S && S.vida && S.vida.posR);
+  ((foraE.visible = p), (foraB.visible = !p));
+}
+function galpaoFora() {
+  const G = new THREE.Group(),
+    W = 38,
+    P = 24,
+    A = 7,
+    mt = map => new THREE.MeshStandardMaterial({ map, roughness: 0.9, side: THREE.BackSide }),
+    par = tex(1024, 256, (x, w, h) => {
+      ((x.fillStyle = '#d6d9d6'), x.fillRect(0, 0, w, h));
+      for (let i = 0; i < w; i += 8) ((x.fillStyle = i % 16 ? '#c6cac8' : '#e2e5e2'), x.fillRect(i, 0, 3, h));
+      ((x.fillStyle = '#6f7a80'), x.fillRect(0, h * 0.76, w, h), (x.fillStyle = '#1f4f8f'), x.fillRect(0, h * 0.1, w, h * 0.09), (x.fillStyle = '#e9b21c'), x.fillRect(0, h * 0.75, w, 5));
+    }),
+    te = new THREE.MeshStandardMaterial({ color: '#59646a', roughness: 1, side: THREE.BackSide }),
+    pa = mt(par),
+    cx = new THREE.Mesh(new THREE.BoxGeometry(W, A, P), [pa, pa, te, te, pa, pa]),
+    ch = new THREE.Mesh(
+      new THREE.PlaneGeometry(W, P).rotateX(-PI / 2),
+      new THREE.MeshStandardMaterial({
+        roughness: 0.75,
+        map: tex(1024, 640, (x, w, h) => {
+          ((x.fillStyle = '#9b9c96'), x.fillRect(0, 0, w, h));
+          for (let i = 0; i < 4e3; i++) ((x.fillStyle = `rgba(${i % 2 ? '30,30,28' : '220,218,208'},${Math.random() * 0.1})`), x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 3));
+          ((x.strokeStyle = '#00000022'), (x.lineWidth = 2));
+          for (let i = 1; i < 8; i++) (x.beginPath(), x.moveTo((i * w) / 8, 0), x.lineTo((i * w) / 8, h), x.stroke());
+          x.fillStyle = '#e3b21ccc';
+          for (const q of [0.33, 0.67]) x.fillRect(w * 0.1, h * q - 3, w * 0.8, 6);
+        }),
+      }),
+    ),
+    pl = new THREE.Mesh(
+      new THREE.PlaneGeometry(13, 1.7),
+      new THREE.MeshStandardMaterial({
+        roughness: 0.7,
+        map: tex(1024, 134, (x, w, h) => ((x.fillStyle = '#1f4f8f'), x.fillRect(0, 0, w, h), (x.fillStyle = '#fff'), (x.font = '800 96px "Barlow Condensed","Arial Narrow",Arial'), (x.textAlign = 'center'), (x.textBaseline = 'middle'), x.fillText('TRANS RODO PANORAMA', w / 2, h * 0.54))),
+      }),
+    ),
+    p2 = pl.clone(),
+    M = criaMalha();
+  (cx.position.set(0, A / 2, 0), (ch.position.y = -0.005), (ch.receiveShadow = !0), pl.position.set(0, 4.7, -P / 2 + 0.06), p2.position.set(0, 4.7, P / 2 - 0.06), (p2.rotation.y = PI));
+  for (const z of [-P / 2 + 0.25, P / 2 - 0.25]) for (let i = 0; i < 7; i++) M.cx(0.3, A, 0.3, '#59656b', -W / 2 + 0.6 + i * 6.13, A / 2, z);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) M.cil(0.5, 0.5, 0.3, '#1a1c1d', -12 + j * 1.15, 0.15 + i * 0.31, -10.6, 0, 0, 0, 16);
+  for (const [x, k] of [[10, '#1f4f8f'], [10.7, '#c23a1e'], [11.4, '#1f4f8f']]) M.cil(0.29, 0.29, 0.88, k, x, 0.44, -10.8, 0, 0, 0, 16);
+  (M.cx(4.6, 0.1, 0.8, '#7a5230', 5, 0.95, -11), M.cx(4.4, 0.8, 0.6, '#5d3d23', 5, 0.45, -11));
+  const L = criaMalha();
+  for (const x of [-11, 0, 11]) for (const z of [-5, 5]) L.cx(5, 0.06, 0.3, '#fffbe8', x, 6.7, z);
+  G.add(cx, ch, pl, p2, M.fim(), L.fim({ emissive: '#fff3d6', emissiveIntensity: 1.4 }));
+  return G;
 }
 function telaFora() {
   mode = 'lista';
@@ -1833,7 +1894,9 @@ let PATIO = criaPatio({
       diz(`${t.n} pegou o ve\xEDculo de ${n.cli}. Deve levar uns ${Math.ceil(n.mdur / 60)} min.`, 6),
       guarda());
   },
-  lugares: () => k_Oc.lugares || [],
+  lugares: () => CHAMADOS,
+  ativo: () => C,
+  grande: m => !!VIDA.T[m],
   boxLivre: () => S.carros.filter(t => t.dono == 'cliente').length < 3 && (S.livre || S.feitos > 0),
   guincho: () => ruaTela('g'),
   leva: (t, e) => ruaTela(t, e),
@@ -4210,13 +4273,29 @@ const giroR = () => {
       ((giroR.t = performance.now()), diz('Passou do giro na redu\xE7\xE3o. Isso machuca o motor.', 4)));
 };
 let k_Oc = criaRua({ cena: cena, tex: tex, PES: PES, PT: PATIO });
+const ruaFrente = criaRuaFrente({ tex, casas: PES.fundo });
+cena.add(criaAla({ tex, leve: k_Fa }), ruaFrente);
 let irMapa = 0,
   nevoa = null;
 // Concordia de verdade: baixa o mapa, monta o que esta perto e so entao sai
-async function mapaNovo(volta) {
-  let i = impede(C);
-  if (i) return diz(i, 5);
+// onde o guincho busca caminhao: beira de rua de Concordia, medida no mapa
+const CHAMADOS = [
+  { x: -1.5, z: 759.1, a: -0.1, n: 'na BR-153, perto do Trevo', km: 1 },
+  { x: 976.7, z: -98.2, a: -2.76, n: 'na Rodovia Caetano Chiuchetta', km: 1.1 },
+  { x: 393.4, z: 815.3, a: -0.14, n: 'na BR-153, depois do Trevo', km: 1.4 },
+  { x: -1159, z: 150.4, a: 2.47, n: 'na BR-153, perto da base da PRF', km: 1.7 },
+  { x: 431.9, z: -1586.4, a: 0.25, n: 'na Rua Adolfo Konder, no centro', km: 2.7 },
+  { x: 1012.6, z: 2007.8, a: 2.97, n: 'na BR-153, a caminho do Planalto', km: 3 },
+  { x: -2055.2, z: -858, a: -0.37, n: 'na BR-153, a caminho do Tamanduá', km: 3.1 },
+  { x: 2248.6, z: -1854.1, a: 1.81, n: 'na Rodovia Caetano Chiuchetta', km: 3.5 },
+  { x: 491.1, z: -2255.4, a: -2.02, n: 'na Rua Marechal Deodoro', km: 3.6 },
+  { x: -2330.3, z: -1388.7, a: 2.36, n: 'na BR-153, perto do Tamanduá', km: 3.8 },
+];
+// tudo o que roda, roda aqui: passeio, frete, guincho (t == 'g') e conjunto do patio (t = vaga)
+async function mapaNovo(volta, t = null, e = null) {
   if (irMapa) return;
+  let i = t == null && impede(C);
+  if (i) return diz(i, 5);
   irMapa = 1;
   let q = document.createElement('div');
   q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b1c1e;color:#efe6d0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:20px;padding:20px';
@@ -4225,17 +4304,21 @@ async function mapaNovo(volta) {
   let ok = 0;
   try {
     await k_Oc.MR.carrega();
-    ruaTela(null, null);
-    await k_Oc.MR.apronta(k_Oc.pos.X, k_Oc.pos.Z);
+    k_Oc.LU.monta();
+    ruaJa(t, e);
+    mode == 'rua' && (await k_Oc.MR.apronta(k_Oc.pos.X, k_Oc.pos.Z));
     ok = 1;
   } catch (e) {
     console.error(e);
   }
   irMapa = 0;
   q.remove();
-  ok || (mode == 'rua' ? ruaTela.fim(null) : volta && volta(), diz('N\xE3o consegui abrir o mapa novo. Confira a internet e tente de novo.', 5));
+  ok || (mode == 'rua' ? ruaTela.fim(null) : volta && volta(), diz('N\xE3o consegui abrir o mapa. Confira a internet e tente de novo.', 5));
 }
 function ruaTela(t, e) {
+  mapaNovo(null, t, e);
+}
+function ruaJa(t, e) {
   let n = t === 'g',
     a = n ? PATIO.guincho : PATIO.vs[t],
     i = n ? S.pat.cham : null,
@@ -4263,9 +4346,17 @@ function ruaTela(t, e) {
     r ? (o.comb = r.comb ?? (r.comb = 0.55)) : C.comb == null && (C.comb = 0.6));
   let l = f => {
     let perto = 0;
-    if (vg && VIDA.sem()) {
-      const p = k_Oc.pos;
-      ((perto = p.X < 22 && p.X > -60 && Math.abs(p.Z) < 45), (S.vida[mn ? 'posR' : 'pos'] = perto ? null : [Math.round(p.X * 10) / 10, Math.round(p.Z * 10) / 10, Math.round(p.psi * 100) / 100]), perto && (S.vida[mn ? 'posR' : 'pos'] = mn ? k_Oc.MR.beira(17.4, 40, 0) : k_Oc.beira(30, 0)), (S.vida.box = perto ? 1 : 0));
+    if (vg) {
+      const p = k_Oc.pos,
+        lo = k_Oc.MR.roca.em(p.X, p.Z),
+        naB = lo && lo.t == 14 ? 1 : 0,
+        ar = v => Math.round(v * 100) / 100;
+      if (VIDA.sem()) {
+        perto = p.X < 22 && p.X > -60 && Math.abs(p.Z) < 45;
+        // guardado na base: volta a sair do galpao
+        S.vida.posR = naB ? null : perto ? k_Oc.MR.beira(17.4, 40, 0) : [ar(p.X), ar(p.Z), ar(p.psi)];
+        S.vida.box = perto ? 1 : 0;
+      } else S.vida.bs = naB;
     }
     if ((r && (r.comb = o.comb), f && f.seco)) {
       let m = Math.min(25, Math.max(0, S.m));
@@ -4277,6 +4368,7 @@ function ruaTela(t, e) {
       k_Zo.sai(),
       (k_Zo.on = 0),
       k_Oc.sai(),
+      (ruaFrente.visible = !0),
       NOITE.sai(),
       c.desliga(),
       nevoa && ((cena.fog.near = nevoa[0]), (cena.fog.far = nevoa[1]), (nevoa = null)),
@@ -4347,10 +4439,8 @@ function ruaTela(t, e) {
     (cam.far = 700),
     (cam.near = 0.08));
   ruaTela.fim = l;
-  let mn = irMapa ? 1 : 0,
-    vg = !r && !n && S.vida && !!mn == !!VIDA.mapa ? VIDA.viagem() : null;
-  mn && topo('Conc\xF3rdia', C.nome, () => l(null));
-  vg && topo(mn ? 'Conc\xF3rdia' : 'Vida na Estrada', C.nome, () => l(null));
+  let vg = !r && !n && S.vida ? VIDA.viagem() : null;
+  !r && !n && topo('Conc\xF3rdia', C.nome, () => l(null));
   let d = r ? null : carga(C),
     u = n
       ? { fre: 1, puxa: 0, quica: 0.15, emb: 1 }
@@ -4369,6 +4459,7 @@ function ruaTela(t, e) {
             emb: 1,
           }
         : pistaMec(C, V);
+  ruaFrente.visible = !1;
   k_Oc.entra({
     car: s,
     c: o,
@@ -4403,8 +4494,8 @@ function ruaTela(t, e) {
       ((S.m -= f), ($('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`));
     },
     destino: e || null,
-    reg: mn,
-    es: (ESTR.entra(o, (!mn || !!vg) && !r && !n && C.dono == 'meu'), ESTR),
+    reg: 1,
+    es: (ESTR.entra(o, !!vg && !r && !n && C.dono == 'meu'), ESTR),
     vida: vg,
     patio: vg && vg.cav && vg.fr && (vg.fr.st || vg.fr.c == 'frango') ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
@@ -4426,16 +4517,19 @@ function ruaTela(t, e) {
           }),
     sair: l,
   });
-  if (mn) {
+  {
     nevoa = [cena.fog.near, cena.fog.far];
     ((cena.fog.near = 220), (cena.fog.far = 880), (cam.far = 1400));
-    if (!vg) (S.vida && VIDA.sem() && k_Oc.poe(...k_Oc.MR.beira(17.4, 40, 0)), diz('Toque no GPS para escolher aonde ir.', 7));
+    if (!vg && !r && !n) diz('Toque no GPS para escolher aonde ir.', 7);
   }
   if (vg && VIDA.sem() && S.vida.box) S.vida.box = 0;
-  else if (vg && VIDA.sem()) {
-    let be = mn ? k_Oc.MR.beira : k_Oc.beira,
-      ps = S.vida[mn ? 'posR' : 'pos'],
-      p = ps || (mn ? be(17.4, 40, 0) : be(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z));
+  else if (vg && (VIDA.sem() || S.vida.bs)) {
+    // comeca no galpao da transportadora, de frente para a rua; quem parou no caminho volta de la
+    let be = k_Oc.MR.beira,
+      ba = k_Oc.MR.base(vg.cav ? 7.5 : 12),
+      ps = VIDA.sem() ? S.vida.posR : null,
+      p = ps || (ba && !SALA.vez ? [ba.x, ba.z, ba.psi] : ba ? be(ba.px, ba.pz, 0) : be(17.4, 40, 0));
+    S.vida.bs = 0;
     ps || !SALA.vez || (p = be(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez, p[2]));
     (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
   }
@@ -4450,11 +4544,10 @@ function ondeAndar() {
   let rc = S.rec[C.mod] || {},
     f = t => (t ? `${(t / 60) | 0}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}` : '');
   (folha(
-    `<button class="it" id="o0" style="padding:14px"><div><b>Rua da oficina</b><small>Sai pelo port\xE3o, pega a estrada e volta para a vaga.</small></div></button><button class="it" id="o6" style="padding:14px"><div><b>Conc\xF3rdia de verdade</b><small>Mapa novo, em constru\xE7\xE3o: centro, Tamandu\xE1, BR-153 e a ponte do Rio Uruguai.</small></div></button>${C.dono == 'meu' ? '<button class="it" id="o5" style="padding:14px"><div><b>Revis\xE3o antes de sair</b><small>Pneu, freio, \xF3leo, luzes, \xE1gua e estepe.</small></div></button>' : ''}<button class="it" id="o1" style="padding:14px"><div><b>Reta de 400 m</b><small>Arrancada, freada e troca de marcha.</small></div></button>${real(C) ? `<button class="it" id="o2" style="padding:14px"><div><b>Circuito</b><small>${(circ ? circ.LT / 1e3 : 1.2).toFixed(1).replace('.', ',')} km com curvas. Pneu frio escorrega, quente gruda.</small></div><span>${f(rc.volta)}</span></button>` : ''}<button id="o3" class="l" style="width:100%">Embreagem: ${S.embP ? 'no p\xE9' : 'autom\xE1tica'}</button>${real(C) || S.real ? `<button id="o4" class="l" style="width:100%;margin-top:8px">Ajuda no circuito: ${['nenhuma', 'pouca', 'muita'][S.ajd ?? 2]}</button>` : ''}`,
+    `<button class="it" id="o6" style="padding:14px"><div><b>Ruas de Conc\xF3rdia</b><small>Sai pelo port\xE3o da oficina. O centro, a BR-153, as linhas de ch\xE3o e as cidades em volta.</small></div></button>${C.dono == 'meu' ? '<button class="it" id="o5" style="padding:14px"><div><b>Revis\xE3o antes de sair</b><small>Pneu, freio, \xF3leo, luzes, \xE1gua e estepe.</small></div></button>' : ''}<button class="it" id="o1" style="padding:14px"><div><b>Reta de 400 m</b><small>Arrancada, freada e troca de marcha.</small></div></button>${real(C) ? `<button class="it" id="o2" style="padding:14px"><div><b>Circuito</b><small>${(circ ? circ.LT / 1e3 : 1.2).toFixed(1).replace('.', ',')} km com curvas. Pneu frio escorrega, quente gruda.</small></div><span>${f(rc.volta)}</span></button>` : ''}<button id="o3" class="l" style="width:100%">Embreagem: ${S.embP ? 'no p\xE9' : 'autom\xE1tica'}</button>${real(C) || S.real ? `<button id="o4" class="l" style="width:100%;margin-top:8px">Ajuda no circuito: ${['nenhuma', 'pouca', 'muita'][S.ajd ?? 2]}</button>` : ''}`,
   ),
     ev({
       o5: () => ESTR.revisao(ondeAndar),
-      o0: () => ruaTela(),
       o6: () => mapaNovo(ondeAndar),
       o4() {
         ((S.ajd = ((S.ajd ?? 2) + 2) % 3), guarda(), ondeAndar());
@@ -5199,6 +5292,7 @@ function comeca(k, ex, ini) {
     S.pat.ar.box2 && (delete S.pat.ar.box2, (S.m += 14e3), (S.visto.box2 = 1));
   }
   for (let c of [...S.carros, ...S.fila, ...S.anun]) atualiza(c);
+  VIDA.migra(S);
   if (!S.visto.emb2) {
     S.visto.emb2 = 1;
     for (const c of S.carros)
@@ -5272,7 +5366,7 @@ let VIDA = criaVida({
   },
   dirigir() {
     let i = impede(C);
-    i ? diz(i, 5) : VIDA.mapa ? mapaNovo(() => VIDA.tela()) : ruaTela();
+    i ? diz(i, 5) : mapaNovo(() => VIDA.tela());
   },
   pausa: PAUSA,
   grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
@@ -5318,7 +5412,7 @@ const SALA = criaSala({
 });
 const VIDA_dirigir = () => {
   let i = impede(C);
-  i ? (telaBox(), diz(i, 5)) : S.vida && VIDA.mapa && VIDA.cap ? mapaNovo(telaBox) : ruaTela();
+  i ? (telaBox(), diz(i, 5)) : mapaNovo(telaBox);
 };
 k_Oc.outros = SALA.pontos;
 const COPIA = criaCopia({

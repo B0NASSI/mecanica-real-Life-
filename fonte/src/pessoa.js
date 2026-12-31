@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { k_iE, k_Oi, k_Z0, k_aA, k_jv, k_iA, k_d6, k_Tv, k__l, k_Rv, k_f6, k_aE } from './patio.js';
 import { criaMalha, criaPessoa, k_gl, mexePessoa } from './gente.js';
 import { k_E1, k_Kr } from './conjunto.js';
+import { PORTA_A, PORTOES, LP, FUN, CX_A } from './ala.js';
 import { sujaMaterial } from './chao.js';
 
 function criaPessoaEu(t) {
@@ -79,24 +80,6 @@ function criaPessoaEu(t) {
       new THREE.MeshBasicMaterial({
         fog: !1,
         map: n(2048, 712, (ce, W, z) => {
-          let ye = ce.createLinearGradient(0, 0, 0, z * 0.8);
-          (ye.addColorStop(0, '#7fb4cc'),
-            ye.addColorStop(1, '#e6e3cf'),
-            (ce.fillStyle = ye),
-            ce.fillRect(0, 0, W, z),
-            (ce.fillStyle = '#ffffffaa'));
-          for (let [We, qe, Ce] of [
-            [300, 120, 60],
-            [380, 110, 80],
-            [470, 125, 56],
-            [1400, 90, 70],
-            [1500, 84, 90],
-            [1600, 100, 60],
-          ])
-            (ce.beginPath(), ce.ellipse(We, qe, Ce * 1.6, Ce * 0.42, 0, 0, 7), ce.fill());
-          ((ce.fillStyle = '#8fa58a'), ce.beginPath(), ce.moveTo(0, 430));
-          for (let We = 0; We <= 20; We++) ce.lineTo((We * W) / 20, 390 + Math.sin(We * 1.3) * 34 + Math.sin(We * 0.5) * 30);
-          (ce.lineTo(W, z), ce.lineTo(0, z), ce.fill());
           let be = ['#e3c58c', '#c9785a', '#dfe0d2', '#8fb0ac', '#d9a35f', '#e9ddc0', '#b9c39a', '#cf8f7a'],
             Fe = -20,
             Ze = 0;
@@ -263,7 +246,7 @@ function criaPessoaEu(t) {
         },
         { side: 2 },
       ).rotation.set(-k_Oi / 2, 0, 0.18),
-      f(1.15, 1.6, 2.6, 1.85, 8.96, k_Oi, 512, (_e, D, Se) => {
+      f(1.15, 1.6, -7.2, 1.9, 8.96, k_Oi, 512, (_e, D, Se) => {
         ((_e.fillStyle = '#c23a1e'),
           _e.fillRect(0, 0, D, Se),
           (_e.fillStyle = '#f0b429'),
@@ -417,14 +400,18 @@ function criaPessoaEu(t) {
       O(o.x, o.z) && ne());
   }
   let S = () => {
-      let B = [[12.85, 13.15, 5.85, 6.15], ...l, ...t.patio.caixas(), ...t.patio.caixasD()];
+      let B = [[12.85, 13.15, 5.85, 6.15], ...l, ...CX_A, ...t.patio.caixas(), ...t.patio.caixasD()];
       return (y && B.push(y), g && B.push([g.position.x - 0.2, g.position.x + 0.2, g.position.z - 0.2, g.position.z + 0.2]), B);
     },
     E = [],
     R = (B, xe, Re) =>
       (B >= k_aA + Re && B <= k_jv - Re && xe >= k_iA + Re && xe <= k_d6 - Re) ||
       (B > 8 && B < 10 && xe > -2.95 + Re && xe < 2.95 - Re) ||
-      (B >= 9.45 + Re && B <= k_Tv - Re && xe >= -13 + Re && xe <= 13 - Re) ||
+      (B >= 9.45 + Re && B <= k_Tv - Re && xe >= -13 + Re && xe <= 28 - Re) ||
+      // ala dos carros: salao, passagem do box e portoes da rua
+      (B >= -9 + Re && B <= 9 - Re && xe >= 9.2 + Re && xe <= FUN - Re) ||
+      (B > PORTA_A[0] + Re && B < PORTA_A[1] - Re && xe > 8 && xe < 10) ||
+      (B > 8 && B < 10 && PORTOES.some(z => Math.abs(xe - z) < LP - Re)) ||
       (B >= -8.8 + Re && B <= k_Tv - Re && xe >= -41.2 + Re && xe <= -8.4 - Re) ||
       (t.patio.mt &&
         ((B > -10.3 && B < -8.3 && t.patio.passa(xe, Re)) ||
@@ -509,7 +496,7 @@ function criaPessoaEu(t) {
       ge('nelson', 'Falar com o Mestre Nelson', 1.15, 1.5, -6.75, t.nelson, 1.9),
       ge('jornal', 'Ler os classificados', 6.72, 1.08, 6.05, t.classif, 1.6, 6.72, 5.35),
       ge('chaves', 'Meus carros', 6.9, 1.78, 8.9, t.garagem, 2.3, 6.9, 7.3),
-      ge('cartaz', 'Eventos', 2.6, 1.85, 8.9, t.eventos, 2.3, 2.6, 7.35),
+      ge('cartaz', 'Eventos', -7.2, 1.85, 8.9, t.eventos, 2.3, -7.2, 7.6),
       ge('quadro', 'Configura\xE7\xF5es', 4.35, 1.62, 8.85, t.config, 2, 4.35, 7.45),
       t.radio && ge('radio', 'R\xE1dio', -3.72, 1.2, -7.3, t.radio, 1.9, -3.72, -6.6),
       xe && (xe.dono == 'meu' || xe.ped.tipo == 'prep') && ge('dino', 'Tuning e dinam\xF4metro', -7.8, 1.25, 3.5, t.tuning, 1.9),
@@ -562,7 +549,9 @@ function criaPessoaEu(t) {
     let ge = a('fpr');
     ge.className = X ? 'al' : '';
   }
-  let me = B => {
+  let naAla = (B, xe) => B > -9.1 && B < 9.1 && xe > 9.1,
+    me = B => {
+    if (naAla(o.x, o.z) != naAla(B.p.x, B.p.z)) return !0;
     if (o.x < -9 != B.p.x < -9 && !(B.p.z > k_E1[0] && B.p.z < k_E1[1])) return !0;
     if (B.cx) {
       let [D, Se, ie, ce] = B.cx;
@@ -640,7 +629,7 @@ function criaPessoaEu(t) {
     ((w = ge ? k_Kr[0] : k_aA),
       (U = ge ? k_Kr[2] : k_iA),
       (V = Math.ceil((k_Tv + 0.1 - w) / I)),
-      (k = Math.ceil(((ge ? k_Kr[3] : k_d6) - U) / I)));
+      (k = Math.ceil((28 - U) / I)));
     let Pe = new Uint8Array(V * k);
     for (let We = 0; We < k; We++)
       for (let qe = 0; qe < V; qe++) {

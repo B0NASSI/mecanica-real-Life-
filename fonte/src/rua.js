@@ -4137,6 +4137,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       return;
     }
     z.f = 1;
+    MR.vaiPara({ n: 'Oficina', x: 17.4, z: -24 });
     let Ce = new THREE.Group(),
       tt = z.g.userData.length;
     (i.remove(z.g, z.tri),
@@ -4163,8 +4164,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     [-9.2, 9, -8.3, -7],
     [-9.2, 9, 8.2, 9.3],
     [-9.3, -9, -8, 9],
+    [8.9, 9.35, 9.1, 27.2],
+    [-9.3, 9.3, 26.8, 27.3],
   ];
   function re(Ce) {
+    if (!MR.ativo) return;
     if (MR.ativo) {
       b2 || (b2 = criaTransito2({ W: MR.G, MR, MOD: moldes({ tex: e, LEVE: k_Fa }), alto: (x, z) => k_zi + k_Sa(x, z), LEVE: k_Fa, longe: trocaLonge }));
       return void b2.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length + (oe.carreta ? 10 : 0), ef: oe.ef } : null);
@@ -4556,6 +4560,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     postos: S,
     bombas: E,
     destinos: f,
+    base: () => MR.base(),
     get cidade() {
       return _;
     },
@@ -4673,22 +4678,17 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Ce.reboque)
       ) {
         let Rt = Ce.reboque,
-          St = s[Rt.k],
-          Nt = u[Rt.k],
-          rn = d[Rt.k],
+          rn = { x: Math.cos(Rt.a), z: -Math.sin(Rt.a) },
           Lt = k_x1(Rt.mod, Rt.cor),
-          Bn = St.x + Nt.x * Rt.d,
-          En = St.z + Nt.z * Rt.d,
+          Bn = Rt.x,
+          En = Rt.z,
           Wn = k_zi + k_Sa(Bn, En);
-        (Lt.position.set(Bn, Wn, En), (Lt.rotation.y = Math.atan2(-rn.z, rn.x) + (Rt.d < 0 ? k_vi : 0)), i.add(Lt));
+        (Lt.position.set(Bn, Wn, En), (Lt.rotation.y = Rt.a), i.add(Lt));
         let ot = new THREE.Mesh(
           new THREE.ConeGeometry(0.3, 0.52, 3),
           new THREE.MeshStandardMaterial({ color: '#d8261c', emissive: '#8a0d08' }),
         );
-        {
-          let gt = Rt.d < 0 ? -1 : 1;
-          ot.position.set(Bn - rn.x * 10 * gt, Wn + 0.26, En - rn.z * 10 * gt);
-        }
+        ot.position.set(Bn - rn.x * 10, Wn + 0.26, En - rn.z * 10);
         i.add(ot);
         {
           let gt = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.5, 4), new THREE.MeshBasicMaterial({ color: '#f5c518' }));
@@ -4746,24 +4746,27 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       if (
         ((Ye._w = tt),
-        g || (g = criaPostos({ LI, P: s, N: o, ds: l, LT: c, i0: v, DEST: f, LUG: h })),
-        MR.ativo ? MR.abre() : g.abre(),
+        MR.abre(),
+        z && MR.vaiPara({ n: 'Chamado de ' + z.cli, x: z.x, z: z.z }),
         be(),
         oe.eng.partida(!0),
         (Y = 2.4),
         (ie = null),
         Ce.destino)
       ) {
-        let Rt = f[Ce.destino.pi] || f[0],
-          [St, Nt] = Rt.w(...Rt.np),
+        // o cliente espera no patio, ao lado da vaga de carga
+        let q = MR.roca.F.find(F_ => F_.n == Ce.destino.nome),
+          Rt = LU.ponto('r:' + (q ? q.i : 0)),
+          St = Rt.x - Rt.nz * 6,
+          Nt = Rt.z + Rt.nx * 6,
           rn = k_gl(Ce.destino.cli, 0);
-        (rn.position.set(St, k_zi, Nt), (rn.rotation.y = Math.atan2(-Rt.sa, -Rt.ca)), i.add(rn), (ie = { p: Rt, g: rn }));
+        (rn.position.set(St, k_zi + k_Sa(St, Nt), Nt), (rn.rotation.y = Math.atan2(Rt.nx, Rt.nz) + k_vi), i.add(rn), (ie = { p: Rt, g: rn }), MR.vaiPara({ n: Ce.destino.nome, x: Rt.px, z: Rt.pz }));
       }
       oe.diz(
         z
           ? `Chamado: ${Ce.reboque.cli} est\xE1 parado ${Ce.reboque.lug}. Siga a linha amarela do GPS.${k_Fa ? ' Toque no mapa para ver inteiro.' : ' T engata, H buzina.'}`
           : ie
-            ? `Leve o conjunto at\xE9 o ${Ce.destino.nome}, ${Ce.destino.txt}. ${Ce.destino.cli} espera ${ie.p.onde}.`
+            ? `Leve o conjunto at\xE9 o ${Ce.destino.nome}, ${Ce.destino.txt}. ${Ce.destino.cli} espera no p\xE1tio.`
             : J.auto
               ? 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. Parado, o freio engata a r\xE9.'
               : 'Embreagem, \u25B2 1\xAA, acelere e solte devagar. Saia pelo port\xE3o.',
@@ -5083,14 +5086,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           }
         let ct = 0;
         if (ie) {
-          let ln = ie.p,
-            pn = ve - ln.o.x,
-            ea = G - ln.o.z,
-            Pi = ln.ca * pn - ln.sa * ea,
-            en = ln.sa * pn + ln.ca * ea;
-          ((ct = Math.abs(Pi) < ln.zn[0] && en > ln.zn[1] && en < ln.zn[2] ? 1 : 0),
+          let ln = ie.p;
+          ((ct = x(ve - ln.x, G - ln.z) < ln.r ? 1 : 0),
             (ie.z = ct),
-            ct && !Oe.e && ((Oe.e = 1), oe.diz(ln.chega, 6)));
+            ct && !Oe.e && ((Oe.e = 1), oe.diz(`${oe.destino.cli} est\xE1 aqui. Pare o conjunto e toque em Entregar.`, 6)));
         }
         {
           let ln = k_Zs('gch');
@@ -5355,14 +5354,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             : oe.vida && oe.vida.ir
               ? { k: K, ...ponto(oe.vida.ir) }
             : ie
-              ? { k: ie.p.k, x: ie.p.cx, z: ie.p.cz, n: oe.destino.nome }
+              ? { x: ie.p.x, z: ie.p.z, n: oe.destino.nome }
               : oe.patio
                 ? { k: (v - Math.round(24 / l) + o) % o, x: 4, z: -24, n: 'Oficina' }
                 : { k: v, x: 9, z: 0, n: 'Oficina' },
-        we = rg ? (MR.alvo ? MR.rota(ve, G).f : Math.hypot(ve - 17, G)) : je.x != null ? LI.dist(ve, G, je.x, je.z) : g.rota(K, je.k).f;
+        we = rg ? (MR.alvo ? MR.rota(ve, G).f : Math.hypot(ve - 17, G)) : je.x != null ? LI.dist(ve, G, je.x, je.z) : 0;
       (ie && (we = ie.z ? 5 : Math.max(20, we)),
         z && !z.f && (we = Math.max(15, we)),
-        rg ? MR.hud(Ce, { X: ve, Z: G, psi: $, v: me }) : g.passo(Ce, { X: ve, Z: G, psi: $, v: me, ix: K, alvo: je }),
+        MR.hud(Ce, { X: ve, Z: G, psi: $, v: me }),
         (Cn.fillStyle = '#efe6d0'),
         (Cn.font = '800 16px "Barlow Condensed","Avenir Next",sans-serif'),
         Cn.fillText(
@@ -5386,6 +5385,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   };
   function qe() {
     (oe && oe.uso && !oe.carreta && (oe.uso(xe / 1e3, Re, J.gastoE, 0), (J.gastoE = 0)), (xe = Re = 0));
+  }
+  // do mundo antigo so ficam a oficina e a calcada dela; o resto e Concordia
+  for (let c of [...i.children]) {
+    if (c.userData.din) continue;
+    let b = new THREE.Box3().setFromObject(c);
+    if (b.min.x > 5 && b.max.x < 16 && b.min.z > -12 && b.max.z < 12) continue;
+    i.remove(c);
+    c.traverse(q => q.geometry && q.geometry.dispose());
   }
   return We;
 }

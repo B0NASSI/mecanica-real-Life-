@@ -46,7 +46,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=12',
+    const v = '?v=13',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
@@ -994,7 +994,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
           S.b && us >= alc && us < dg && (y = Math.min(y, S.h - 0.45 + (0.42 * dg) / (dg - us)));
           noF(x, z) < 1 && (y = D.fab[4] - 0.3);
           RO.em(x, z, 1) && (y -= 0.3);
-          x > LOTE[0] + 3 && x < 12 && z > -44 && z < 16 && (y = -1.6);
+          x > LOTE[0] + 3 && x < 12 && z > -44 && z < 27 && (y = -1.6);
           h[b * (N + 1) + a] = y;
           (v.push(x, y + CH - 0.05, z), u.push(x / 7, z / 7), n.push(nx / l, 8 / l, nz / l), c.push(...corChao(x, z, us, hy(nx, nz) / 8)));
           if (a < N && b < N) {
@@ -2208,6 +2208,14 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     }
     return { c, m, nx };
   }
+  // a nossa transportadora, na Rua Dr. Maruri: vaga do meio do galpao, de frente para a rua
+  function nossaB(v = 13) {
+    const f = RO.F.find(f => f.t == 14);
+    if (!f) return null;
+    const [x, z] = RO.mundo(f, f.ac, v),
+      [px, pz] = RO.mundo(f, f.ac, -f.g);
+    return { f, x, z, psi: Math.atan2(f.vz, -f.vx), px, pz };
+  }
   function vaiPara(d) {
     if (d) {
       const i = no(d.x, d.z);
@@ -2233,12 +2241,15 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
   let DES = null,
     cz = null,
     ex_ = null,
-    fr_ = null,
-    bfr = null;
+    fr_ = null;
   const achaN = f => [...lad.values()].flatMap(l => l.b.filter(f));
   function destinos() {
     if (DES) return DES;
     DES = [{ n: 'Mecânica Real', x: 17.4, z: 0 }];
+    {
+      const b = nossaB();
+      b && DES.unshift({ n: 'Nossa transportadora', x: b.px, z: b.pz });
+    }
     if (D.fab) {
       const [x, z] = emF(40, 1);
       DES.push({ n: 'Rações Copérdia', x, z });
@@ -2280,103 +2291,323 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     cx = cv.getContext('2d');
     tel = document.createElement('div');
     tel.id = 'gpsG';
-    tel.style.cssText = 'position:fixed;inset:0;z-index:40;background:#0b1c1ef2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top,0) 8px env(safe-area-inset-bottom,0);box-sizing:border-box';
-    tel.innerHTML = '<canvas style="border-radius:10px"></canvas><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px"></div><button class="l" style="min-height:42px;padding:6px 18px">Fechar o mapa</button><small style="opacity:.6;font-size:11px">© colaboradores do OpenStreetMap</small>';
+    tel.style.cssText = 'position:fixed;inset:0;z-index:40;background:#0b1c1e;display:none;flex-direction:column;box-sizing:border-box;padding:0 env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)';
+    tel.innerHTML = `<style>
+#gpsG button{border-radius:8px;font-family:inherit}
+#gpsM{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#27322c;cursor:grab}
+#gpsM canvas{display:block}
+#gpsG .mb{position:absolute;right:10px;width:46px;height:46px;min-height:46px;padding:0;font-size:22px;line-height:1;background:#143b3f;color:#efe6d0;border:1px solid #efe6d055;font-weight:700}
+#gpsD{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));max-width:calc(100% - 86px);background:#0b1c1ee6;border-left:4px solid #f5c518;border-radius:8px;padding:7px 12px;color:#efe6d0;font-size:14px;line-height:1.25}
+#gpsD b{display:block;font-size:17px}
+#gpsD button{margin-top:6px;min-height:38px;padding:4px 12px;font-size:14px}
+#gpsR{position:absolute;left:10px;bottom:8px;display:flex;gap:12px;flex-wrap:wrap;color:#dfe4e8;font-size:12px;font-weight:600;pointer-events:none;text-shadow:0 1px 2px #000}
+#gpsR i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#gpsI{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);min-height:48px;padding:6px 20px;font-weight:800;max-width:88%;display:none}
+#gpsC{display:flex;gap:8px;overflow-x:auto;padding:9px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:none}
+#gpsC::-webkit-scrollbar{display:none}
+#gpsC button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px;font-size:15px;font-weight:700;background:#143b3f;color:#efe6d0;border:1px solid #ffffff22;white-space:nowrap}
+#gpsC button.on{background:#efe6d0;color:#14282b}
+#gpsG .pt{flex:none;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #0a0f10}
+#gpsL{position:absolute;left:0;right:0;bottom:0;max-height:48%;overflow-y:auto;background:#0f2a2df7;display:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-top:1px solid #ffffff22}
+#gpsL button{display:flex;width:100%;align-items:center;gap:11px;min-height:50px;padding:6px 14px;background:none;border:0;border-bottom:1px solid #ffffff14;border-radius:0;color:#efe6d0;text-align:left;font-size:16px;font-weight:700}
+#gpsL span{flex:1;min-width:0}
+#gpsL small{display:block;font-weight:500;opacity:.7;font-size:13px}
+#gpsL em{font-style:normal;font-weight:600;font-size:14px;opacity:.85;white-space:nowrap}
+#gpsG .cr{flex:none;text-align:center;opacity:.5;font-size:10px;padding-bottom:4px;color:#dfe4e8}
+@media (max-height:480px){#gpsL{right:auto;width:min(360px,60%);top:0;max-height:none}#gpsC{padding:6px 10px}#gpsC button{min-height:40px}}
+</style><div id="gpsM"><canvas></canvas><div id="gpsR"><span><i style="background:#ffb347"></i>BR-153</span><span><i style="background:#e6e2d2"></i>Asfalto</span><span><i style="background:#b57a4c"></i>Estrada de chão</span></div><div id="gpsD"></div><button id="gpsI" class="a"></button><div id="gpsL"></div></div><div id="gpsC"></div><div class="cr">© colaboradores do OpenStreetMap</div>`;
     document.body.append(tel);
-    cg2 = tel.firstChild;
-    const ds = tel.children[1];
-    for (const d of destinos()) {
+    const mo = tel.querySelector('#gpsM'),
+      bir = tel.querySelector('#gpsI'),
+      li = tel.querySelector('#gpsL'),
+      fx = tel.querySelector('#gpsC'),
+      de = tel.querySelector('#gpsD'),
+      some = () => (tel.style.display = 'none'),
+      vai = d => (vaiPara(d), (tR = 0), some());
+    cg2 = mo.firstChild;
+    const ded = dedos(mo, p => ((bir.style.display = p ? '' : 'none'), p ? (bir.textContent = 'Ir para ' + p.n) : 0, lista(-1)));
+    bir.onclick = () => pino && vai(pino);
+    [['\u2715', 'Fechar o mapa', some], ['+', 'Aproximar', () => ded.zoom(1.8)], ['\u2212', 'Afastar', () => ded.zoom(1 / 1.8)], ['\u25CE', 'Onde eu estou', () => ded.eu()]].forEach(([t, n, f], i) => {
       const b = document.createElement('button');
-      ((b.textContent = d.n), (b.style.cssText = 'min-height:38px;padding:4px 11px;font-size:14px'));
-      b.onclick = () => (vaiPara(d), (tR = 0), (tel.style.display = 'none'));
-      ds.append(b);
+      ((b.textContent = t), b.setAttribute('aria-label', n), (b.className = 'mb'), (b.style.top = `calc(${10 + i * 52 + (i ? 8 : 0)}px + env(safe-area-inset-top,0px))`), (b.onclick = f), mo.append(b));
+    });
+    for (const b of [...mo.querySelectorAll('button'), li, de]) b.onpointerdown = e => e.stopPropagation();
+    li.onwheel = e => e.stopPropagation();
+    // os botoes de baixo sao a legenda: a cor do ponto no mapa e a lista daquele tipo
+    fx.replaceChildren(
+      ...GRU.map(([n, c], i) => {
+        const b = document.createElement('button');
+        ((b.innerHTML = `<i class="pt" style="background:${c}"></i>`), b.append(n), (b.onclick = () => lista(gru == i ? -1 : i)));
+        return b;
+      }),
+    );
+    function lista(i) {
+      if (i == gru && i < 0) return;
+      gru = i;
+      [...fx.children].forEach((b, k) => b.classList.toggle('on', k == i));
+      li.style.display = i < 0 ? 'none' : 'block';
+      if (i >= 0) {
+        ((bir.style.display = 'none'), (pino = null), (li.scrollTop = 0), (VZ.z = 1));
+        const m = ult && mede(ult.X, ult.Z);
+        li.replaceChildren(
+          ...GRU[i][2]()
+            .map(d => ({ ...d, m: m ? m.m[no(d.x, d.z)] : 0 }))
+            .sort((a, b) => a.m - b.m)
+            .map(d => {
+              const b = document.createElement('button'),
+                s = document.createElement('span'),
+                e = document.createElement('em');
+              ((b.innerHTML = `<i class="pt" style="background:${GRU[i][1]}"></i>`), (s.textContent = d.n));
+              if (d.s) { const q = document.createElement('small'); ((q.textContent = d.s), s.append(q)); }
+              ((e.textContent = d.m < 950 ? Math.round(d.m / 50) * 50 + ' m' : (d.m / 1e3).toFixed(1).replace('.', ',') + ' km'), b.append(s, e), (b.onclick = () => vai(d)));
+              return b;
+            }),
+        );
+      }
+      grande();
     }
-    bfr = document.createElement('button');
-    ((bfr.textContent = 'Voltar para o frete'), (bfr.className = 'a'), (bfr.style.cssText = 'min-height:38px;padding:4px 11px;font-size:14px;font-weight:800;' + (fr_ ? '' : 'display:none')));
-    bfr.onclick = () => (vaiPara(fr_), (tR = 0), (tel.style.display = 'none'));
-    ds.prepend(bfr);
-    // linhas e granjas numa lista so, que sao muitas para botao
-    const se = document.createElement('select');
-    ((se.id = 'gpsL'), (se.style.cssText = 'min-height:38px;padding:4px 10px;font:700 14px/1.2 inherit;font-family:inherit;color:#fff;background:#1a4a4e;border:1px solid #ffffff55;border-radius:6px;max-width:240px'));
-    se.innerHTML = '<option value="">Linhas e granjas…</option>' + [['Postos e empresas', 4], ['Comunidades', 3], ['Aviários', 0], ['Suínos', 1], ['Leite', 2]].map(([t, k]) => `<optgroup label="${t}">` + RO.F.filter(f => (k == 4 ? f.t > 3 : f.t == k)).sort((a, b) => a.n.localeCompare(b.n)).map(f => `<option value="${f.i}">${f.n}${f.li ? `, ${f.li}` : ''}</option>`).join('') + '</optgroup>').join('');
-    se.onchange = () => {
-      const f = RO.F[se.value];
-      if (!f || se.value === '') return;
-      const [x, z] = RO.mundo(f, f.ac, -f.g);
-      (vaiPara({ n: f.n, x, z }), (tR = 0), (tel.style.display = 'none'), (se.value = ''));
-    };
-    ds.prepend(se);
-    // deitado: uma fileira que corre de lado, para sobrar altura para o mapa
-    const vira = () => (ds.style.cssText = innerHeight < 480 ? 'display:flex;gap:6px;overflow-x:auto;max-width:100%;width:min(760px,96vw);-webkit-overflow-scrolling:touch;padding-bottom:4px' : 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px');
-    for (const b of ds.children) ((b.style.flex = '0 0 auto'), (b.style.whiteSpace = 'nowrap'), fr_ || bfr != b || (b.style.display = 'none'));
-    vira();
-    tel.children[2].onclick = () => (tel.style.display = 'none');
-    cv.onpointerdown = e => (e.preventDefault(), e.stopPropagation(), (tel.style.display = 'flex'), vira(), grande());
+    function dest() {
+      de.style.display = alvo ? '' : 'none';
+      if (!alvo) return;
+      const f = ult ? rota(ult.X, ult.Z).f : 0,
+        b = document.createElement('b');
+      ((b.textContent = alvo.n), de.replaceChildren('Indo para', b, f < 950 ? Math.round(f / 50) * 50 + ' m' : (f / 1e3).toFixed(1).replace('.', ',') + ' km pela estrada'));
+      if (fr_ && fr_.n != alvo.n) {
+        const v = document.createElement('button');
+        ((v.className = 'a'), (v.textContent = 'Voltar para o frete'), (v.style.display = 'block'), (v.onclick = () => vai(fr_)), de.append(v));
+      }
+    }
+    cv.onpointerdown = e => (e.preventDefault(), e.stopPropagation(), (tel.style.display = 'flex'), (bir.style.display = 'none'), (gru = -1), (li.style.display = 'none'), [...fx.children].forEach(b => b.classList.remove('on')), dest(), grande(1));
   }
+  // tipos de destino: nome, cor do ponto e quem faz parte
+  let gru = -1;
+  const lot = f => { const [x, z] = RO.mundo(f, f.ac, -f.g); return { n: f.n, s: f.li || '', x, z, cx: f.cx, cz: f.cz }; },
+    CID = ['Seara', 'Itá', 'Arabutã', 'Peritiba', 'Presidente Castello Branco', 'Engenho Velho', 'Santo Antônio', 'Presidente Kennedy', 'Planalto', 'Rancho Grande', 'Tamanduá'],
+    GRU = [
+      ['Principais', '#ffb38a', () => destinos().filter(d => !CID.includes(d.n))],
+      ['Cidades', '#dfe4e8', () => destinos().filter(d => CID.includes(d.n))],
+      ['Empresas', '#ff7a3c', () => RO.F.filter(f => f.t > 3 && f.t != 14).map(lot)],
+      ['Aviários', '#ffffff', () => RO.F.filter(f => f.t == 0).map(lot)],
+      ['Suínos', '#ff9d8a', () => RO.F.filter(f => f.t == 1).map(lot)],
+      ['Leite', '#8fd0ff', () => RO.F.filter(f => f.t == 2).map(lot)],
+      ['Comunidades', '#f5c518', () => RO.F.filter(f => f.t == 3).map(lot)],
+    ];
   function fecha() {
     for (const i of ['gps', 'gpsG']) document.getElementById(i)?.remove();
     ((cv = cx = tel = cg2 = null), (nome = ''));
   }
   // norte de verdade para cima
   const NV = () => D.norte;
-  function grande() {
-    const [nx, nz] = NV(),
-      W = Math.min(innerWidth - 20, 760),
-      Hh = Math.max(180, Math.min(innerHeight - 40 - tel.children[1].offsetHeight - 80, W * 1.1)),
-      g = cg2.getContext('2d'),
+  // vista do mapa grande: z vezes maior que o mapa inteiro, com o ponto (cx, cy) no meio
+  const FO = (p, t) => `${p} ${t}px "Barlow Condensed","Avenir Next Condensed","Arial Narrow",Arial`,
+    VZ = { z: 1, cx: 0, cy: 0 },
+    ZM = 40;
+  let pino = null; // onde o dedo tocou
+  function medidas() {
+    const mo = cg2.parentNode,
+      W = mo.clientWidth,
+      Hh = mo.clientHeight,
+      [nx, nz] = NV(),
       ex = -nz,
       ez = nx, // leste
       pr = (x, z) => [x * ex + z * ez, -(x * nx + z * nz)];
-    ((cg2.width = W * 2), (cg2.height = Hh * 2), (cg2.style.width = W + 'px'), (cg2.style.height = Hh + 'px'));
     let a = 1e9,
       b = 1e9,
       c = -1e9,
       d = -1e9;
     for (const [n, x, z] of [...D.l, ...RO.F.map(f => ['', f.cx, f.cz])]) { const p = pr(x, z); ((a = Math.min(a, p[0])), (c = Math.max(c, p[0])), (b = Math.min(b, p[1])), (d = Math.max(d, p[1]))); }
     ((a -= 1500), (c += 900), (b -= 600), (d += 500));
-    const k = Math.min(W / (c - a), Hh / (d - b)),
-      ox = (W - (c - a) * k) / 2 - a * k,
-      oz = (Hh - (d - b) * k) / 2 - b * k,
+    return { W, Hh, pr, a, b, c, d, k0: Math.min(W / (c - a), Hh / (d - b)), un: (p, q) => [p * ex - q * nx, p * ez - q * nz] };
+  }
+  let MD = null;
+  // nao deixa o mapa fugir da moldura
+  function prende() {
+    const { W, Hh, a, b, c, d, k0 } = MD;
+    VZ.z = lim(VZ.z, 1, ZM);
+    const k = k0 * VZ.z,
+      // e, s: o que a lista aberta tapa na esquerda e embaixo
+      l = tel.querySelector('#gpsL'),
+      ab = gru >= 0,
+      de = ab && l.offsetHeight > Hh * 0.8,
+      e = de ? l.offsetWidth : 0,
+      s = ab && !de ? l.offsetHeight : 0,
+      f = (v, i, j, t, p, q) => ((j - i) * k <= t - p - q ? (i + j) / 2 + (q - p) / 2 / k : lim(v, i + (t / 2 - p) / k, j - (t / 2 - q) / k));
+    ((VZ.cx = f(VZ.cx, a, c, W, e, 0)), (VZ.cy = f(VZ.cy, b, d, Hh, 0, s)));
+  }
+  function grande(ini) {
+    const g = cg2.getContext('2d');
+    if (ini || !MD) ((MD = medidas()), (pino = null), ([VZ.cx, VZ.cy] = ult ? MD.pr(ult.X, ult.Z) : [(MD.a + MD.c) / 2, (MD.b + MD.d) / 2]), (VZ.z = (MD.d - MD.b) * MD.k0 < MD.Hh * 0.7 ? 2.6 : 1.8));
+    prende();
+    const { W, Hh, pr } = MD,
+      k = MD.k0 * VZ.z,
+      gz = Math.min(3.4, VZ.z ** 0.5), // engrossa as ruas junto com o zoom
+      ox = W / 2 - VZ.cx * k,
+      oz = Hh / 2 - VZ.cy * k,
       q = (x, z) => {
         const p = pr(x, z);
         return [p[0] * k + ox, p[1] * k + oz];
-      };
+      },
+      ve = (p, m = 0) => p[0] > -m && p[0] < W + m && p[1] > -m && p[1] < Hh + m;
+    (cg2.width != W * 2 || cg2.height != Math.round(Hh * 2)) && ((cg2.width = W * 2), (cg2.height = Math.round(Hh * 2)), (cg2.style.width = W + 'px'), (cg2.style.height = Hh + 'px'));
+    cg2.style.transform = '';
     g.setTransform(2, 0, 0, 2, 0, 0);
     ((g.fillStyle = '#27322c'), g.fillRect(0, 0, W, Hh), (g.lineCap = g.lineJoin = 'round'));
     // agua
-    g.fillStyle = '#3f6f86';
-    for (let j = 0; j < D.nz; j += 2) for (let i = 0; i < D.nx; i += 2) if (H[j * D.nx + i] < D.agua - 1) { const p = q(D.x0 + i * D.s, D.z0 + j * D.s); g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2); }
-    const tr = (r, w, c_) => {
-      ((g.strokeStyle = c_), (g.lineWidth = w), g.beginPath());
-      r.ids.forEach((i, m) => { const p = q(P[i * 3], P[i * 3 + 1]); m ? g.lineTo(...p) : g.moveTo(...p); });
-      g.stroke();
-    };
-    for (const r of [...R].reverse()) tr(r, [3, 2, 1.7, 1, 0.7][r.k], CR(r));
+    {
+      g.fillStyle = '#3f6f86';
+      const ps = VZ.z > 3 ? 1 : 2,
+        t = Math.max(3.2, D.s * ps * k * 1.45);
+      for (let j = 0; j < D.nz; j += ps) for (let i = 0; i < D.nx; i += ps) if (H[j * D.nx + i] < D.agua - 1) { const p = q(D.x0 + i * D.s, D.z0 + j * D.s); ve(p, t) && g.fillRect(p[0] - t / 2, p[1] - t / 2, t, t); }
+    }
+    const nr = [], // ruas que aparecem de perto, para escrever o nome
+      tr = (r, w, c_) => {
+        let n = 0,
+          m0 = null,
+          u = null,
+          den = 0;
+        ((g.strokeStyle = c_), (g.lineWidth = w), g.beginPath());
+        for (const i of r.ids) {
+          const p = q(P[i * 3], P[i * 3 + 1]),
+            v = ve(p, 60);
+          if (u && (v || den)) (n++ && m0 == u ? 0 : g.moveTo(...u), g.lineTo(...p), (m0 = p));
+          (v && ve(p, -20) && (nr.length < 400) && (r._v = p), (den = v), (u = p));
+        }
+        n && g.stroke();
+        n && VZ.z > 5 && r.n && r._v && nr.push([r.n, r._v[0], r._v[1], r.k]);
+        r._v = null;
+      };
+    for (const r of [...R].reverse()) tr(r, [3, 2, 1.7, 1, 0.7][r.k] * gz, CR(r));
     if (campo && ult) {
       const o = rota(ult.X, ult.Z).o;
-      for (const [c_, w] of [['#0a0f10', 5], ['#f5c518', 3]]) ((g.strokeStyle = c_), (g.lineWidth = w), g.beginPath(), o.forEach((p, i) => (i ? g.lineTo(...q(...p)) : g.moveTo(...q(...p)))), g.stroke());
+      for (const [c_, w] of [['#0a0f10', 5], ['#f5c518', 3]]) ((g.strokeStyle = c_), (g.lineWidth = w * Math.min(2, gz)), g.beginPath(), o.forEach((p, i) => (i ? g.lineTo(...q(...p)) : g.moveTo(...q(...p)))), g.stroke());
     }
-    ((g.textAlign = 'center'), (g.font = '700 11px "Avenir Next",Arial'));
+    ((g.textAlign = 'center'), (g.font = FO(700, 15)));
     // nome so entra onde cabe: destino primeiro, depois as cidades maiores
-    const oc = [],
-      tx = (t, x, z, c_, dy = -7, pt = 1) => {
-        const p = q(x, z),
-          lg = g.measureText(t).width / 2 + 2;
-        ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_));
-        if (pt) (g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill());
-        const X = lim(p[0], lg + 3, W - lg - 3);
-        for (const y of [p[1] + dy, p[1] + 7 - dy]) {
-          if (y < 12 || y > Hh - 3 || oc.some(o => Math.abs(o[0] - X) < o[2] + lg && Math.abs(o[1] - y) < 12)) continue;
-          (oc.push([X, y, lg]), g.strokeText(t, X, y), g.fillText(t, X, y));
+    const oc = Array.from({ length: 22 }, (_, i) => [W - 34, 12 + i * 11, 30]).concat(alvo ? [18, 30, 42, 54, 66].map(y => [130, y, 125]) : []), // os botoes e o quadro do destino
+      esc = (t, x, y0, y1, c_) => {
+        const lg = g.measureText(t).width / 2 + 2,
+          X = lim(x, lg + 3, W - lg - 3);
+        for (const y of [y0, y1]) {
+          if (y < 12 || y > Hh - 3 || oc.some(o => Math.abs(o[0] - X) < o[2] + lg && Math.abs(o[1] - y) < 14)) continue;
+          (oc.push([X, y, lg]), (g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_), g.strokeText(t, X, y), g.fillText(t, X, y));
           return;
         }
-      };
-    for (const f of RO.F) { const p = q(f.cx, f.cz); ((g.fillStyle = ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t] || '#ff7a3c'), g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2)); }
+      },
+      tx = (t, x, z, c_, dy = -7, pt = 1) => {
+        const p = q(x, z);
+        if (!ve(p)) return;
+        if (pt) ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_), g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill());
+        esc(t, p[0], p[1] + dy, p[1] + 7 - dy, c_);
+      },
+      CL = f => ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t] || '#ff7a3c';
+    // granja e firma so de perto, ou quando o tipo delas foi escolhido embaixo
+    const EG = gru >= 0 ? GRU[gru] : null,
+      bola = (x, z, l, k) => { const p = q(x, z); ve(p, 9) && ((g.fillStyle = k), (g.strokeStyle = '#0a0f10'), (g.lineWidth = 1.5), g.beginPath(), g.arc(p[0], p[1], l, 0, 7), g.stroke(), g.fill()); };
+    if (VZ.z > 2 && !EG) for (const f of RO.F) f.t != 14 && bola(f.cx, f.cz, Math.min(5, 1.8 + gz), CL(f));
+    const DG = EG ? EG[2]() : [];
+    for (const d of DG) bola(d.cx ?? d.x, d.cz ?? d.z, 5, EG[1]);
     if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
-    const pes = n => (n == 'Concórdia' ? 1e9 : (D.t || []).find(t => t[3] == n)?.[2] || 0);
+    if (DG.length && VZ.z > 1.5) for (const d of DG) tx(d.n, d.cx ?? d.x, d.cz ?? d.z, EG[1], -10, 0);
+    const pes = n => (n == 'Concórdia' ? 1e9 : (D.t || []).find(t => t[3] == n)?.[2] || 0),
+      ba = nossaB();
+    ba && VZ.z > 1.6 && tx('Nossa transportadora', ba.x, ba.z, '#ffb38a', 17);
     for (const [n, x, z] of [...D.l].sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
+    // de perto aparecem as granjas, as firmas e o nome das ruas
+    g.font = FO(600, 13);
+    if (VZ.z > 2.2 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && (VZ.z > 3.4 || f.t > 3) && tx(f.n, f.cx, f.cz, CL(f), -8, 0);
+    if (nr.length) {
+      g.font = FO(600, 12);
+      const ja = new Set();
+      for (const [n, x, y] of nr.sort((a, b) => a[3] - b[3])) ja.has(n) || (ja.add(n), esc(n.replace('Rodovia Transbrasiliana', 'BR-153'), x, y + 4, y - 9, '#cfd8dc'));
+    }
+    if (pino) {
+      const p = q(pino.x, pino.z);
+      ((g.fillStyle = '#ff5a35'), (g.strokeStyle = '#fff'), (g.lineWidth = 2), g.beginPath(), g.moveTo(p[0], p[1]), g.arc(p[0], p[1] - 15, 7, Math.PI * 0.82, Math.PI * 2.18), g.closePath(), g.fill(), g.stroke());
+    }
     if (ult) { const p = q(ult.X, ult.Z), u = pr(Math.cos(ult.psi), -Math.sin(ult.psi)); seta(g, p[0], p[1], Math.atan2(u[0], -u[1]), 8); }
-    ((g.fillStyle = '#dfe4e8'), (g.textAlign = 'left'), g.fillText('N ↑', 10, 18));
+  }
+  /* Dedo no mapa: um arrasta, dois abrem e fecham, toque duplo aproxima e toque simples marca um
+     lugar. Durante o gesto a figura pronta so estica; o desenho nitido vem quando o dedo para. */
+  function dedos(mo, ir) {
+    const F = new Map();
+    let v0 = null, // vista do ultimo desenho
+      tm = 0,
+      mex = 0,
+      ut = 0,
+      t0 = 0;
+    const pos = e => { const r = mo.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; },
+      mostra = () => {
+        v0 ||= { ...VZ };
+        prende();
+        const s = VZ.z / v0.z,
+          k = MD.k0 * VZ.z;
+        cg2.style.transformOrigin = '0 0';
+        cg2.style.transform = `translate(${MD.W / 2 + (v0.cx - VZ.cx) * k - (MD.W / 2) * s}px,${MD.Hh / 2 + (v0.cy - VZ.cy) * k - (MD.Hh / 2) * s}px) scale(${s})`;
+        (clearTimeout(tm), (tm = setTimeout(nitido, 140)));
+      },
+      nitido = () => (clearTimeout(tm), (v0 = null), tel && tel.style.display != 'none' && grande()),
+      // aproxima mantendo parado o ponto debaixo do dedo
+      zoom = (f, [x, y]) => {
+        v0 ||= { ...VZ };
+        const a = MD.k0 * VZ.z,
+          z = lim(VZ.z * f, 1, ZM),
+          b = MD.k0 * z;
+        ((VZ.cx += (x - MD.W / 2) * (1 / a - 1 / b)), (VZ.cy += (y - MD.Hh / 2) * (1 / a - 1 / b)), (VZ.z = z), mostra());
+      },
+      anda = (dx, dy) => { v0 ||= { ...VZ }; const k = MD.k0 * VZ.z; ((VZ.cx -= dx / k), (VZ.cy -= dy / k), mostra()); };
+    mo.onpointerdown = e => {
+      (e.preventDefault(), e.stopPropagation());
+      try { mo.setPointerCapture(e.pointerId); } catch {}
+      F.size > 1 || F.set(e.pointerId, pos(e));
+      F.size == 1 ? ((mex = 0), (t0 = performance.now())) : (mex = 99);
+    };
+    mo.onpointermove = e => {
+      const u = F.get(e.pointerId);
+      if (!u) return;
+      const p = pos(e);
+      if (F.size == 2) {
+        const o = [...F].find(([i]) => i != e.pointerId)[1],
+          d0 = hy(u[0] - o[0], u[1] - o[1]),
+          d1 = hy(p[0] - o[0], p[1] - o[1]);
+        (anda((p[0] - u[0]) / 2, (p[1] - u[1]) / 2), d0 > 12 && d1 > 12 && zoom(d1 / d0, [(p[0] + o[0]) / 2, (p[1] + o[1]) / 2]));
+      } else {
+        mex += hy(p[0] - u[0], p[1] - u[1]);
+        if (mex < 6) return;
+        anda(p[0] - u[0], p[1] - u[1]);
+      }
+      F.set(e.pointerId, p);
+    };
+    mo.onpointerup = mo.onpointercancel = e => {
+      const p = F.get(e.pointerId);
+      if (!p) return;
+      F.delete(e.pointerId);
+      if (F.size) return;
+      const ag = performance.now();
+      if (e.type != 'pointerup' || mex >= 6 || ag - t0 > 500) return void (v0 && nitido());
+      if (ag - ut < 320) return ((ut = 0), (pino = null), ir(null), zoom(2.2, p));
+      ut = ag;
+      const k = MD.k0 * VZ.z,
+        [x, z] = MD.un((p[0] - MD.W / 2) / k + VZ.cx, (p[1] - MD.Hh / 2) / k + VZ.cy);
+      marca(x, z, 26 / k);
+    };
+    // o que tem perto do toque: lote, cidade ou a rua
+    function marca(x, z, r) {
+      let n = '',
+        X = x,
+        Z = z,
+        m = r;
+      for (const f of RO.F) { const d = hy(f.cx - x, f.cz - z); d < m && ((m = d), (n = f.n), ([X, Z] = RO.mundo(f, f.ac, -f.g))); }
+      for (const [t, a, b] of D.l) { const d = hy(a - x, b - z); d < m && ((m = d), (n = t), (X = a), (Z = b)); }
+      const i = no(X, Z);
+      if (!n) {
+        ((X = P[i * 3]), (Z = P[i * 3 + 1]));
+        if (hy(X - x, Z - z) > r * 3) return ((pino = null), ir(null), grande());
+        n = olha(X, Z, 1).b?.r.n || 'Lugar marcado';
+      }
+      ((pino = { n: n.replace('Rodovia Transbrasiliana', 'BR-153'), x: X, z: Z }), ir(pino), grande());
+    }
+    mo.onwheel = e => (e.preventDefault(), zoom(Math.exp(-lim(e.deltaY, -120, 120) * 0.004), pos(e)));
+    return { zoom: f => zoom(f, [MD.W / 2, MD.Hh / 2]), eu: () => ult && (([VZ.cx, VZ.cy] = MD.pr(ult.X, ult.Z)), (VZ.z = Math.max(VZ.z, 7)), nitido()) };
   }
   function seta(j, x, y, a, n) {
     (j.save(), j.translate(x, y), j.rotate(a), j.beginPath(), j.moveTo(0, -n), j.lineTo(n * 0.72, n * 0.8), j.lineTo(0, n * 0.42), j.lineTo(-n * 0.72, n * 0.8), j.closePath());
@@ -2431,6 +2662,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     abre,
     fecha,
     vaiPara,
+    base: nossaB,
     rota,
     destinos,
     get alvo() {
@@ -2532,7 +2764,6 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     },
     set frete(v) {
       fr_ = v;
-      bfr && (bfr.style.display = v ? '' : 'none');
     },
     get vivos() {
       return [vivoP.size, vivoL.size];

@@ -641,6 +641,8 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     if (f.t < 3) {
       for (let u = f.t == 2 ? -50 : -44; u < (f.t == 2 ? 6 : 56); u += LEVE ? 6.5 : 4.4) arv(u + R(), 62.6 + R() * 0.8, 0.95 + R() * 0.35);
       for (const [u, v] of [[-56.5, 33], [-56, 48.5], [-49.4, 49]]) arv(u, v, 0.8 + R() * 0.4);
+    } else if (f.t == 14) {
+      // no meio da cidade: sem quebra-vento
     } else if (f.t > 3) {
       const { W, P } = f;
       for (let u = -W / 2 + 6; u < W / 2 - 4; u += LEVE ? 13 : 9) arv(u + R() * 2, P - 1.6, 0.8 + R() * 0.4);

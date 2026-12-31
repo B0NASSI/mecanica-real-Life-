@@ -5,6 +5,7 @@ import { k_ci, k_Sn, k_eA, k_J2, k__1, k_gi, k_M1, k_yv, k_on, k_KI, criaCarreta
 import { criaMalha, k_gl } from './gente.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_INFO } from './cars.js';
+import { VAGAS_A, PORTA_A } from './ala.js';
 
 let MOTORISTAS = [
   'Seu Nestor',
@@ -1002,11 +1003,9 @@ function criaPatio(t) {
       ae.cx(0.16, 2.55, 10.2, we, -9.16, 1.27, 3.95),
       ae.cx(0.16, 0.7, 5.2, je, -9.16, 4.3, -3.8),
       ae.cx(0.5, 0.14, 17.6, '#8a4a34', -9.25, 4.72, 0.55));
-    for (let Xe of [
-      [-8, -1],
-      [9.12, 1],
-    ])
-      ae.cx(18.4, 4.7, 0.1, je, 0, 2.35, Xe[0] + Xe[1] * 0.05);
+    ae.cx(18.4, 4.7, 0.1, je, 0, 2.35, -8.05);
+    // a passagem para a ala dos carros fica aberta nesta parede
+    (ae.cx(PORTA_A[0] + 9.2, 4.7, 0.1, je, (PORTA_A[0] - 9.2) / 2, 2.35, 9.17), ae.cx(9.2 - PORTA_A[1], 4.7, 0.1, je, (PORTA_A[1] + 9.2) / 2, 2.35, 9.17), ae.cx(PORTA_A[1] - PORTA_A[0], 2.1, 0.1, je, (PORTA_A[0] + PORTA_A[1]) / 2, 3.65, 9.17));
     for (let Xe = 0; Xe < 5; Xe++) ae.p(new THREE.TorusGeometry(0.38, 0.15, 10, 24), '#17181a', -63.2, 0.15 + Xe * 0.27, -0.6, k_on / 2);
     for (let Xe = 0; Xe < 3; Xe++) ae.p(new THREE.TorusGeometry(0.38, 0.15, 10, 24), '#17181a', -63.1, 0.15 + Xe * 0.27, -1.7, k_on / 2);
     for (let [Xe, Je] of [
@@ -1480,8 +1479,21 @@ function criaPatio(t) {
       }
     }
     {
-      let ke = se ? t.S.carros.filter(je => je.fora && je.gv != null && je.gv < 4) : [],
-        ae = ke.map(je => je.id + ':' + je.gv + ':' + (je.corNova || je.cor)).join();
+      // a mostra: garagem particular, a ala dos carros e, para os pesados, as vagas livres do pavilhao
+      let ke = [];
+      if (se) {
+        let na = t.ativo(),
+          va = VAGAS_A.slice(),
+          vp = k_gi.map((De, we) => (L.vg[we] ? null : De)).filter(Boolean).reverse();
+        for (let c of t.S.carros) {
+          if (c.fora && c.gv != null && c.gv < 4) ke.push({ c, p: [...C[c.gv], 0] });
+          else if (c !== na && !c.fora) {
+            let v = t.grande(c.mod) ? vp.length > 2 && vp.shift() : va.shift();
+            v && ke.push({ c, p: v.x != null ? [v.x - 3, v.z, 0] : v, ala: 1 });
+          }
+        }
+      }
+      let ae = ke.map(je => je.c.id + ':' + je.p + ':' + (je.c.corNova || je.c.cor)).join();
       if (ae != j) {
         j = ae;
         for (let je of R)
@@ -1489,20 +1501,19 @@ function criaPatio(t) {
             je.g.traverse(we => {
               we.isMesh && we.geometry.dispose();
             }));
-        R = ke.map(je => {
-          let we = k_x1(je.mod, je.corNova || je.cor),
-            De = C[je.gv];
+        R = ke.map(({ c: je, p: De, ala }) => {
+          let we = k_x1(je.mod, je.corNova || je.cor);
           (je.gr && k__1(we, n, 0, je.gr), we.updateMatrixWorld(!0));
           let $e = new THREE.Box3().setFromObject(we),
             Xe = ($e.min.x + $e.max.x) / 2,
             Je = ($e.max.x - $e.min.x) / 2;
-          we.position.set(De[0] - Xe, 0, De[1]);
+          we.position.set(De[0] - Xe, De[2], De[1]);
           let lt = jn({ g: we, t: null });
           return (
             we.traverse(vt => {
               vt.isMesh && vt.geometry.dispose();
             }),
-            { g: lt, c: je, x0: De[0] - Je, x1: De[0] + Je, z: De[1] }
+            { g: lt, c: je, ala, x0: De[0] - Je, x1: De[0] + Je, z: De[1] }
           );
         });
       }
@@ -1512,9 +1523,9 @@ function criaPatio(t) {
   let K = 2.7,
     Y = L => L.eng == null || L.eng >= 3,
     fe = [
-      { nome: 'Posto Trevo', txt: 'o primeiro posto da estrada, a 1,3 km', frete: 220 },
-      { nome: 'Posto Serra Alta', txt: 'o \xFAltimo posto da estrada, depois do frigor\xEDfico', frete: 620 },
-      { nome: 'Frigor\xEDfico', txt: 'na estrada, logo depois de Conc\xF3rdia', frete: 520 },
+      { nome: 'Posto Trevo', txt: 'no trevo da BR-153', frete: 260 },
+      { nome: 'Posto Santo Ant\xF4nio', txt: 'na sa\xEDda para Santo Ant\xF4nio', frete: 620 },
+      { nome: 'Frigor\xEDfico Cop\xE9rdia', txt: 'na BR-153, perto da cidade', frete: 420 },
     ],
     J = L => {
       L.t &&
@@ -1620,7 +1631,7 @@ function criaPatio(t) {
     }
     for (let ee of R)
       L(
-        'gv' + ee.c.gv,
+        'gv' + ee.c.id,
         `${ee.c.nome}: levar para o box`,
         (ee.x0 + ee.x1) / 2,
         1.5,
@@ -1628,7 +1639,7 @@ function criaPatio(t) {
         () => t.trazBox(ee.c.id),
         3,
         (ee.x0 + ee.x1) / 2,
-        ee.z + (ee.z > -38 ? 1.9 : -1.9),
+        ee.z + (ee.ala || ee.z > -38 ? 1.9 : -1.9),
       );
     if ((L('eq', 'Equipe: quadro de servi\xE7os', -60.9, 1.7, 5.1, Gn, 2.2, -60.9, 4.1), y && y.visible)) {
       let ee = bt().length,
@@ -2787,14 +2798,13 @@ function criaPatio(t) {
         L.mu || (L.mu = 20),
         L.cham && L.cham.id == null && (L.cham.id = L.mu++),
         L.cham && !L.chs.some(se => se.id == L.cham.id) && L.chs.push(L.cham),
-        (L.chs = L.chs.filter(se => se && CAR_INFO[se.mod] && se.k != null)));
+        (L.chs = L.chs.filter(se => se && CAR_INFO[se.mod] && se.x != null)),
+        L.cham && L.cham.x == null && (L.cham = null));
       for (let se of L.chs) {
         if ((se.id == null && (se.id = L.mu++), typeof se.km != 'number')) {
-          let ee = t.lugares().find(ke => ke.k == se.k);
-          se.km = ee ? Math.min(ee.km, 4.93 - ee.km) : 1;
+          se.km = 1;
         }
-        (se.d == null && (se.d = 6.6),
-          se.taxa || (se.taxa = Math.round((180 + se.km * 120) / 10) * 10),
+        (se.taxa || (se.taxa = Math.round((180 + se.km * 120) / 10) * 10),
           (se.cli = se.cli || 'Cliente'),
           (se.lug = se.lug || 'na estrada'),
           (se.cor = se.cor || '#2b6f9e'));
@@ -2807,19 +2817,20 @@ function criaPatio(t) {
       se = t.lugares(),
       ee = bt();
     if (!se.length) return null;
-    let ke = k_ci(se.filter(Xe => !ee.some(Je => Je.k == Xe.k))) || k_ci(se),
+    let ke = k_ci(se.filter(Xe => !ee.some(Je => Je.x == Xe.x))) || k_ci(se),
       ae = k_ci(['s113', 'fnm210', 'm1113', 'f4000', 'jacare']),
       je = [...L.vg, ...L.fila, ...ee].filter(Boolean),
       we = k_ci(MOTORISTAS.filter(Xe => !je.some(Je => Je.cli == Xe))) || k_ci(MOTORISTAS),
-      De = Math.min(ke.km, 4.93 - ke.km),
+      De = ke.km,
       $e = {
         id: L.mu++,
         cli: we,
         mod: ae,
         cor: k_ci(CAR_INFO[ae].cores).c,
         lug: ke.n,
-        k: ke.k,
-        d: ke.d,
+        x: ke.x,
+        z: ke.z,
+        a: ke.a,
         km: De,
         taxa: Math.round((180 + De * 120) / 10) * 10,
       };
@@ -3105,6 +3116,7 @@ function criaPatio(t) {
       let je = se.position.x,
         we = se.position.z,
         De = je > -9.05 && je < 9.3 && we > -8 && we < 9.2,
+        aL = ee != 'rua' && je > -9.05 && je < 9.3 && we >= 9.2, // na ala dos carros o pavilhao nao aparece
         $e = t.rcar(),
         Xe = 0;
       for (let Je = 0; Je < k_M1; Je++) {
@@ -3119,6 +3131,7 @@ function criaPatio(t) {
           continue;
         }
         let vt = !(ee == 'rua' && je > k_gi[Je].x - 16 && je < k_gi[Je].x + 5.6 && Math.abs(we - k_gi[Je].z) < 1.8 && se.position.y < 4.6);
+        if (aL) vt = !1;
         if (De) {
           let Mt = je + 9.05,
             xt = (k_E1[0] - we) / Mt,
