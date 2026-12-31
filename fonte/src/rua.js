@@ -19,6 +19,7 @@ import { criaTransito2 } from './transito2.js';
 import { criaRegiao } from './regiao.js';
 import { criaCano } from './cano.js';
 import { emS, BICA } from './planta.js';
+import { BICA_F } from './coperdia.js';
 import { criaBasculante } from './basculante.js';
 // mapa novo (Concordia de verdade): quando ligado, manda no chao, na batida e no GPS
 let MR = null;
@@ -4462,10 +4463,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           (Rt.s.scale.set(St, St, 1), (Rt.s.material.opacity = Math.max(0, Rt.v) * 0.6 * Rt.f), Rt.v <= 0 && (Rt.s.visible = !1));
         }
     },
-    // racao caindo da bica do silo enquanto carrega na expedicao da Sadia
+    // racao caindo da bica do silo enquanto carrega na Sadia ou na Coperdia
     jorro = on => {
       const f = oe.vida.fr;
-      on = on && MR.ativo && f && !f.st && f.a == 'r:rs';
+      on = on && MR.ativo && f && !f.st && /^r:r[sc]$/.test(f.a) && /^(racao|farelo)$/.test(f.c);
       if (!on) return void (jor && (jor.visible = !1));
       if (!jor) {
         jor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.36, 1.7, 9), new THREE.MeshStandardMaterial({ color: '#c79a55', roughness: 1 }));
@@ -4476,7 +4477,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Z = G + Math.sin(a) * (oe.carreta ? 7 : 1.6);
       let m = 9,
         p = null;
-      for (const x of BICA.x) for (const o of [-7, 0, 7]) { const q = emS(x, BICA.z + o), d = Math.hypot(q[0] - X, q[1] - Z); d < m && ((m = d), (p = q)); }
+      const F = MR.D.fab,
+        L = f.a == 'r:rs' ? BICA.x.flatMap(x => [-7, 0, 7].map(o => emS(x, BICA.z + o))) : BICA_F.map(([x, z]) => [F[0] + x * F[2] - z * F[3], F[1] + x * F[3] + z * F[2]]);
+      for (const q of L) { const d = Math.hypot(q[0] - X, q[1] - Z); d < m && ((m = d), (p = q)); }
       if ((jor.visible = m < 4)) (jor.position.set(p[0], k_zi + k_Sa(...p) + 3.6, p[1]), (jor.rotation.y += 0.7), jor.scale.setScalar(1).setX(0.85 + Math.random() * 0.3));
     },
     alvoV = () => {

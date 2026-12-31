@@ -8,9 +8,13 @@ import { criaMalha } from './gente.js';
 export const LOTE_F = [2, 68, 6.4, 67];
 // paredes: [x, z, largura, fundo]
 export const BATE_F = [
-  [18.5, 36, 31, 42], [50, 49, 20, 27], [50, 49, 27, 20], [61.5, 27, 11, 9], [57.2, 8, 20.6, 0.4], [67.8, 37, 0.4, 59],
-  [36, 8, 1, 1], [35.2, 23.2, 0.5, 0.5], [43.8, 23.2, 0.5, 0.5], [5, 9.6, 1.6, 1.6], [58, 13, 13, 4.4],
+  [18.5, 36, 31, 42], [50, 49, 20, 27], [50, 49, 27, 20], [63.2, 27, 8, 9], [62.2, 8, 11, 0.4], [67.8, 37, 0.4, 59],
+  [36, 8, 1, 1], [5, 9.6, 1.6, 1.6], [62.4, 13, 9, 4.4],
+  // pilares das pistas, ilha com a cabine e escada
+  ...[36.4, 45.5, 54.6].flatMap(x => [15, 22.2, 29.4].map(z => [x, z, 0.7, 0.7])), [45.5, 10.9, 2.2, 3.2], [56.9, 25.6, 2.6, 4.6],
 ];
+// bicas em cima das duas pistas de carregar
+export const BICA_F = [41, 50].flatMap(x => [18.6, 25.8].map(z => [x, z]));
 const PI = Math.PI,
   VD = '#1f7a45',
   VC = '#7fb796',
@@ -158,38 +162,101 @@ export function fabrica(tex) {
     for (const y of [9, 18]) viga([x + 12, y, z - 14.4], [x + 10, y, z - 10], 0.2, '#8d918b');
   }
 
-  /* ---- cobertura de carregar, entre a loja e o silo ---- */
+  /* ---- expedição: silos suspensos em cima de duas pistas cobertas ---- */
   {
-    m.p(new THREE.BoxGeometry(10.4, 0.14, 11.4).rotateZ(-0.05), CZ, 39.3, 6.35, 28.3);
-    d.cx(10.4, 0.6, 0.16, VD, 39.3, 6, 22.6);
-    for (const x of [35.2, 43.8]) d.cx(0.35, 6, 0.35, CO, x, 3, 23.2);
-    d.cx(0.6, 3, 0.6, '#aab4b6', 39.5, 5, 29.5);
-    viga([39.5, 5.7, 29.5], [44.6, 8.6, 37], 0.7, '#c3cbcc', m);
-    d.cil(0.22, 0.3, 0.9, '#22282c', 39.5, 3.3, 29.5, 0, 0, 0, 10);
-    placa(8.6, 0.6, 39.3, 6, 22.5, PI, letras(['CARREGAMENTO DE RAÇÃO'], VD, '#ffffff', 0.85));
-    for (const x of [37.7, 41.3]) d.cx(0.14, 0.03, 13, '#e0b02c', x, 0.04, 27);
+    const Y = 5.7, // vão livre do caminhão
+      X = 45.5,
+      Z = 22.2,
+      AM = '#e0a92c',
+      FE = '#7f8a8e',
+      BR = '#f4f2ea',
+      EM = '#e6e8e0';
+    for (const x of [36.4, X, 54.6])
+      for (const z of [15, Z, 29.4]) {
+        (d.cx(0.6, Y, 0.6, CO, x, Y / 2, z), d.cx(1, 0.5, 1, '#a9a59a', x, 0.2, z));
+        for (let i = 0; i < 4; i++) d.cx(0.66, 0.3, 0.66, i % 2 ? '#22262a' : AM, x, 0.6 + i * 0.3, z);
+      }
+    // laje, testeira branca com friso verde
+    d.cx(19.4, 0.5, 15.6, '#b7b3a7', X, Y + 0.25, Z);
+    for (const l of [-1, 1]) {
+      (d.cx(20, 2, 0.3, BR, X, Y + 1.2, Z + l * 7.9), d.cx(20.1, 0.4, 0.36, VD, X, Y + 0.3, Z + l * 7.9));
+      (d.cx(0.3, 2, 15.8, BR, X + l * 9.8, Y + 1.2, Z), d.cx(0.36, 0.4, 15.9, VD, X + l * 9.8, Y + 0.3, Z));
+    }
+    {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(19.3, 15.5).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: '#8f8d84', emissive: '#6a6860', roughness: 0.95 }));
+      (f.position.set(X, Y - 0.02, Z), g.add(f));
+    }
+    // quatro silos baixos, para o silão continuar aparecendo atrás
+    for (const [x, z] of BICA_F) {
+      (d.cil(3.1, 3.1, 6.6, EM, x, Y + 4, z, 0, 0, 0, 20), m.p(new THREE.ConeGeometry(3.25, 1.3, 20), '#aeb1aa', x, Y + 7.95, z));
+      for (let k = 0; k < 3; k++) d.cil(3.15, 3.15, 0.14, '#a9b0b1', x, Y + 2.6 + k * 1.9, z, 0, 0, 0, 20);
+      d.cil(3.16, 3.16, 0.5, VD, x, Y + 7, z, 0, 0, 0, 20);
+      (d.cil(1, 0.32, 0.9, '#9aa3a5', x, Y - 0.35, z, 0, 0, 0, 12), d.cil(0.3, 0.26, 0.7, '#2b3033', x, Y - 1, z, 0, 0, 0, 10));
+    }
+    // passarela, casinha da esteira e o tubo que desce do elevador do silão
+    d.cx(1.8, 0.2, 14, FE, X, Y + 7.6, Z);
+    for (const o of [-0.85, 0.85]) {
+      for (const k of [0.6, 1.1]) d.cx(0.07, 0.07, 14, AM, X + o, Y + 7.6 + k, Z);
+      for (let i = 0; i < 6; i++) d.cx(0.07, 1.1, 0.07, AM, X + o, Y + 8.2, Z - 6.8 + i * 2.72);
+    }
+    (d.cx(2.8, 2.6, 2.8, BR, X, Y + 9.6, 27.4), m.cx(3.3, 0.2, 3.3, CZ, X, Y + 11, 27.4));
+    viga([62, 27, 34.6], [X + 1.2, Y + 10, 27.8], 0.8, '#c3cbcc', m);
+    for (const [x, z] of BICA_F) viga([X, Y + 8.9, 27.2], [x, Y + 8.1, z], 0.45, '#8f979a');
+    // escada de zigue-zague
+    {
+      const n = 4,
+        q = (Y + 7.6) / n;
+      for (const a of [-1.1, 1.1]) for (const b of [-2.1, 2.1]) d.cx(0.15, Y + 8.6, 0.15, FE, 56.9 + a, (Y + 8.6) / 2, 25.6 + b);
+      for (let i = 0; i < n; i++) {
+        const l = i % 2 ? 1 : -1;
+        (viga([56.9 + l * 0.55, i * q, 25.6 - l * 1.8], [56.9 + l * 0.55, (i + 1) * q, 25.6 + l * 1.8], 0.3, '#9aa3a5'), d.cx(2.3, 0.12, 1, FE, 56.9, (i + 1) * q, 25.6 + l * 1.8));
+      }
+      d.cx(11.4, 0.16, 1.1, FE, 51.2, Y + 7.6, 22.2);
+      d.cx(1.1, 0.16, 2.6, FE, 56.4, Y + 7.6, 23);
+    }
+    // ilha e cabine do operador
+    d.cx(2.4, 0.3, 21, '#b9b5aa', X, 0.08, 19.9);
+    (d.cx(1.9, 1.05, 2.6, BR, X, 0.75, 10.9), d.cx(1.8, 1.2, 2.5, '#2c3c45', X, 1.85, 10.9), d.cx(1.9, 0.35, 2.6, BR, X, 2.6, 10.9), d.cx(3.3, 0.22, 4, VD, X, 2.9, 10.9));
+    // balança, lâmpadas, número da pista e pintura
+    const risca = (x0, z0, x1, z1, w) => d.cx(w, 0.03, Math.hypot(x1 - x0, z1 - z0), '#dedbd0', (x0 + x1) / 2, 0.04, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0);
+    [50, 41].forEach((x, i) => {
+      for (let k = 0; k < 5; k++) d.cx(3.3, 0.1, 2.76, k % 2 ? '#4a4f51' : '#54595b', x, 0.03, 16.6 + k * 2.8);
+      for (const o of [-1.75, 1.75]) d.cx(0.18, 0.14, 14, AM, x + o, 0.05, 22.2);
+      for (const z of [18.6, 25.8]) for (const o of [-2.6, 2.6]) d.cx(0.3, 0.12, 2.4, '#fff7dc', x + o, Y - 0.08, z);
+      placa(3, 0.8, x, Y - 0.45, 14.1, PI, letras(['PISTA ' + (i + 1)], VD, '#ffffff', 0.72));
+      (risca(x - 2.4, 14.4, x + 2.4, 14.4, 0.35), risca(x, 8.2, x, 12.4, 0.3), risca(x - 1, 11, x, 12.8, 0.3), risca(x + 1, 11, x, 12.8, 0.3));
+    });
+    for (const x of [36.6, 54.4]) risca(x, 8.2, x, 30, 0.18);
+    // letreiro: para quem chega da rua a marca fica à esquerda
+    placa(3.4, 1.7, 53.3, Y + 1.3, 14.12, PI, (c, W, H) => ((c.fillStyle = BR), c.fillRect(0, 0, W, H), marca(c, W / 2, H * 0.5, H * 0.85, '#23262a')));
+    placa(14.4, 1.3, 43.6, Y + 1.3, 14.12, PI, letras(['CARREGAMENTO DE RAÇÕES'], BR, VD, 0.85));
+    placa(4.6, 2.6, 53.16, Y + 4.2, 25.8, PI / 2, (c, W, H) => ((c.fillStyle = BR), c.fillRect(0, 0, W, H), marca(c, W / 2, H * 0.48, H * 0.86, '#23262a')));
+    // totem na calçada, do lado do portão
+    d.cx(2.6, 5.6, 0.6, VD, 58.4, 2.8, 9.4);
+    placa(2.3, 1.3, 58.4, 4.7, 9.08, PI, (c, W, H) => ((c.fillStyle = BR), c.fillRect(0, 0, W, H), marca(c, W / 2, H * 0.5, H * 0.85, '#23262a')));
+    placa(2.4, 1.7, 58.4, 3, 9.08, PI, letras(['CARREGAMENTO', 'DE RAÇÕES', 'ENTRADA →'], VD, '#ffffff', 0.72));
   }
 
   /* ---- anexos da esquerda, muro e placa ---- */
-  d.cx(11, 4.6, 9, '#dfe2d8', 61.5, 2.3, 27);
-  m.p(new THREE.BoxGeometry(11.8, 0.14, 9.8).rotateX(-0.07), CZ, 61.5, 4.95, 27);
-  d.cx(4.2, 3.4, 0.12, '#3a4347', 60, 1.7, 22.46);
+  d.cx(8, 4.6, 9, '#dfe2d8', 63.2, 2.3, 27);
+  m.p(new THREE.BoxGeometry(8.6, 0.14, 9.8).rotateX(-0.07), CZ, 63.2, 4.95, 27);
+  d.cx(3.6, 3.4, 0.12, '#3a4347', 61.6, 1.7, 22.46);
   d.cx(2, 1.1, 0.12, VI, 65, 2.4, 22.46);
   d.cx(4.6, 7.4, 4.4, '#d2d0c6', 64, 3.7, 29);
   // muro verde de rua com faixa clara, e telheiro das vagas
-  d.cx(20.6, 1.7, 0.3, VC, 57.2, 0.85, 8);
-  d.cx(20.7, 0.3, 0.4, VD, 57.2, 1.8, 8);
-  for (let i = 0; i < 8; i++) d.cx(0.3, 1.9, 0.42, '#cfe0d2', 47 + i * 2.9, 0.95, 8);
+  d.cx(11, 1.7, 0.3, VC, 62.2, 0.85, 8);
+  d.cx(11.1, 0.3, 0.4, VD, 62.2, 1.8, 8);
+  for (let i = 0; i < 5; i++) d.cx(0.3, 1.9, 0.42, '#cfe0d2', 56.8 + i * 2.7, 0.95, 8);
   d.cx(0.25, 2, 59, '#dcdacd', 67.8, 1, 37);
-  m.p(new THREE.BoxGeometry(13.6, 0.12, 5).rotateX(0.05), '#7c8286', 58, 3, 13);
-  d.cx(13.7, 0.35, 0.12, VD, 58, 2.85, 10.5);
-  for (let i = 0; i < 4; i++) d.cx(0.2, 2.9, 0.2, CO, 52 + i * 4, 1.45, 15.2);
+  m.p(new THREE.BoxGeometry(9, 0.12, 5).rotateX(0.05), '#7c8286', 62.9, 3, 13);
+  d.cx(9.1, 0.35, 0.12, VD, 62.9, 2.85, 10.5);
+  for (let i = 0; i < 3; i++) d.cx(0.2, 2.9, 0.2, CO, 59 + i * 3.9, 1.45, 15.2);
   d.cx(0.9, 3, 0.9, '#dfe2d8', 36, 1.5, 8);
   d.cx(1.05, 0.3, 1.05, VD, 36, 3.1, 8);
   // outdoor
-  for (const x of [54.5, 60.5]) d.cx(0.22, 6.6, 0.22, '#59646a', x, 3.3, 9.6);
-  d.cx(8.4, 3.2, 0.16, '#d6d8d2', 57.5, 5.2, 9.45);
-  placa(8.1, 2.9, 57.5, 5.2, 9.34, PI, letras(['RAÇÕES COPÉRDIA', 'AVES · SUÍNOS · LEITE'], VD, '#ffffff', 0.62));
+  for (const x of [61, 66]) d.cx(0.22, 6.6, 0.22, '#59646a', x, 3.3, 9.6);
+  d.cx(7.4, 3.2, 0.16, '#d6d8d2', 63.6, 5.2, 9.45);
+  placa(7.1, 2.9, 63.6, 5.2, 9.34, PI, letras(['RAÇÕES COPÉRDIA', 'AVES · SUÍNOS · LEITE'], VD, '#ffffff', 0.62));
 
   /* ---- carros do pátio, simples ---- */
   const carro = (x, z, r, c) => {
@@ -199,9 +266,9 @@ export function fabrica(tex) {
     (b(1.62, 0.55, 3.9, c, 0.62, 0), b(1.4, 0.5, 2, VI, 1.12, -0.15), b(1.34, 0.08, 1.7, c, 1.4, -0.15));
     for (const l of [-1, 1]) for (const f of [-1.2, 1.2]) d.cil(0.3, 0.3, 0.18, '#17191b', x + C * l * 0.75 + S * f, 0.32, z - S * l * 0.75 + C * f, 0, r, PI / 2, 10);
   };
-  ['#a92a22', '#d8d9d6', '#2a4c8c', '#8d9499', '#e8e8e4', '#b5762b'].forEach((c, i) => carro(53 + i * 2.35, 13, i % 2 ? PI : 0, c));
+  ['#a92a22', '#d8d9d6', '#2a4c8c', '#8d9499'].forEach((c, i) => carro(59.9 + i * 2.2, 13, i % 2 ? PI : 0, c));
   // postes
-  for (const [x, z] of [[46.5, 9.2], [66.6, 18]]) (d.cil(0.1, 0.16, 9, '#b1ada2', x, 4.5, z, 0, 0, 0, 7), d.cx(1.6, 0.14, 0.4, '#e9e6da', x - 0.6, 9, z));
+  for (const [x, z] of [[35.4, 9.4], [66.6, 18]]) (d.cil(0.1, 0.16, 9, '#b1ada2', x, 4.5, z, 0, 0, 0, 7), d.cx(1.6, 0.14, 0.4, '#e9e6da', x - 0.6, 9, z));
 
   const a = d.fim(),
     b = m.fim();

@@ -45,7 +45,7 @@ export function criaLugares(MR) {
     fixo('rs', 'Rações Sadia', emS(BICA.x[1], BICA.z), 13, 'S', PT);
     if (MR.D.fab) {
       const [X, Z, a, b] = MR.D.fab;
-      fixo('rc', 'Rações Copérdia', [X + 40 * a - 15 * b, Z + 40 * b + 15 * a], 17, 'C');
+      fixo('rc', 'Rações Copérdia', [X + 41 * a - 21.5 * b, Z + 41 * b + 21.5 * a], 12.5, 'C');
     }
     for (const [id, n, curto, li] of LOJA) {
       const b = MR.predio(n);
