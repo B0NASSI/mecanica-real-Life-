@@ -4269,7 +4269,6 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     rt && ((rt = 0), (Ee = 0));
     J.marcha(d, v);
   }
-  let ctl = 0; // ultima vez que o Ctrl foi apertado
   function be() {
     let Ce = oe.pd;
     Ce.className = 'ci sm';
@@ -4340,9 +4339,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       return;
     }
     if (oe && !pausa && !ue && J && J.man && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
-      const d = /^Shift/.test(Ce.code) ? 1 : /^Control/.test(Ce.code) || (Ce.code == 'KeyQ' && !Ce.metaKey) ? -1 : 0;
+      const d = /^Shift/.test(Ce.code) ? 1 : Ce.code == 'KeyZ' && !Ce.ctrlKey && !Ce.metaKey ? -1 : 0; // Ctrl nao: Ctrl + W fecha a aba
       if (d) {
-        /^Control/.test(Ce.code) && (ctl = 1);
         // no teclado nao tem pedal de embreagem: ela trabalha sozinha
         (oe.pd.classList.add('tc'), (J.auto = 1), Ce.preventDefault());
         Ce.repeat || troca(d);
@@ -4354,13 +4352,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   }),
     addEventListener('keyup', Ce => {
       delete te[Fe[Ce.code]];
-      /^Control/.test(Ce.code) && (ctl = 0);
     }),
-    addEventListener('blur', () => ((te = {}), (ctl = 0))),
-    // Ctrl + W fecha a aba e a pagina nao consegue impedir: pelo menos pergunta antes
-    addEventListener('beforeunload', Ce => {
-      oe && ctl && (Ce.preventDefault(), (Ce.returnValue = ''));
-    }));
+    addEventListener('blur', () => (te = {})));
   // ---- Vida na Estrada: carga, freio quente, poeira
   let pausa = 0,
     vq = 0,
@@ -4822,7 +4815,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           : ie
             ? `Leve o conjunto at\xE9 o ${Ce.destino.nome}, ${Ce.destino.txt}. ${Ce.destino.cli} espera no p\xE1tio.`
             : J.auto
-              ? J.man ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Ctrl desce.' : 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. Parado, o freio engata a r\xE9.'
+              ? J.man ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. Parado, o freio engata a r\xE9.'
               : 'Embreagem, \u25B2 1\xAA, acelere e solte devagar. Saia pelo port\xE3o.',
         ie || z ? 9 : 6,
       );

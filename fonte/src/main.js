@@ -4525,7 +4525,7 @@ function ruaJa(t, e) {
       p = ps || (ba && !SALA.vez ? [ba.x, ba.z, ba.psi] : ba ? be(ba.px, ba.pz, 0) : be(17.4, 40, 0));
     S.vida.bs = 0;
     ps || !SALA.vez || (p = be(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez, p[2]));
-    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : S.mm ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Ctrl desce.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
+    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : S.mm ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
   }
 }
 function ondeAndar() {
