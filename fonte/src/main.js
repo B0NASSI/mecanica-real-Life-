@@ -4184,6 +4184,32 @@ const giroR = () => {
       ((giroR.t = performance.now()), diz('Passou do giro na redu\xE7\xE3o. Isso machuca o motor.', 4)));
 };
 let k_Oc = criaRua({ cena: cena, tex: tex, PES: PES, PT: PATIO });
+let irMapa = 0,
+  nevoa = null;
+// Concordia de verdade: baixa o mapa, monta o que esta perto e so entao sai
+async function mapaNovo(volta) {
+  let i = impede(C);
+  if (i) return diz(i, 5);
+  if (SALA.on) return diz('O mapa novo ainda n\xE3o funciona com amigos. Saia da sala para conhecer.', 5);
+  if (irMapa) return;
+  irMapa = 1;
+  let q = document.createElement('div');
+  q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0d1a1d;color:#efe6d0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:20px;padding:20px';
+  q.textContent = 'Montando Conc\xF3rdia...';
+  document.body.append(q);
+  let ok = 0;
+  try {
+    await k_Oc.MR.carrega();
+    ruaTela(null, null);
+    await k_Oc.MR.apronta(k_Oc.pos.X, k_Oc.pos.Z);
+    ok = 1;
+  } catch (e) {
+    console.error(e);
+  }
+  irMapa = 0;
+  q.remove();
+  ok || (mode == 'rua' ? ruaTela.fim(null) : volta && volta(), diz('N\xE3o consegui abrir o mapa novo. Confira a internet e tente de novo.', 5));
+}
 function ruaTela(t, e) {
   let n = t === 'g',
     a = n ? PATIO.guincho : PATIO.vs[t],
@@ -4228,6 +4254,7 @@ function ruaTela(t, e) {
       k_Oc.sai(),
       NOITE.sai(),
       c.desliga(),
+      nevoa && ((cena.fog.near = nevoa[0]), (cena.fog.far = nevoa[1]), (nevoa = null)),
       (cam.far = 120),
       (cam.near = 0.05),
       (ruaTela.car = null),
@@ -4294,7 +4321,9 @@ function ruaTela(t, e) {
     (cam.far = 700),
     (cam.near = 0.08));
   ruaTela.fim = l;
-  let vg = !r && !n && S.vida ? VIDA.viagem() : null;
+  let mn = irMapa ? 1 : 0,
+    vg = !r && !n && !mn && S.vida ? VIDA.viagem() : null;
+  mn && topo('Conc\xF3rdia', C.nome, () => l(null));
   vg && topo('Vida na Estrada', C.nome, () => l(null));
   let d = r ? null : carga(C),
     u = n
@@ -4348,7 +4377,8 @@ function ruaTela(t, e) {
       ((S.m -= f), ($('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`));
     },
     destino: e || null,
-    es: (ESTR.entra(o, !r && !n && C.dono == 'meu'), ESTR),
+    reg: mn,
+    es: (ESTR.entra(o, !mn && !r && !n && C.dono == 'meu'), ESTR),
     vida: vg,
     patio: vg && vg.cav && vg.fr && (vg.fr.st || vg.fr.c == 'frango') ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
@@ -4370,6 +4400,12 @@ function ruaTela(t, e) {
           }),
     sair: l,
   });
+  if (mn) {
+    nevoa = [cena.fog.near, cena.fog.far];
+    ((cena.fog.near = 220), (cena.fog.far = 880), (cam.far = 1400));
+    S.vida && VIDA.sem() && k_Oc.poe(...k_Oc.MR.beira(17.4, 40, 0));
+    diz('Mapa em constru\xE7\xE3o. Toque no GPS para escolher aonde ir.', 7);
+  }
   if (vg && VIDA.sem()) {
     let p = S.vida.pos || k_Oc.beira(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z);
     S.vida.pos || !SALA.vez || (p = k_Oc.beira(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez));
@@ -4386,11 +4422,12 @@ function ondeAndar() {
   let rc = S.rec[C.mod] || {},
     f = t => (t ? `${(t / 60) | 0}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}` : '');
   (folha(
-    `<button class="it" id="o0" style="padding:14px"><div><b>Rua da oficina</b><small>Sai pelo port\xE3o, pega a estrada e volta para a vaga.</small></div></button>${C.dono == 'meu' ? '<button class="it" id="o5" style="padding:14px"><div><b>Revis\xE3o antes de sair</b><small>Pneu, freio, \xF3leo, luzes, \xE1gua e estepe.</small></div></button>' : ''}<button class="it" id="o1" style="padding:14px"><div><b>Reta de 400 m</b><small>Arrancada, freada e troca de marcha.</small></div></button>${real(C) ? `<button class="it" id="o2" style="padding:14px"><div><b>Circuito</b><small>${(circ ? circ.LT / 1e3 : 1.2).toFixed(1).replace('.', ',')} km com curvas. Pneu frio escorrega, quente gruda.</small></div><span>${f(rc.volta)}</span></button>` : ''}<button id="o3" class="l" style="width:100%">Embreagem: ${S.embP ? 'no p\xE9' : 'autom\xE1tica'}</button>${real(C) || S.real ? `<button id="o4" class="l" style="width:100%;margin-top:8px">Ajuda no circuito: ${['nenhuma', 'pouca', 'muita'][S.ajd ?? 2]}</button>` : ''}`,
+    `<button class="it" id="o0" style="padding:14px"><div><b>Rua da oficina</b><small>Sai pelo port\xE3o, pega a estrada e volta para a vaga.</small></div></button><button class="it" id="o6" style="padding:14px"><div><b>Conc\xF3rdia de verdade</b><small>Mapa novo, em constru\xE7\xE3o: centro, Tamandu\xE1, BR-153 e a ponte do Rio Uruguai.</small></div></button>${C.dono == 'meu' ? '<button class="it" id="o5" style="padding:14px"><div><b>Revis\xE3o antes de sair</b><small>Pneu, freio, \xF3leo, luzes, \xE1gua e estepe.</small></div></button>' : ''}<button class="it" id="o1" style="padding:14px"><div><b>Reta de 400 m</b><small>Arrancada, freada e troca de marcha.</small></div></button>${real(C) ? `<button class="it" id="o2" style="padding:14px"><div><b>Circuito</b><small>${(circ ? circ.LT / 1e3 : 1.2).toFixed(1).replace('.', ',')} km com curvas. Pneu frio escorrega, quente gruda.</small></div><span>${f(rc.volta)}</span></button>` : ''}<button id="o3" class="l" style="width:100%">Embreagem: ${S.embP ? 'no p\xE9' : 'autom\xE1tica'}</button>${real(C) || S.real ? `<button id="o4" class="l" style="width:100%;margin-top:8px">Ajuda no circuito: ${['nenhuma', 'pouca', 'muita'][S.ajd ?? 2]}</button>` : ''}`,
   ),
     ev({
       o5: () => ESTR.revisao(ondeAndar),
       o0: () => ruaTela(),
+      o6: () => mapaNovo(ondeAndar),
       o4() {
         ((S.ajd = ((S.ajd ?? 2) + 2) % 3), guarda(), ondeAndar());
       },
@@ -5186,6 +5223,7 @@ let VIDA = criaVida({
   comprou() {
     (foraCena(0), telaBox(), diz('A mec\xE2nica \xE9 sua! Fale com quem espera no banco ou conserte o seu caminh\xE3o.', 8));
   },
+  mapaNovo: () => mapaNovo(() => VIDA.tela()),
   dirigir() {
     let i = impede(C);
     i ? diz(i, 5) : ruaTela();

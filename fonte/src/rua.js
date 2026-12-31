@@ -12,6 +12,9 @@ import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
 import { criaLinhas, morro, REGIAO } from './linhas.js';
 import { DIANT, DIESEL, GIRO } from './dados.js';
+import { criaRegiao } from './regiao.js';
+// mapa novo (Concordia de verdade): quando ligado, manda no chao, na batida e no GPS
+let MR = null;
 
 let PONTOS_ESTRADA = [
   [17.4, -70],
@@ -559,7 +562,7 @@ let k_SaC = (t, e) => {
   let n = e > 28 ? 20 * k_Uv((e - 28) / 222) : e < -40 ? -12 * k_Uv((-40 - e) / 190) : 0;
   return n ? n * k_Uv((t + 280) / 220) : 0;
 };
-let k_Sa = (t, e) => k_SaC(t, e) + morro(t, e);
+let k_Sa = (t, e) => (MR && MR.ativo ? MR.alt(t, e) : k_SaC(t, e) + morro(t, e));
 let k_TL = (t, e = 6) => {
   let n = [];
   return (
@@ -3096,6 +3099,29 @@ let k_zi = -0.11;
 function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let i = new THREE.Group();
   t.add(i);
+  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa });
+  let guard = null;
+  // some com o mapa antigo, menos a oficina e o patio dela
+  let trocaMapa = lig => {
+    if (lig) {
+      guard = [];
+      for (let c of i.children) {
+        // a calcada da frente da oficina continua
+        if (c.userData.fica == null) {
+          let b = new THREE.Box3().setFromObject(c);
+          c.userData.fica = b.min.x > 5 && b.max.x < 16 && b.min.z > -12 && b.max.z < 12 ? 1 : 0;
+        }
+        guard.push([c, c.visible]);
+        if (c.userData.fica) continue;
+        c.visible = false;
+      }
+      MR.liga();
+    } else if (guard) {
+      for (let [c, v] of guard) c.visible = v;
+      guard = null;
+      MR.desliga();
+    }
+  };
   let r = new THREE.CatmullRomCurve3(
       k_IL.map(Ce => new k_Dv(Ce[0], 0, Ce[1])),
       !0,
@@ -3985,6 +4011,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     [-9.3, -9, -8, 9],
   ];
   function re(Ce) {
+    if (MR.ativo) return;
     (b ||
       (b = criaTransito({
         W: i,
@@ -4344,9 +4371,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     caixas: T,
     lugares: h,
     LI,
+    MR,
     alt: k_Sa,
     get transito() {
-      return b;
+      return MR.ativo ? null : b;
     },
     comando(Ce) {
       ('s' in Ce && (P = Ce.s), 'a' in Ce && (w = Ce.a), 'f' in Ce && (U = Ce.f));
@@ -4407,6 +4435,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     entra(Ce) {
       if (
         ((oe = Ce),
+        trocaMapa(Ce.reg),
         (oe.k = { ...(Ce.k || CAMBIO[Ce.c.mod]) }),
         (oe.liq = LIQ[Ce.c.mod]),
         (oe.morreu = () => {
@@ -4501,7 +4530,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       if (
         ((Ye._w = tt),
         g || (g = criaPostos({ LI, P: s, N: o, ds: l, LT: c, i0: v, DEST: f, LUG: h })),
-        g.abre(),
+        MR.ativo ? MR.abre() : g.abre(),
         be(),
         oe.eng.partida(!0),
         (Y = 2.4),
@@ -4526,7 +4555,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     sai() {
       (oe && descarrega(1), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
-      if ((qe(), g && g.fecha(), !!oe)) {
+      if ((qe(), g && g.fecha(), trocaMapa(0), !!oe)) {
         oe.es && oe.es.sai();
         oe.eng.fmt = 0;
         ((oe.eng.rpmImposta = null), (oe.eng.vento = 0));
@@ -4603,8 +4632,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Dn = Ce / oa,
         Ua = 9.81,
         Ea = (ve - s[K].x) * u[K].x + (G - s[K].z) * u[K].z,
-        Gn = !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) && !m.some(De => x(ve - De[0], G - De[1]) < De[2]) ? Math.abs(Ea) > k_Bv / 2 + 1 : 0;
-      terra = !Gn && Math.abs(Ea) > k_Bv / 2 + 1 && LI.perto(ve, G).d < 60 && !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) ? 1 : 0;
+        rg = MR.ativo ? MR.pista(ve, G) : null,
+        Gn = rg ? (rg.u > (MR.cid(ve, G) ? 14 : 2.2) && !MR.noLote(ve, G) ? rg.d : 0) : !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) && !m.some(De => x(ve - De[0], G - De[1]) < De[2]) ? Math.abs(Ea) > k_Bv / 2 + 1 : 0;
+      rg && (Ea = rg.d);
+      terra = rg ? (!Gn && rg.t ? 1 : 0) : !Gn && Math.abs(Ea) > k_Bv / 2 + 1 && LI.perto(ve, G).d < 60 && !k_zs(ve, G) && !Me(ve, G) && !Ae(ve, G) ? 1 : 0;
       let calor = 0,
         d0 = de,
         fmF = 0,
@@ -4661,7 +4692,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ((de += Math.abs(me) * Dn), (xe += Math.abs(me) * Dn), (Re += gt * Math.abs(me) * Dn), (Ne += Dn), ft.passo(Dn));
       }
       ((Te = Math.max(Te, me)), xe > 200 && qe());
-      {
+      if (!rg) {
         let De = 1e9,
           $e = K;
         for (let Xe = -20; Xe <= 30; Xe++) {
@@ -4705,7 +4736,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           lt = 0,
           vt = 0;
         for (let [ct, yt] of Xe) {
-          let Mt = _.bate(ct, yt, De);
+          let Mt = rg ? (ve > 14 || ve < -70 || Math.abs(G) > 46 ? MR.bate(ct, yt, De) : null) : _.bate(ct, yt, De);
           if (Mt) {
             ((lt = Mt[0]), (vt = Mt[1]));
             break;
@@ -4723,7 +4754,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               Math.abs(ln * Pi) + Math.abs(pn * Pi) > Math.abs(lt) + Math.abs(vt) && ((lt = ln * Pi), (vt = pn * Pi));
             }
           }
-        for (let ct of [...(z && !z.f ? [z] : []), ...(b ? b.perto(ve, G, 9) : [])])
+        for (let ct of [...(z && !z.f ? [z] : []), ...(b && !rg ? b.perto(ve, G, 9) : [])])
           for (let [yt, Mt] of Xe) {
             let xt = yt - ct.x,
               gn = Mt - ct.z,
@@ -4752,8 +4783,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           (me *= Math.pow(0.02, Ce))),
           (B -= Ce));
       }
-      (((Gn && Math.abs(Ea) > 30 && LI.perto(ve, G).d > 34) || (Gn && Math.abs(me) < 0.5 && (Ue += Ce) > 12)) &&
+      (((Gn && (rg ? rg.u > 38 : Math.abs(Ea) > 30 && LI.perto(ve, G).d > 34)) || (Gn && Math.abs(me) < 0.5 && (Ue += Ce) > 12)) &&
         ((() => {
+          if (rg) return void ([ve, G, $] = MR.beira(ve, G, $));
           let De = LI.perto(ve, G);
           if (De.d < Math.abs(Ea)) {
             let $e = LI.L[De.l],
@@ -4775,7 +4807,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         if (
           ((De.comb = Math.max(
             0,
-            De.comb - (((((Math.abs(me) * Ce) / 1e3) * 9) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.004 : 0)) / $e,
+            De.comb - ((((((Math.abs(me) * Ce) / 1e3) * 9) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.004 : 0)) * (rg ? 0 : 1)) / $e,
           )),
           oe.es && oe.es.diesel(Math.max(0, cb0 - De.comb) * $e * Xe),
           De.comb <= 0 && !D && ((D = 1), (Se = 3), ft.desliga(), oe.diz('Acabou o combust\xEDvel.', 4)),
@@ -4787,7 +4819,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         De.comb < 0.12 && !Oe.c && ((Oe.c = 1), oe.diz('Pouco combust\xEDvel. Procure um posto.', 5));
         let Je = rn.length / 2,
           lt =
-            !D &&
+            !D && !rg &&
             E.find(ln => [Je * 0.7, 0, -Je * 0.7].some(pn => Math.hypot(ve + Math.cos($) * pn - ln.x, G - Math.sin($) * pn - ln.z) < 4.7)),
           vt = () => {
             (Pe.L > 0.5 && (oe.ef('moeda'), oe.diz(`${Math.round(Pe.L)} litros de ${Wn ? 'diesel' : 'gasolina'}: ${N(Pe.v)}.`, 5)),
@@ -4997,6 +5029,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           Oa && (tt.position.y = Math.min(tt.position.y, 3.9)),
           tt.lookAt(ve + xn * 8, 1 + k_Sa(ve + xn * 8, G + jn * 8), G + jn * 8));
       }
+      rg && MR.passo(ve, G, Zt);
       let Cn = H,
         L = Ye._w,
         se = oe.c.comb;
@@ -5042,10 +5075,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               : oe.patio
                 ? { k: (v - Math.round(24 / l) + o) % o, x: 4, z: -24, n: 'Oficina' }
                 : { k: v, x: 9, z: 0, n: 'Oficina' },
-        we = je.x != null ? LI.dist(ve, G, je.x, je.z) : g.rota(K, je.k).f;
+        we = rg ? (MR.alvo ? MR.rota(ve, G).f : Math.hypot(ve - 17, G)) : je.x != null ? LI.dist(ve, G, je.x, je.z) : g.rota(K, je.k).f;
       (ie && (we = ie.z ? 5 : Math.max(20, we)),
         z && !z.f && (we = Math.max(15, we)),
-        g.passo(Ce, { X: ve, Z: G, psi: $, v: me, ix: K, alvo: je }),
+        rg ? MR.hud(Ce, { X: ve, Z: G, psi: $, v: me }) : g.passo(Ce, { X: ve, Z: G, psi: $, v: me, ix: K, alvo: je }),
         (Cn.fillStyle = '#efe6d0'),
         (Cn.font = '800 16px "Barlow Condensed","Avenir Next",sans-serif'),
         Cn.fillText(
@@ -5064,7 +5097,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           34,
         ),
         (Cn.font = '600 11px "Barlow Condensed","Avenir Next",sans-serif'),
-        Cn.fillText(z && !z.f ? 'chamado' : oe.vida && oe.vida.fr ? (oe.vida.fr.st ? 'entrega' : 'carregar') : ie ? 'entrega' : 'oficina', L * 0.885, 52));
+        Cn.fillText(rg ? (MR.alvo ? 'destino' : 'oficina') : z && !z.f ? 'chamado' : oe.vida && oe.vida.fr ? (oe.vida.fr.st ? 'entrega' : 'carregar') : ie ? 'entrega' : 'oficina', L * 0.885, 52));
     },
   };
   function qe() {

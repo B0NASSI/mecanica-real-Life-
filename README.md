@@ -5,6 +5,8 @@ Jogo de oficina mecânica em 3D para celular, direto no navegador: conserte, pin
 - `index.html`, `jogo.js`, `rar.js`, imagens e fontes: o jogo pronto.
 - `fonte/`: o código. É aqui que se mexe; o `jogo.js` da raiz é gerado.
 
+Mapa novo de Concórdia (`regiao.json`, `regiao.bin`): ruas, construções e rios © colaboradores do OpenStreetMap (ODbL), construções também do Google Open Buildings, comércios da Overture Maps, relevo dos Terrain Tiles.
+
 Fontes Barlow e Barlow Condensed (licença em `OFL.txt`). Os créditos dos sons ficam em Ajustes, dentro do jogo.
 
 ## Como mexer no jogo
@@ -25,6 +27,7 @@ Antes de começar, sempre puxe o que há de novo (Fetch / Pull), para ninguém a
 | `pesados1.js`, `scanias.js`, `fnms.js`, `conjunto.js` | Caminhões e carretas |
 | `motor.js` | Motores e todos os sons |
 | `rua.js`, `linhas.js` | Estrada, empresas, trânsito e linhas do interior |
+| `regiao.js` | Mapa novo: Concórdia de verdade, BR-153 e região |
 | `vida.js` | Vida na Estrada: fretes, dinheiro e dívida |
 | `noite.js` | Dia e noite, faróis, buzina e luz alta |
 | `sala.js`, `rede.js`, `nuvem.js` | Online |

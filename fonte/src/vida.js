@@ -164,7 +164,7 @@ export function criaVida(X) {
       const o = V.at,
         erra = !serve(o.c, c, k);
       folha(
-        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="ln"><span>Carregar</span><b>${pt(o.a).n}</b></div><div class="ln"><span>Entregar</span><b>${pt(o.b).n}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}<p>${erra ? `<b>O ${c.nome} n\xE3o leva essa carga.</b> Volte para o caminh\xE3o do frete ou desista.` : o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p><button class="it" id="vrv" style="padding:12px"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button>${X.sala.botao()}<div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big"${erra ? ' disabled' : ''}>${na ? 'Continuar' : 'Pegar a estrada'}</button></div>${rodape(na)}`,
+        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="ln"><span>Carregar</span><b>${pt(o.a).n}</b></div><div class="ln"><span>Entregar</span><b>${pt(o.b).n}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}<p>${erra ? `<b>O ${c.nome} n\xE3o leva essa carga.</b> Volte para o caminh\xE3o do frete ou desista.` : o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p>${na ? '' : `<button class="it" id="vmn" style="padding:12px"><div><b>Conc\xF3rdia de verdade</b><small>Passeio no mapa novo, em constru\xE7\xE3o. Os fretes ainda s\xE3o no mapa de sempre.</small></div></button>`}<button class="it" id="vrv" style="padding:12px"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button>${X.sala.botao()}<div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big"${erra ? ' disabled' : ''}>${na ? 'Continuar' : 'Pegar a estrada'}</button></div>${rodape(na)}`,
       );
       let s = 0;
       ev({
@@ -172,6 +172,7 @@ export function criaVida(X) {
         vi: () => (na ? fechaRua() : X.dirigir()),
         amg: () => X.sala.tela(() => tela()),
         vrv: () => X.estrada.revisao(() => tela()),
+        vmn: () => X.mapaNovo(),
         vd(e) {
           const multa = Math.round(o.pay * (o.st ? 0.3 : 0.1));
           if (!s) return ((s = 1), (e.textContent = `Multa de ${din(multa)}?`));
@@ -181,7 +182,7 @@ export function criaVida(X) {
       return;
     }
     folha(
-      `${aviso}${cab}<button class="it" id="vrv" style="padding:12px"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button><div class="sec">Fretes para ${c.nome} (at\xE9 ${ton(k.t)})</div>${V.of
+      `${aviso}${cab}${na ? '' : `<button class="it" id="vmn" style="padding:12px"><div><b>Conc\xF3rdia de verdade</b><small>Passeio no mapa novo, em constru\xE7\xE3o. Os fretes ainda s\xE3o no mapa de sempre.</small></div></button>`}<button class="it" id="vrv" style="padding:12px"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button><div class="sec">Fretes para ${c.nome} (at\xE9 ${ton(k.t)})</div>${V.of
         .map((o, i) => {
           const g = CG[o.c];
           return `<button class="it" id="f${i}" style="padding:12px"><div><b>${g.n}, ${ton(o.t)}</b><small>${pt(o.a).n} at\xE9 ${pt(o.b).n}, ${nb(o.km)} km${pt(o.a).terra || pt(o.b).terra ? ', estrada de ch\xE3o' : ''}${o.prazo ? `. Prazo ${relo(o.prazo)}` : ''}${g.fr > 1 ? '. Carga delicada' : ''}${o.ex ? `<br><b style="display:inline;font-size:inherit">${ton(o.ex)} acima do peso.</b> A balan\xE7a multa` : ''}</small></div><b>${din(o.pay)}</b></button>`;
@@ -193,6 +194,7 @@ export function criaVida(X) {
       vf: fechaRua,
       amg: () => X.sala.tela(() => tela()),
       vrv: () => X.estrada.revisao(() => tela()),
+        vmn: () => X.mapaNovo(),
       vl: loja,
       vq() {
         const v = Math.min(V.parc, V.div);

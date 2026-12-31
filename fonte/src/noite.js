@@ -424,11 +424,12 @@ gl_FragColor=vec4(o,1.);}`,
     }
     ((man.count = nM), (man.instanceMatrix.needsUpdate = true), (man.material.opacity = 0.8 - 0.4 * k));
     for (const g of X.outros()) (k > 0.03 || g.al) && veic(g.x, R.alto(g.x, g.z), g.z, Math.cos(g.a), -Math.sin(g.a), g.hl, 1.1, g.al, 1, 1, !g.r, g.lz, g.o);
-    if (k > 0.05 && postes)
+    if (k > 0.05 && postes && !R.MR.ativo)
       for (const [x, py, z] of postes.L) Math.abs(x - cam.position.x) + Math.abs(z - cam.position.z) < 480 && luz(x, py, z, 0.9 * k, 0.68 * k, 0.38 * k, 0, 0, 1.5);
     for (const a of [aP, aC, aD]) a.needsUpdate = true;
     gp.setDrawRange(0, nP);
     pts.visible = nP > 0;
+    postes && (postes.g.visible = !R.MR.ativo);
     if (postes) ((postes.vid.emissiveIntensity = 2.2 * k), (postes.poca.opacity = k), postes.g.poca && (postes.g.poca.visible = k > 0.04));
     // respostas
     for (let i = pilha.length - 1; i >= 0; i--) {
