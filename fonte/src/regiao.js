@@ -39,7 +39,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=1',
+    const v = '?v=2',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     monta(a, new Int16Array(b));
     D = a;
@@ -139,7 +139,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       n = q.u <= c ? q.h : q.h + (n - q.h) * sv((q.u - c) / Math.min(44, 11 + Math.abs(n - q.h) * 2.2));
     }
     const l = lote(x, z);
-    return l < 26 && x < 17 ? n * sv(l / 26) : n;
+    return l < 42 && x < 17 ? n * sv(l / 42) : n;
   }
   const cidade = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1350,
     alt = (x, z) => (D ? chao(x, z, 1) : 0);
@@ -293,7 +293,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     TLG = ['#a8563a', '#94492f', '#b0674a', '#84503d', '#8d9294'].map(c => cor(c)),
     CONC = cor('#b9b5aa'),
     LAJE = cor('#8f8d87'),
-    VERM = cor('#c8281f');
+    VERM = cor('#c8281f'),
+    VERD = cor('#17703f');
   function altura(b) {
     return b.t == 2 ? 6.5 + (b.i % 4) + (b.w * b.p > 2500 ? 3 : 0) : b.t == 5 ? 11 : b.t == 0 ? 0.4 + b.f * 2.9 : 0.7 + b.f * 3.1;
   }
@@ -332,7 +333,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     const q = cantos(b),
       h = altura(b),
       y0 = b.y0 + CH,
-      k = b.t == 2 && naSadia(b) ? cor('#eeefec') : b.t == 5 || b.t == 6 ? cor('#f3efe4') : b.t == 7 ? cor('#e9ece8') : b.t == 2 ? cor(['#e4e6e4', '#d9d6cc', '#c9d2d4', '#e6dfcc'][b.i % 4]) : PAR[(b.i * 7) % PAR.length],
+      k = b.t == 2 && (naSadia(b) || /Copérdia/.test(b.n)) ? cor('#eeefec') : b.t == 5 || b.t == 6 ? cor('#f3efe4') : b.t == 7 ? cor('#e9ece8') : b.t == 2 ? cor(['#e4e6e4', '#d9d6cc', '#c9d2d4', '#e6dfcc'][b.i % 4]) : PAR[(b.i * 7) % PAR.length],
       lados = [b.w, b.p, b.w, b.p],
       par = (T_, a, c, L, y, H, bx, by) => quad(T_, [a[0], y, a[1]], [c[0], y, c[1]], [c[0], y + H, c[1]], [a[0], y + H, a[1]], k, [bx, by]);
     for (let i = 0; i < 4; i++) {
@@ -345,12 +346,13 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
         par(B.galp, a, c, L, y0, h, Math.max(1, Math.round(L / 5)), 1);
         i == b.fr && porta(B, a, c, y0, L);
         // faixa vermelha da fabrica
-        if (naSadia(b)) {
+        const cop = /Copérdia/.test(b.n);
+        if (cop || naSadia(b)) {
           const o = 0.05,
             nx = -(c[1] - a[1]) / L,
             nz = (c[0] - a[0]) / L,
             f = (p, y) => [p[0] + nx * o, y, p[1] + nz * o];
-          quad(B.solo, f(a, y0 + h - 1.7), f(c, y0 + h - 1.7), f(c, y0 + h - 0.5), f(a, y0 + h - 0.5), VERM);
+          quad(B.solo, f(a, y0 + h - 1.7), f(c, y0 + h - 1.7), f(c, y0 + h - 0.5), f(a, y0 + h - 0.5), cop ? VERD : VERM);
         }
       } else if (b.t == 5) par(B.casa, a, c, L, y0, h, Math.max(1, Math.round(L / 5)), 1);
       else {
@@ -740,9 +742,9 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
         la = i % 2 ? b.p : b.w,
         x = b.x + Math.sin(an) * fo,
         z = b.z + Math.cos(an) * fo,
-        w = Math.min(la * 0.86, Math.max(4.5, b.n.length * 0.62)),
+        w = Math.min(la * 0.86, Math.max(4.5, b.n.length * (/Copérdia/.test(b.n) ? 1.1 : 0.62))),
         y = b.y0 + CH + (b.t == 2 ? altura(b) - 1.4 : b.f > 1 || b.t == 5 ? 3.45 : 2.75);
-      L.push({ t: b.n.toUpperCase(), x, y: b.t == 5 ? y + 2 : y, z, a: an, w, h: 0.95, c: [['#b5271c', '#fff'], ['#1f4f8c', '#fff'], ['#f3d03e', '#2a2413'], ['#1f6b45', '#fff'], ['#f4f1e6', '#7a1f1a'], ['#22282c', '#f3efe4']][b.i % 6], j: b.i });
+      L.push({ t: b.n.toUpperCase(), x, y: b.t == 5 ? y + 2 : y, z, a: an, w, h: /Copérdia/.test(b.n) ? 1.9 : 0.95, c: /Copérdia/.test(b.n) ? ['#17703f', '#fff'] : [['#b5271c', '#fff'], ['#1f4f8c', '#fff'], ['#f3d03e', '#2a2413'], ['#1f6b45', '#fff'], ['#f4f1e6', '#7a1f1a'], ['#22282c', '#f3efe4']][b.i % 6], j: b.i });
     }
     // nome da rua nas esquinas
     const vi = new Set();
@@ -1110,7 +1112,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     if (DES) return DES;
     DES = [{ n: 'Mecânica Real', x: 17.4, z: 0 }];
     D.sadia && DES.push({ n: 'Sadia', x: D.sadia[0], z: D.sadia[1] });
-    for (const [n, r] of [['Prefeitura', /^Prefeitura/], ['Igreja Matriz', /^Igreja Nossa/], ['Hospital', /^Hospital/], ['Rodoviária', /^Terminal Rod/], ['Shopping', /^Concórdia Shopping/], ['Posto', /^Posto Lamonato/]]) {
+    for (const [n, r] of [['Prefeitura', /^Prefeitura/], ['Igreja Matriz', /^Igreja Nossa/], ['Hospital', /^Hospital/], ['Rodoviária', /^Terminal Rod/], ['Copérdia', /^Super Copérdia/], ['Shopping', /^Concórdia Shopping/], ['Posto', /^Posto Lamonato/]]) {
       const b = acha(r);
       b && DES.push({ n, x: b.x, z: b.z });
     }
