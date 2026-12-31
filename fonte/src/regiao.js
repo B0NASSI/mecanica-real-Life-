@@ -46,7 +46,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=14',
+    const v = '?v=15',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
