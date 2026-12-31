@@ -91,7 +91,8 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     return null;
   }
   // terreno: plano no lote, rampa na entrada; us = distancia ate a beira da rua
-  function nivel(x, z, n, us) {
+  // hr: altura da estrada logo ali, que pode estar em ladeira
+  function nivel(x, z, n, us, hr) {
     const L = na(cel, x, z);
     if (!L) return n;
     for (const f of L) if (fora(f, ...loc(f, x, z)) <= 0) return f.y;
@@ -102,7 +103,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         n += (f.y - n) * sv(1 - (d - 10) / 16) * Math.max(sv((us - 0.4) / Math.min(5, f.g)), sv(1 - d / 1.6));
         if (v < 0 && v > -f.g - 3) {
           const k = Math.abs(u - f.ac) - LARG;
-          k < 5 && us > 0.05 && (n += (f.y + (f.yr - f.y) * sv(-v / f.g) - n) * sv(1 - k / 5));
+          k < 5 && us > 0.05 && (n += (f.y + ((hr != null && us < f.g + 4 && Math.abs(hr - f.yr) < 4 ? hr : f.yr) - f.y) * sv(-v / f.g) - n) * sv(1 - k / 5));
         }
       }
     }
