@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildCar } from './cars.js';
 import { criaMalha } from './gente.js';
 import { cabeSadia, cabeCop } from './marcas.js';
+import { brasaoNovo } from './pesados2.js';
 import { k_Kn, k_bl, k_Hu, k_mi, k_pa, k_qo } from './chao.js';
 
 function k_x1(t, e) {
@@ -634,6 +635,7 @@ function medeEixos(t) {
 function k__1(t, e, n, gr = 1) {
   let a = k_KS[t.userData.id];
   if (!a || t.userData.lg || t.userData.frg || t.userData.cac) return t;
+  gr == 1 && brasaoNovo(t);
   (juntaMalhas(t, a), n || medeEixos(t));
   let i = criaMalha();
   {
