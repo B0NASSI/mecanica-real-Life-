@@ -9,6 +9,14 @@ export const PCH = [['Original', ''], ['Cromado', '#dfe3e6'], ['Branco', '#efeee
 export const FRASES = ['Deus é fiel', 'Devagar também é pressa', 'Saudade não tem freio', 'Na descida, freio motor', 'Não me siga, também estou perdido', 'Orgulho de Concórdia', 'Se está lendo, está perto demais', 'Pé na estrada, fé na vida'];
 export const PRECO = { cor: 2500, f: 700, p: 900, m: 450, t: 380, a: 150, s: 120 };
 export const limpaF = t => String(t || '').replace(/[<>~|"\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 34);
+// para mandar pela sala: numeros e a frase
+export const visCod = v => (v ? [v.f || 0, v.fc || 0, v.p || 0, v.m || 0, v.t || 0, v.a || 0, limpaF(v.s)].join('|') : '');
+export const visLe = t => {
+  const L = String(t || '').split('|');
+  if (L.length != 7) return null;
+  const n = L.map((q, i) => (i < 6 ? Math.min(9, Math.abs(q | 0)) : q));
+  return { f: n[0] % 4, fc: n[1] % 8, p: n[2] % 5, m: n[3] % 2, t: n[4] % 2, a: n[5] % 3, s: limpaF(n[6]) };
+};
 const MED = new Map(),
   PX_ = 0.04;
 // uma passada pelos triangulos: perfil do lado, da frente, do teto e de tras
@@ -171,7 +179,7 @@ export function enfeita(car, v, semFrase) {
             const x = k * PX_, y = Y + dy + (o ? on((x - x0) / (x1 - x0)) : 0) + (e ? h / 2 : -h / 2),
               a = Math.floor(y * 50), A = M.cache['l' + a], B = M.cache['l' + (a + 1)],
               za = A && A.get(k), zb = B && B.get(k);
-            L.push(za && zb ? [x, y, s * (za + (zb - za) * (y * 50 - a) + 0.004)] : null);
+            L.push(za && zb && Math.abs(za - zb) < 0.012 ? [x, y, s * (za + (zb - za) * (y * 50 - a) + 0.004)] : null);
           }
           return L;
         });
@@ -276,4 +284,12 @@ export function telaVisual(X, volta) {
     ev(h);
   };
   mostra(0);
+}
+/* Quem junta o caminhao inteiro numa malha so perde as pecas pequenas e a placa:
+   tira os enfeites antes de juntar e devolve depois, no mesmo lugar */
+export function destaca(raiz) {
+  const L = [];
+  (raiz.updateMatrixWorld(!0), raiz.traverse(q => q.name == 'enf' && L.push(q)));
+  for (const q of L) (q.matrixWorld.decompose(q.position, q.quaternion, q.scale), q.removeFromParent());
+  return L;
 }

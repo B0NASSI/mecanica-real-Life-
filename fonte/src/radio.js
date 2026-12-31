@@ -58,6 +58,7 @@ function criaRadio(t) {
     T = { g: 0, d: 0 },
     S = 0.8,
     E = 0;
+  let dk = 1; // o PX baixa o radio enquanto alguem fala
   try {
     S = +(localStorage.getItem('mrlife-radio') ?? 0.8);
   } catch {}
@@ -758,7 +759,7 @@ function criaRadio(t) {
     if (((T = { g: z, d: W, carro: 1, dentro: ce.dentro }), l && M)) {
       let ye = l.currentTime,
         be = (Ce, tt) => Ce.setTargetAtTime(tt, ye, 0.06);
-      (be(m.gain, z * S * 1.1),
+      (be(m.gain, z * S * dk * 1.1),
         be(u.frequency, ce.dentro ? 15e3 : 1500),
         be(h.gain, (ce.dentro ? 0.025 : 0) * S),
         f.positionX ? (be(f.positionX, H.x), be(f.positionY, H.y), be(f.positionZ, H.z)) : f.setPosition(H.x, H.y, H.z));
@@ -816,7 +817,7 @@ function criaRadio(t) {
     if (((X.visible = be.d < 22), l && M)) {
       let qe = l.currentTime,
         Ce = (Nt, rn) => Nt.setTargetAtTime(rn, qe, 0.09);
-      (Ce(m.gain, be.g * S * 1.1),
+      (Ce(m.gain, be.g * S * dk * 1.1),
         Ce(u.frequency, be.lp),
         Ce(h.gain, (be.dentro ? 0.08 + 0.14 * k_qu(be.d / 10, 0, 1) : 0.1 * be.g) * S),
         f.positionX ? (Ce(f.positionX, be.x), Ce(f.positionY, k_br.y), Ce(f.positionZ, be.z)) : f.setPosition(be.x, k_br.y, be.z));
@@ -865,6 +866,7 @@ function criaRadio(t) {
     poe: V,
     tocaYt: ze,
     pausa: N,
+    abafa: k => (dk = k),
     E: Z,
     RG: X,
     caminho: volumePorDistancia,

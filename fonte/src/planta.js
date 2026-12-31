@@ -94,12 +94,15 @@ const VAGAS = [
   ...[-14, -3, 2.4, 13, 18.4, 29, 34.4].map(z => [34, 104, z]), [44, 104, 45], [62, 104, 54], [84, 104, 65],
   ...[-122, -111, -105.6, -95, -89.6, -79, -73.6].map(z => [36, z > -100 ? 108 : 96, z]),
 ];
+// carretas que existem de verdade: a batida e o desenho saem da mesma lista, uma por uma
+const PARADAS = CARRETAS.flatMap(([x, z, n, dx, dz, r], k) => Array.from({ length: n }, (_, i) => [x + i * dx, z + i * dz, r, (k * 37 + i * 53 + 11) % 100]).filter(q => q[3] >= 9)),
+  ultC = v => v[0] + 2.75 * (Math.ceil((v[1] - v[0]) / 2.75) - 1);
 export const BATE_S = [
   ...P.map(p => [(p[0] + p[1]) / 2, (p[2] + p[3]) / 2, p[1] - p[0], p[3] - p[2]]),
   [117.5, -113, 31, 24], // hangar em arco
-  ...VAGAS.map(v => [(v[0] + v[1]) / 2, v[2], v[1] - v[0] + 2, 4.4]),
-  ...CARRETAS.map(([x, z, n, a, b, g]) => (b ? [x, z + ((n - 1) * b) / 2, 13, n * b - 1.4] : [x + ((n - 1) * a) / 2, z, n * a + 13 * Math.sin(g) - 1.4, 13 * Math.cos(g) + 1])),
-  [300, 134, 5, 5], [97, -40.5, 6, 4], [70, -60.5, 66, 0.4], [70, -20.5, 60, 4], [41, -49.3, 6.4, 2.6], [229.2, 147, 2.8, 5.4], [131, -49.5, 21, 0.6], [226, -8, 3, 40], [212, 46, 5, 24],
+  ...VAGAS.map(v => [(v[0] + ultC(v)) / 2, v[2], ultC(v) - v[0] + 1.8, 4.2]),
+  ...PARADAS.map(([x, z, r]) => [x, z, 2.55, 12.65, r]),
+  [300, 134, 5, 5], [97, -40.5, 6, 4], [70, -60.5, 66, 0.4], [70, -20.5, 60, 4], [41, -49.3, 6.4, 2.6], [229.2, 147, 2.8, 5.4], ...[0, 1, 2, 3, 4].map(i => [121.5 + i * 4.8, -49.4, 0.5, 0.5]), [131, -42.2, 21, 1.8], [226, -8, 3, 40], [212, 46, 5, 24],
   // expedição das rações: pilares, ilha com a cabine e escada
   ...[204, 213, 222].flatMap(x => [-133, -122, -111].map(z => [x, z, 0.7, 0.7])), [213, -106.4, 2.2, 3.4], [225, -128.5, 3, 5], [229, -84, 1, 3.4],
 ];
@@ -699,7 +702,7 @@ export function planta(tex, alto, casca) {
   for (const z of [-5, -3.8, -2.6]) ct.cx(2.5, 0.95, 0.95, '#17191b', 0, 0.5, z);
   (ct.cx(1.7, 0.9, 0.16, '#4b5154', 0, 0.5, 3.6), ct.cx(2.3, 1.5, 0.5, '#d5d8d9', 0, 2.9, 6.5));
   const LT = [];
-  for (const [x, z, n, dx, dz, r] of CARRETAS) for (let i = 0; i < n; i++) rnd() > 0.08 && LT.push([x + i * dx, z + i * dz, r, [1, 1, 1], rnd() > 0.25 ? '#f4f4f1' : '#dfe2e2']);
+  for (const [x, z, r] of PARADAS) LT.push([x, z, r, [1, 1, 1], rnd() > 0.25 ? '#f4f4f1' : '#dfe2e2']);
   repete(ct.fim(), LT);
   (g.position.set(O[0], casca.y || 0, O[1]), (g.rotation.y = Math.atan2(-A[1], A[0])));
   g.traverse(k => k.isMesh && ((k.receiveShadow = true), (k.userData.fixo = 1)));

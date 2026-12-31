@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pontosLuz } from './luzes.js';
 import { ABERTA, cargaAberta } from './carga.js';
 import { medePorta, adesivo } from './empresa.js';
-import { enfeita, frase } from './visual.js';
+import { enfeita, frase, destaca } from './visual.js';
 import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
@@ -2713,12 +2713,15 @@ function moldeFrota(c, cr, cg, tex) {
     if (cav && cr) {
       const U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0 }),
         V = { s113: 1.95, p93c: 1.88 }[c.mod] || 1.72;
+      c.vis && c.vis.s && frase(U, c.vis.s);
       ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0));
       ((u = new THREE.Group()), u.add(me, U), (L = F.length / 2 + V + 13.2), (cx = (F.length / 2 - (V + 13.2)) / 2), (luz.r = null));
     } else if (c.mod == 'p93t') ((L = 9.45), (cx = -1.35));
     u.updateMatrixWorld(!0);
     u.traverse(q => q.isInstancedMesh && I.push(q));
-    const G = juntaPorMaterial([u]);
+    const enf = destaca(u),
+      G = juntaPorMaterial([u]);
+    enf.length && G.add(...enf);
     for (const q of I) (q.matrixWorld.decompose(q.position, q.quaternion, q.scale), G.add(q));
     const ad = adesivo(c.mod);
     ad && G.add(ad);

@@ -5338,7 +5338,7 @@ function PAUSA(v) {
     (v && calaMsg(), ($('pn').style.display = v ? 'none' : ''));
     // 2: so o menu por cima; o caminhao segue andando, sem ninguem no volante
     ((k_Oc.pausa = v == 2 ? 0 : v), (k_Oc.solto = v == 2), $('pd').classList.toggle('hide', !!v), v || topo(S.vida ? 'Vida na Estrada' : 'Na rua', C.nome, () => (ruaTela.vida ? VIDA.tela() : ruaTela.fim(null))));
-    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'fpk', 'rcb', 'rcp']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'fpk', 'rcb', 'rcp', 'pxb']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
   }
 let VIDA = criaVida({
   folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
@@ -5413,6 +5413,8 @@ const NOITE = criaNoite({
 const SALA = criaSala({
   cena,
   noite: NOITE,
+  som: () => som,
+  abafa: k => (som && som._par && som._par({ vol: som._mudo ? 0 : k }), RAD.abafa(k)),
   folha, topo, ev, diz, ef, tex,
   ver: +(((document.currentScript || {}).src || '').match(/v=(\d+)/) || [])[1] || 0,
   rua: () => k_Oc,

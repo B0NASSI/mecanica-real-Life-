@@ -17,6 +17,8 @@
             "$x": { ".validate": false }
           },
           "p": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "v": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+          "e": { ".validate": "newData.isString() && newData.val().length <= 60" },
           "$x": { ".validate": false }
         }
       }
