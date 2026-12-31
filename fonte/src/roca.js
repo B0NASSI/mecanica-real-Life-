@@ -395,9 +395,9 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
   // caixas de batida, por tipo: u, v, largura, fundo
   const casaB = [-53, 40, 9, 9],
     BATE = [
-      [[9.5, 26, 76, 12.6], [9.5, 46, 76, 12.6], [-29.4, 26, 3.8, 6.2], [-29.4, 46, 3.8, 6.2], [-34.6, 21.7, 2.6, 2.6], [-34.6, 30.3, 2.6, 2.6], [-34.6, 41.7, 2.6, 2.6], [-34.6, 50.3, 2.6, 2.6], [41, 3.2, 11, 4.4], [-53.6, 21, 6.6, 4.8], [-54, 55, 2.4, 2.4], casaB, [-50.2, 2.2, 0.5, 0.5], [-41.8, 2.2, 0.5, 0.5]],
-      [[-10, 26, 28.4, 11.4], [22, 26, 28.4, 11.4], [-10, 46, 28.4, 11.4], [22, 46, 28.4, 11.4], [-37, 24.5, 3.6, 9], [47, 50, 18, 18], [47, 25, 18, 19], [-10, 3.4, 18, 5], [-53.6, 22, 6.6, 4.8], [-26.2, 22.8, 2.4, 2.4], [-26.2, 42.8, 2.4, 2.4], [-53, 43, 9, 9], [-50.2, 2.2, 0.5, 0.5], [-41.8, 2.2, 0.5, 0.5]],
-      [[-9, 44, 32.4, 14.4], [22, 21, 16.4, 7.4], [33, 20, 5.4, 4.6], [-19, 3.3, 26, 5.4], [-33, 54, 9, 6.6], [-24, 21, 3.4, 1.9], [46, 51, 20, 20], [-53, 43, 9, 9], [-53, 27.5, 8, 6.6]],
+      [[9.5, 26, 76, 12.6], [9.5, 46, 76, 12.6], [-29.4, 26, 3.8, 6.2], [-29.4, 46, 3.8, 6.2], [-34.6, 21.7, 2.6, 2.6], [-34.6, 30.3, 2.6, 2.6], [-34.6, 41.7, 2.6, 2.6], [-34.6, 50.3, 2.6, 2.6], [41, 3.2, 11, 4.4], [-53.6, 21, 6.6, 4.8], [-54, 55, 2.4, 2.4], casaB, [-50.2, 2.2, 0.5, 0.5], [-41.8, 2.2, 0.5, 0.5], [-37.4, 2.5, 0.4, 3.6]],
+      [[-10, 26, 28.4, 11.4], [22, 26, 28.4, 11.4], [-10, 46, 28.4, 11.4], [22, 46, 28.4, 11.4], [-37, 24.5, 3.6, 9], [47, 50, 18, 18], [47, 25, 18, 19], [-10, 3.4, 18, 5], [-53.6, 22, 6.6, 4.8], [-26.2, 22.8, 2.4, 2.4], [-26.2, 42.8, 2.4, 2.4], [-53, 43, 9, 9], [-50.2, 2.2, 0.5, 0.5], [-41.8, 2.2, 0.5, 0.5], [-37.4, 2.5, 0.4, 3.6]],
+      [[-9, 44, 32.4, 14.4], [22, 21, 16.4, 7.4], [33, 20, 5.4, 4.6], [-19, 3.3, 26, 5.4], [-33, 54, 9, 6.6], [-24, 21, 3.4, 1.9], [46, 51, 20, 20], [-53, 43, 9, 9], [-53, 27.5, 8, 6.6], [-37.4, 2.5, 0.4, 3.6]],
       [[-17, 29, 9, 18], [14, 30, 22, 13], [12, 3.2, 3.6, 2]],
     ];
   function caixas() {
@@ -493,26 +493,81 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     p = (p + Math.imul(p ^ (p >>> 7), 61 | p)) ^ p;
     return ((p ^ (p >>> 14)) >>> 0) / 4294967296;
   };
-  const TON = [['AVI\u00c1RIO', '#1f5fa8'], ['SU\u00cdNOS', '#8a3a22'], ['LEITE', '#1f6b45'], ['COMUNIDADE', '#5a3a20']];
-  function letreiro(f) {
-    // Euclides M. Zanin: pedido do dono do jogo, na Linha Guarani
+  /* Placa de integrado: dois postes brancos de base vermelha, telhadinho de telha vermelha e a tabua
+     pendurada. De pe na beira, com os dois lados escritos, para quem vem de qualquer mao. */
+  let armG = null;
+  function armacao() {
+    if (armG) return armG;
+    const d = criaMalha(),
+      L = 4.1;
+    for (const s of [-1, 1]) (d.cil(0.15, 0.15, 3.3, '#ecebe4', s * 1.62, 1.65, 0, 0, 0, 0, 14), d.cil(0.158, 0.158, 0.95, '#c4261d', s * 1.62, 0.47, 0, 0, 0, 0, 14));
+    d.cx(L - 0.3, 0.1, 0.1, '#7a2a22', 0, 3.3, 0);
+    // telha ondulada, duas aguas
+    for (const s of [-1, 1]) {
+      const n = 22;
+      for (let i = 0; i < n; i++) d.cil(0.095, 0.095, 1.12, i % 2 ? '#b32c33' : '#c93b40', -L / 2 + ((i + 0.5) * L) / n, 3.56, s * 0.47, s * 1.06, 0, 0, 6);
+    }
+    d.cil(0.12, 0.12, L + 0.06, '#a8262c', 0, 3.84, 0, 0, 0, Math.PI / 2, 8);
+    for (const s of [-1, 1]) d.cx(0.03, 0.4, 0.03, '#3a3d3e', s * 1.1, 3.08, 0);
+    d.cx(2.9, 1.66, 0.05, '#c9ccc9', 0, 2.08, 0);
+    const m = d.fim();
+    m.material.dispose();
+    return (armG = m.geometry);
+  }
+  function tabua(f) {
+    // Euclides M. Zanin: pedido do dono do jogo, na Linha Guarani, com a marca da Sadia
     const S = f.n == 'Avi\u00e1rio Linha Guarani',
-      [w, h] = S ? [4.6, 3] : [4.4, 1.7],
-      n = f.t == 3 ? f.n : f.n.replace(/^\S+ /, ''),
-      t = tex(S ? 512 : 512, S ? 334 : 198, (c, W, H) => {
+      n = S ? 'Euclides M. Zanin' : f.n.replace(/^\S+ /, ''),
+      F_ = (p, z) => `${p} ${z}px Arial,Helvetica,sans-serif`;
+    return tex(576, 328, (c, W, H) => {
+      ((c.fillStyle = '#f6f6f4'), c.fillRect(0, 0, W, H));
+      // faixa de cima
+      const g = c.createLinearGradient(0, 0, W, 0),
+        k = f.t == 2 ? ['#1f6b45', '#3f9a5a', '#8cc06a'] : ['#4b2f86', '#a52a5a', '#d8332c'];
+      (g.addColorStop(0, k[0]), g.addColorStop(0.45, k[1]), g.addColorStop(1, k[2]), (c.fillStyle = g));
+      const X = S ? W * 0.6 : W; // com a marca da Sadia a faixa para antes do S
+      (c.beginPath(), c.moveTo(0, 0), c.lineTo(X, 0), c.quadraticCurveTo(X * 0.62, 18, X * 0.42, 52), c.quadraticCurveTo(X * 0.2, 92, 0, 84), c.closePath(), c.fill());
+      c.textBaseline = 'alphabetic';
+      if (S) (c.save(), c.translate(W - 226, -22), c.scale(0.29, 0.29), sadia(c, '#c8281f', '#c8281f', 0), c.restore());
+      else if (f.t < 2) {
+        // bola em degrade e o nome da marca
+        const b = c.createLinearGradient(400, 66, 452, 132);
+        (b.addColorStop(0, '#5b2f91'), b.addColorStop(0.45, '#d5303f'), b.addColorStop(1, '#f59a23'), (c.fillStyle = b), c.beginPath(), c.arc(430, 98, 34, 0, 7), c.fill());
+        ((c.strokeStyle = '#ffffff70'), (c.lineWidth = 2));
+        for (const [x0, y0, x1, y1] of [[400, 84, 458, 116], [414, 68, 446, 128], [398, 108, 462, 90]]) (c.beginPath(), c.moveTo(x0, y0), c.lineTo(x1, y1), c.stroke());
+        ((c.fillStyle = '#2b2b30'), (c.textAlign = 'left'), (c.font = F_(700, 62)), c.fillText('brf', 470, 118));
+      }
+      ((c.fillStyle = '#17181a'), (c.textAlign = 'center'));
+      let z = 98;
+      do c.font = F_(800, (z -= 2));
+      while (c.measureText(n).width > W - 44 && z > 30);
+      c.fillText(n, W / 2, 214);
+      ((c.textAlign = 'right'), (c.fillStyle = f.t == 2 ? '#2f7a4c' : '#cf5a2c'), (c.font = F_(800, 40)), c.fillText(f.t == 2 ? 'PRODUTOR' : 'INTEGRADO', W - 24, 264));
+      ((c.font = F_(700, 40)), c.fillText(['Frango de Corte', 'Su\u00ednos', 'Leite'][f.t], W - 24, 308));
+    });
+  }
+  function letreiro(f) {
+    const g = new THREE.Group();
+    if (f.t < 3) {
+      const a = new THREE.Mesh(armacao(), M.solo),
+        t = new THREE.MeshStandardMaterial({ map: tabua(f), roughness: 0.55 });
+      ((a.userData.fixo = 1), (a.castShadow = !LEVE), g.add(a));
+      for (const s of [1, -1]) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 1.62), t);
+        (m.position.set(0, 2.08, s * 0.03), (m.rotation.y = s > 0 ? 0 : Math.PI), (m.userData.lixo = 1), g.add(m));
+      }
+      g.rotation.y = Math.PI / 2;
+      return g;
+    }
+    const w = 4.4,
+      h = 1.7,
+      t = tex(512, 198, (c, W, H) => {
         ((c.textAlign = 'center'), (c.textBaseline = 'middle'));
         const F_ = z => `800 ${z}px "Barlow Condensed","Arial Narrow",Arial`;
-        if (S) {
-          ((c.fillStyle = '#f7f5ee'), c.fillRect(0, 0, W, H), c.save(), c.translate(256 - 365 * 0.44, -42), c.scale(0.44, 0.44), sadia(c, '#c8281f', '#c8281f', 0), c.restore());
-          ((c.fillStyle = '#c8281f'), c.fillRect(0, 214, W, 120), (c.fillStyle = '#fff'), (c.font = F_(64)), c.fillText('EUCLIDES M. ZANIN', W / 2, 260, 480), (c.font = F_(34)), c.fillText('AVI\u00c1RIO \u00b7 LINHA GUARANI', W / 2, 309, 480));
-          return;
-        }
-        ((c.fillStyle = '#f4f2ea'), c.fillRect(0, 0, W, H), (c.fillStyle = TON[f.t][1]), c.fillRect(0, 0, W, 62), (c.fillStyle = '#fff'), (c.font = F_(42)), c.fillText(TON[f.t][0], W / 2, 34));
-        ((c.fillStyle = '#1b1e20'), (c.font = F_(76)), c.fillText(n.toUpperCase(), W / 2, 112, 486));
-        ((c.fillStyle = '#5b5f61'), (c.font = F_(30)), c.fillText(f.t == 3 ? 'SEJA BEM-VINDO' : /Fornari|Pastre|Bonassi/.test(n) ? 'LINHA CARAVAGGIO' : 'ENTRADA S\u00d3 COM DESINFEC\u00c7\u00c3O', W / 2, 170, 470));
-        f.t == 2 && ((c.fillStyle = '#f4f2ea'), c.fillRect(0, 150, W, 48), (c.fillStyle = '#5b5f61'), c.fillText('PRODUTOR DE LEITE', W / 2, 170, 470));
+        ((c.fillStyle = '#f4f2ea'), c.fillRect(0, 0, W, H), (c.fillStyle = '#5a3a20'), c.fillRect(0, 0, W, 62), (c.fillStyle = '#fff'), (c.font = F_(42)), c.fillText('COMUNIDADE', W / 2, 34));
+        ((c.fillStyle = '#1b1e20'), (c.font = F_(76)), c.fillText(f.n.toUpperCase(), W / 2, 112, 486));
+        ((c.fillStyle = '#5b5f61'), (c.font = F_(30)), c.fillText('SEJA BEM-VINDO', W / 2, 170, 470));
       }),
-      g = new THREE.Group(),
       m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })),
       d = criaMalha();
     for (const s of [-1, 1]) d.cx(0.14, 1.3 + h, 0.14, '#6a4a30', s * (w / 2 - 0.3), (1.3 + h) / 2, 0.1);
@@ -533,7 +588,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       ((k.castShadow = !LEVE && n != 'chao' && n != 'tep'), (k.receiveShadow = true), (k.userData.fixo = 1), q.add(k));
     }
     const l = letreiro(f);
-    (l.position.set(m * (f.ac + (f.t == 3 ? -9 : 8.6)), 0, f.t == 3 ? 3 : 1.6), q.add(l));
+    (l.position.set(m * (f.ac + (f.t == 3 ? -9 : 8.6)), 0, f.t == 3 ? 3 : 2.5), q.add(l));
     g.add(q);
     // entrada: da estrada ao portao
     {
