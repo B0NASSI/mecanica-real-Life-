@@ -40,6 +40,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         e = Math.sin(a),
         f = { x, z, a, s, g, y, yr, t, W, P, ac, n: D.n[n], i, ux: c, uz: e, vx: -e * s, vz: c * s, va: D.g.slice(0, i).filter(q => q[7] == t).length % 3 };
       ((f.cx = x + (f.vx * P) / 2), (f.cz = z + (f.vz * P) / 2), (f.r = hy(W, P) / 2));
+      f.mc = t == 0 ? 'S' : t == 2 ? 'C' : D.g.slice(0, i).filter(q => q[7] == 1).length % 2 ? 'C' : 'S';
       poe(cel, f.cx, f.cz, f.r + 28, f);
       return f;
     });
@@ -495,61 +496,57 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
   };
   /* Placa de integrado: dois postes brancos de base vermelha, telhadinho de telha vermelha e a tabua
      pendurada. De pe na beira, com os dois lados escritos, para quem vem de qualquer mao. */
-  let armG = null;
-  function armacao() {
-    if (armG) return armG;
+  const armG = {};
+  function armacao(mc) {
+    if (armG[mc]) return armG[mc];
+    const [pe, t1, t2, cu, vi] = mc == 'S' ? ['#c4261d', '#b32c33', '#c93b40', '#a8262c', '#7a2a22'] : ['#17703f', '#1a6b40', '#23824f', '#145c35', '#1d4a30'];
     const d = criaMalha(),
       L = 4.1;
-    for (const s of [-1, 1]) (d.cil(0.15, 0.15, 3.3, '#ecebe4', s * 1.62, 1.65, 0, 0, 0, 0, 14), d.cil(0.158, 0.158, 0.95, '#c4261d', s * 1.62, 0.47, 0, 0, 0, 0, 14));
-    d.cx(L - 0.3, 0.1, 0.1, '#7a2a22', 0, 3.3, 0);
+    for (const s of [-1, 1]) (d.cil(0.15, 0.15, 3.3, '#ecebe4', s * 1.62, 1.65, 0, 0, 0, 0, 14), d.cil(0.158, 0.158, 0.95, pe, s * 1.62, 0.47, 0, 0, 0, 0, 14));
+    d.cx(L - 0.3, 0.1, 0.1, vi, 0, 3.3, 0);
     // telha ondulada, duas aguas
     for (const s of [-1, 1]) {
       const n = 22;
-      for (let i = 0; i < n; i++) d.cil(0.095, 0.095, 1.12, i % 2 ? '#b32c33' : '#c93b40', -L / 2 + ((i + 0.5) * L) / n, 3.56, s * 0.47, s * 1.06, 0, 0, 6);
+      for (let i = 0; i < n; i++) d.cil(0.095, 0.095, 1.12, i % 2 ? t1 : t2, -L / 2 + ((i + 0.5) * L) / n, 3.56, s * 0.47, s * 1.06, 0, 0, 6);
     }
-    d.cil(0.12, 0.12, L + 0.06, '#a8262c', 0, 3.84, 0, 0, 0, Math.PI / 2, 8);
+    d.cil(0.12, 0.12, L + 0.06, cu, 0, 3.84, 0, 0, 0, Math.PI / 2, 8);
     for (const s of [-1, 1]) d.cx(0.03, 0.4, 0.03, '#3a3d3e', s * 1.1, 3.08, 0);
     d.cx(2.9, 1.66, 0.05, '#c9ccc9', 0, 2.08, 0);
     const m = d.fim();
     m.material.dispose();
-    return (armG = m.geometry);
+    return (armG[mc] = m.geometry);
   }
+  function marcaCop(c, x, y, z) {
+    ((c.fillStyle = '#17703f'), (c.textAlign = 'right'), (c.font = `italic 900 ${z}px Arial,Helvetica,sans-serif`), c.fillText('COP\u00c9RDIA', x, y));
+  }
+  // aviario e Sadia, leite e Coperdia, e os suinos se dividem entre as duas
   function tabua(f) {
-    // Euclides M. Zanin: pedido do dono do jogo, na Linha Guarani, com a marca da Sadia
-    const S = f.n == 'Avi\u00e1rio Linha Guarani',
-      n = S ? 'Euclides M. Zanin' : f.n.replace(/^\S+ /, ''),
-      F_ = (p, z) => `${p} ${z}px Arial,Helvetica,sans-serif`;
+    // Euclides M. Zanin: pedido do dono do jogo, na Linha Guarani
+    const n = f.n == 'Avi\u00e1rio Linha Guarani' ? 'Euclides M. Zanin' : f.n.replace(/^\S+ /, ''),
+      F_ = (p, z) => `${p} ${z}px Arial,Helvetica,sans-serif`,
+      S = f.mc == 'S',
+      cm = S ? '#c8281f' : '#17703f';
     return tex(576, 328, (c, W, H) => {
       ((c.fillStyle = '#f6f6f4'), c.fillRect(0, 0, W, H));
-      // faixa de cima
-      const g = c.createLinearGradient(0, 0, W, 0),
-        k = f.t == 2 ? ['#1f6b45', '#3f9a5a', '#8cc06a'] : ['#4b2f86', '#a52a5a', '#d8332c'];
-      (g.addColorStop(0, k[0]), g.addColorStop(0.45, k[1]), g.addColorStop(1, k[2]), (c.fillStyle = g));
-      const X = S ? W * 0.6 : W; // com a marca da Sadia a faixa para antes do S
-      (c.beginPath(), c.moveTo(0, 0), c.lineTo(X, 0), c.quadraticCurveTo(X * 0.62, 18, X * 0.42, 52), c.quadraticCurveTo(X * 0.2, 92, 0, 84), c.closePath(), c.fill());
+      // faixa de cima, na cor da firma; para antes da marca
+      const X = W * (S ? 0.6 : 0.96);
+      ((c.fillStyle = cm), c.beginPath(), c.moveTo(0, 0), c.lineTo(X, 0), c.quadraticCurveTo(X * 0.62, 12, X * 0.42, 36), c.quadraticCurveTo(X * 0.2, 62, 0, 56), c.closePath(), c.fill());
       c.textBaseline = 'alphabetic';
-      if (S) (c.save(), c.translate(W - 226, -22), c.scale(0.29, 0.29), sadia(c, '#c8281f', '#c8281f', 0), c.restore());
-      else if (f.t < 2) {
-        // bola em degrade e o nome da marca
-        const b = c.createLinearGradient(400, 66, 452, 132);
-        (b.addColorStop(0, '#5b2f91'), b.addColorStop(0.45, '#d5303f'), b.addColorStop(1, '#f59a23'), (c.fillStyle = b), c.beginPath(), c.arc(430, 98, 34, 0, 7), c.fill());
-        ((c.strokeStyle = '#ffffff70'), (c.lineWidth = 2));
-        for (const [x0, y0, x1, y1] of [[400, 84, 458, 116], [414, 68, 446, 128], [398, 108, 462, 90]]) (c.beginPath(), c.moveTo(x0, y0), c.lineTo(x1, y1), c.stroke());
-        ((c.fillStyle = '#2b2b30'), (c.textAlign = 'left'), (c.font = F_(700, 62)), c.fillText('brf', 470, 118));
-      }
+      if (S) (c.save(), c.translate(W - 218, -22), c.scale(0.25, 0.25), sadia(c, cm, cm, 0), c.restore());
+      else marcaCop(c, W - 24, 122, 66);
       ((c.fillStyle = '#17181a'), (c.textAlign = 'center'));
       let z = 98;
       do c.font = F_(800, (z -= 2));
       while (c.measureText(n).width > W - 44 && z > 30);
-      c.fillText(n, W / 2, 214);
-      ((c.textAlign = 'right'), (c.fillStyle = f.t == 2 ? '#2f7a4c' : '#cf5a2c'), (c.font = F_(800, 40)), c.fillText(f.t == 2 ? 'PRODUTOR' : 'INTEGRADO', W - 24, 264));
+      c.fillText(n, W / 2, 218);
+      ((c.textAlign = 'right'), (c.fillStyle = cm), (c.font = F_(800, 40)), c.fillText(f.t == 2 ? 'ASSOCIADO' : 'INTEGRADO', W - 24, 264));
       ((c.font = F_(700, 40)), c.fillText(['Frango de Corte', 'Su\u00ednos', 'Leite'][f.t], W - 24, 308));
     });
   }
   function letreiro(f) {
     const g = new THREE.Group();
     if (f.t < 3) {
-      const a = new THREE.Mesh(armacao(), M.solo),
+      const a = new THREE.Mesh(armacao(f.mc), M.solo),
         t = new THREE.MeshStandardMaterial({ map: tabua(f), roughness: 0.55 });
       ((a.userData.fixo = 1), (a.castShadow = !LEVE), g.add(a));
       for (const s of [1, -1]) {
