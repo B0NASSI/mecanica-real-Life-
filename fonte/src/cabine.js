@@ -3,6 +3,7 @@ import { k_v6, k_Ku, k_Su, k_Rn, k_Vv, k_Ms, k_Qu, k_dA } from './rua.js';
 import { criaMalha } from './gente.js';
 import { rbox } from './cars.js';
 import { k_Zu } from './radio.js';
+import { cabine93, cubo93 } from './cab93.js';
 
 function mostrador(t) {
   return k_v6(384, 384, (e, n) => {
@@ -178,6 +179,7 @@ function criaPainelCarro(t, e, n) {
     g = /^fnm/.test(e),
     b = e == 'jacare',
     _ = e == 's113' || /^p93/.test(e),
+    p9 = /^p93/.test(e),
     x = /^m1113/.test(e),
     M = g || b || _ || x || e == 'f4000',
     y = i.dx,
@@ -228,6 +230,9 @@ function criaPainelCarro(t, e, n) {
       (x && me < 0.1) ||
       (Ae.rb(0.018, me > 0.1 ? 0.17 : 0.1, Z, 0.006, k_Qu, Me, oe, E + me, 0, 0, 0.55),
         Ae.osso([Me + 0.02, oe + 0.02, E + me], [Me + 0.1, oe + 0.24, E + me], 0.009, '#3c4144'));
+    // o P 93 tem alavanca propria, com coifa
+    if (p9) Ae.pronto();
+    else {
     let ve = r.x - (M ? 0.16 : 0.24),
       G = E + (M ? 0.36 : 0.34),
       $ = M ? r.y - 0.18 : S + 0.42;
@@ -235,6 +240,7 @@ function criaPainelCarro(t, e, n) {
       Ae.bola(M ? 0.034 : 0.026, k_Qu, ve, $ + 0.02, G, [1, 0.9, 1]),
       Ae.cil(0.035, 0.075, 0.09, k_Qu, ve + 0.115, S + 0.07, G + 0.02, 0, 0, 0, 16),
       Ae.pronto());
+    }
   }
   let C = (X, re, Ae) => {
       for (let Me of [-1, 1]) {
@@ -384,6 +390,9 @@ function criaPainelCarro(t, e, n) {
       (($.rotation.x = -k_Rn / 2), $.position.set(i.sx, i.sy + 0.084, G));
     }
     (j(y - 0.08, v - 0.275, E + 0.5, 0.22, -0.3), C('#1b1d1e', '#262829', 0.6), (N.estilo = 'tres'), (N.miolo = '#27468a'), (N.aro2 = 1));
+  } else if (p9) {
+    cabine93({ o, i, r, u, f, m, p, d, R, mostrador, rbox, N });
+    C('#1d1f20', '#2b2d2f', 0.62);
   } else if (_) {
     let X = '#3b3d3f',
       re = '#2a2c2e',
@@ -834,6 +843,7 @@ function criaPainelCarro(t, e, n) {
 function criaVolante(t, e) {
   let n = criaMalha(),
     a = e.vol || '#17181a',
+    cubo = null,
     i = e.estilo,
     r = (s, c, l, d = 0.014, u = -0.006) => {
       let f = t - 0.03,
@@ -845,7 +855,7 @@ function criaVolante(t, e) {
       }
       (m.translate(f / 2 + 0.02, 0, 0), m.rotateZ(s), n.p(m, a));
     },
-    o = i == 'mb' ? 0.0112 : i == 'almofada' ? 0.0175 : i == 'dois' ? 0.0165 : 0.0125;
+    o = i == 'mb' ? 0.0112 : i == 'almofada' || i == 'sc93' ? 0.0175 : i == 'dois' ? 0.0165 : 0.0125;
   if ((n.p(new THREE.TorusGeometry(t, o, 12, 56), a), i == 'quatro')) {
     for (let s of [k_Rn * 0.36, k_Rn * 0.8, k_Rn * 1.36, k_Rn * 1.8]) r(s, 0.02, 0.014, 0.012);
     (n.cil(0.036, 0.04, 0.03, a, 0, 0, -0.002, k_Rn / 2),
@@ -868,6 +878,18 @@ function criaVolante(t, e) {
         l = new THREE.ConeGeometry(0.0062, 0.031, 4);
       (l.translate(0, 0.0155, 0), l.scale(1, 1, 0.45), n.p(l, '#d5dadc', 0, 0, 0.029, 0, 0, c - k_Rn / 2));
     }
+  } else if (i == 'sc93') {
+    // quatro raios largos que saem dos cantos do cubo, como na foto
+    for (let s of [-0.03, k_Rn + 0.03, k_Rn * 1.255, k_Rn * 1.745]) r(s, 0.1, 0.05, 0.02);
+    // gomos do aro na pega
+    for (let l of [-1, 1]) for (let q = 0; q < 6; q++) { let s = (l > 0 ? 0 : k_Rn) - l * (0.16 + q * 0.075); n.bola(0.0205, a, Math.cos(s) * t, Math.sin(s) * t, -0.003, [1, 1, 0.9]); }
+    let f = new THREE.Shape(),
+      w = t * 0.46,
+      h = t * 0.27;
+    (f.moveTo(-w * 0.86, h), f.lineTo(w * 0.86, h), f.lineTo(w, -h * 0.5), f.lineTo(w * 0.8, -h), f.lineTo(-w * 0.8, -h), f.lineTo(-w, -h * 0.5));
+    n.p(new THREE.ExtrudeGeometry(f, { depth: 0.022, bevelEnabled: !0, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3 }), a, 0, -0.004, 0);
+    cubo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.6, h * 1.7), new THREE.MeshStandardMaterial({ map: cubo93(), roughness: 0.6 }));
+    cubo.position.set(0, -0.004, 0.0308);
   } else if (i == 'dois') {
     for (let s of [-0.1, k_Rn + 0.1]) r(s, 0.075, 0.04, 0.018);
     (n.p(rbox(t * 0.66, t * 0.34, 0.03, 0.014), a, 0, -0.016, 0.002),
@@ -878,7 +900,10 @@ function criaVolante(t, e) {
     (n.p(rbox(t * 0.86, t * 0.4, 0.04, 0.02), a, 0, -0.018, 0.004),
       n.p(rbox(t * 0.7, t * 0.26, 0.012, 0.012), '#232527', 0, -0.014, 0.024));
   }
-  return (n.osso([0, -0, -0.02], [0, -0, -0.22], 0.026, '#17191a'), n.fim({ roughness: 0.62 }));
+  n.osso([0, -0, -0.02], [0, -0, -0.22], 0.026, '#17191a');
+  let vo = n.fim({ roughness: 0.62 });
+  cubo && vo.add(cubo);
+  return vo;
 }
 let k_hA = THREE.Vector3;
 let k_Ri = Math.PI;

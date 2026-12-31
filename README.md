@@ -23,6 +23,7 @@ Antes de começar, sempre puxe o que há de novo (Fetch / Pull), para ninguém a
 | Arquivo em `fonte/src` | O que tem |
 | --- | --- |
 | `main.js` | Oficina, telas e o jogo em geral |
+| `cab93.js` | Cabine por dentro do Scania P 93, copiada de foto |
 | `ala.js` | Ala dos carros na oficina e a rua da frente |
 | `cars.js`, `gms.js`, `fiats.js` | Carros |
 | `pesados1.js`, `scanias.js`, `fnms.js`, `conjunto.js` | Caminhões e carretas |
