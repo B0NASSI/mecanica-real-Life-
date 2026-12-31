@@ -15,6 +15,8 @@ import { DIANT, DIESEL, GIRO } from './dados.js';
 import { criaRegiao } from './regiao.js';
 // mapa novo (Concordia de verdade): quando ligado, manda no chao, na batida e no GPS
 let MR = null;
+const mola = [0, 0, 0, 0], // balanco da lombada: altura, velocidade, bico, velocidade do bico
+  lbE = [false, false];
 
 let PONTOS_ESTRADA = [
   [17.4, -70],
@@ -4976,9 +4978,25 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Zt = k_Sa(ve, G),
         Xt = Math.atan2(k_Sa(ve + bt * At, G - ut * At) - k_Sa(ve - bt * At, G + ut * At), At * 2),
         kt = Math.atan2(k_Sa(ve + ut, G + bt) - k_Sa(ve - ut, G - bt), 2);
+      if (rg) {
+        // lombada: cada eixo que sobe da um tranco na mola, mais forte quanto mais rapido
+        const v = Math.abs(me),
+          a = Math.min(0.09, 0.003 + v * v * 0.0003);
+        for (const i of [0, 1]) {
+          const k = i ? -1.1 : 1,
+            h = MR.lomba(ve + bt * At * k, G - ut * At * k) > 0.012;
+          if (h && !lbE[i] && v > 0.6) {
+            ((mola[1] += a * 9), (mola[3] += ((i ? -1 : 1) * a * 9) / Math.max(2.4, At)));
+            v > 3 && oe.ef('pancada', { g: k_Pr(v / 17, 0.12, 0.8) });
+            v > 6 && (me *= 1 - Math.min(0.05, v * 0.0025));
+          }
+          lbE[i] = h;
+        }
+        for (let q = Math.max(1, Math.ceil(Ce / 0.01)), d = Ce / q; q--; ) for (const i of [0, 2]) ((mola[i + 1] += (-81 * mola[i] - 4.2 * mola[i + 1]) * d), (mola[i] += mola[i + 1] * d));
+      }
       (at.position.set(
         ve,
-        ge + Zt + (k_qs() - 0.5) * St.tremor * 0.006 + (Gn || terra ? (k_qs() - 0.5) * (Gn ? 0.02 : 0.013) * k_Pr(Math.abs(me) / 8, 0, 1) : 0),
+        ge + Zt + (rg ? mola[0] : 0) + (k_qs() - 0.5) * St.tremor * 0.006 + (Gn || terra ? (k_qs() - 0.5) * (Gn ? 0.02 : 0.013) * k_Pr(Math.abs(me) / 8, 0, 1) : 0),
         G,
       ),
         (at.rotation.order = 'YXZ'),
@@ -4988,7 +5006,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ((ce += (-_t * (0.035 + 0.03 * oe.mc.quica) + (oe.es ? oe.es.m.tomba : 0) - ce) * Math.min(1, Ce * 6)),
         (W += ((ot && J.mar && me < 30 ? 0.01 : 0) - gt * 0.012 * (me > 1) - W) * Math.min(1, Ce * 5)),
         (at.rotation.x = ce - kt),
-        (at.rotation.z = W + Xt),
+        (at.rotation.z = W + Xt + (rg ? mola[2] : 0)),
         oe.carreta)
       ) {
         let De = oe.carreta,
