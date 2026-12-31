@@ -4232,7 +4232,7 @@ const TU = criaTuning({
 const usoR = (km, fre, emb, des = 0) => {
   const c = C;
   if (!c || !real(c)) return;
-  const q = rodou(c, km);
+  const q = rodou(c, km, { est: !!S.vida && mode == 'rua' });
   (c.dono == 'meu' &&
     ((c.p.embreagem = Math.max(0.05, (c.p.embreagem ?? 1) - Math.min(0.02, emb / 9e6))),
     (c.ch.pastilha = Math.max(0.05, c.ch.pastilha - (fre * dura(c, 'pastilha')) / 16e3)),

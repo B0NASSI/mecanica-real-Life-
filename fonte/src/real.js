@@ -259,8 +259,9 @@ function rodou(c, km, o = {}) {
     D(r.sus, 'pivo', 15e4),
     D(r.sus, 'term', 14e4),
     D(r.sus, 'rolr', 18e4),
-    D(r.sus, 'pneu', 6e4 / dura(c, 'pneu')),
-    c.fl && (c.fl.oleo.q = Math.max(0.05, c.fl.oleo.q - K / 12e3)),
+    // na Vida na Estrada, pneu e oleo ja sao gastos em estrada.js: aqui contava de novo
+    o.est || D(r.sus, 'pneu', 6e4 / dura(c, 'pneu')),
+    !o.est && c.fl && (c.fl.oleo.q = Math.max(0.05, c.fl.oleo.q - K / 12e3)),
     c.ch && ((c.ch.amort_d = Math.max(0.1, c.ch.amort_d - K / 13e4)), (c.ch.amort_t = Math.max(0.1, c.ch.amort_t - K / 14e4))),
     DENT(c.t) && !r.dent.rot && r.dent.v < 0.14 && R() < km * 0.35)
   )

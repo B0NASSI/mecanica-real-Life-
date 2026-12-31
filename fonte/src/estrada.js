@@ -103,12 +103,12 @@ export function criaEstrada(X) {
     const vida = V() ? 1 : 0,
       ex = o.fr && o.fr.ex ? 1.5 : 1,
       a = [pega.pneu(c), pega.lona(c), pega.oleo(c)];
-    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 110 : 260)) * dura(c, 'pneu') * (p.terra ? 1.5 : 1) * ex - p.arr * 0.0009 * dura(c, 'pneu')));
+    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 500 : 260)) * dura(c, 'pneu') * (p.terra ? 1.3 : 1) * ex - p.arr * (vida ? 0.00015 : 0.0009) * dura(c, 'pneu')));
     const l = Math.max(0.04, a[1] - p.calor * 0.0085 * dura(c, 'lona') * (1 + 4 * cl((p.hot - 0.5) * 3, 0, 1)));
     ch(c).lona = l;
     pesado(c) && (ch(c).pastilha = Math.min(ch(c).pastilha, Math.max(l, 0.04)));
-    vida && (fl(c).oleo.q = Math.max(0.05, fl(c).oleo.q - (km / 75) * dura(c, 'oleo')));
-    c.mg = Math.max(0.03, pega.mg(c) - km / 85);
+    vida && (fl(c).oleo.q = Math.max(0.05, fl(c).oleo.q - (km / 500) * dura(c, 'oleo')));
+    c.mg = Math.max(0.03, pega.mg(c) - km / (vida ? 300 : 85));
     if (vida) for (const k in c.p) c.p[k] = Math.max(0.2, c.p[k] - km / 600);
     if (R() < km * 0.022) {
       const L = LUZ.filter(k => rl(c).el.lam[k] >= 0.5);
