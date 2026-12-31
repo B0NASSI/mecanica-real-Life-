@@ -4433,7 +4433,8 @@ function ruaJa(t, e) {
     (cam.near = 0.08));
   ruaTela.fim = l;
   let vg = !r && !n && S.vida ? VIDA.viagem() : null;
-  !r && !n && topo('Conc\xF3rdia', C.nome, () => l(null));
+  ruaTela.vida = vg;
+  !r && !n && topo('Conc\xF3rdia', C.nome, () => (vg ? VIDA.tela() : l(null)));
   let d = r ? null : carga(C),
     u = n
       ? { fre: 1, puxa: 0, quica: 0.15, emb: 1 }
@@ -4525,7 +4526,7 @@ function ruaJa(t, e) {
       p = ps || (ba && !SALA.vez ? [ba.x, ba.z, ba.psi] : ba ? be(ba.px, ba.pz, 0) : be(17.4, 40, 0));
     S.vida.bs = 0;
     ps || !SALA.vez || (p = be(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez, p[2]));
-    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : S.mm ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
+    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : S.mm ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar e arraste no volante. P \xE9 o freio de parada.', 6));
   }
 }
 function ondeAndar() {
@@ -5221,11 +5222,12 @@ for (let [t, e] of [
 addEventListener('keydown', t => {
   if (!/INPUT|TEXTAREA/.test(t.target.tagName)) {
     // C troca a camera
-    if (t.code == 'KeyC' && !t.repeat && !t.ctrlKey && !t.metaKey && !k_Oc.cano && !k_Oc.pausa) {
+    if (t.code == 'KeyC' && !t.repeat && !t.ctrlKey && !t.metaKey && !k_Oc.cano && !k_Oc.menu) {
       const b = $('cvw');
       b.offsetWidth && b.style.visibility != 'hidden' && b.click();
       return;
     }
+    if (t.code == 'Escape' && $('gpsG') && $('gpsG').style.display != 'none') return void ($('gpsG').style.display = 'none');
     if (t.code == 'Escape' && volta && mode != 'capa' && !$('bk').classList.contains('hide')) {
       $('bk').click();
       return;
@@ -5331,8 +5333,9 @@ function comeca(k, ex, ini) {
 }
 function PAUSA(v) {
     (v && calaMsg(), ($('pn').style.display = v ? 'none' : ''));
-    ((k_Oc.pausa = v), $('pd').classList.toggle('hide', !!v), v || topo(S.vida ? 'Vida na Estrada' : 'Na rua', C.nome, () => ruaTela.fim(null)));
-    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'rcb', 'rcp']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+    // 2: so o menu por cima; o caminhao segue andando, sem ninguem no volante
+    ((k_Oc.pausa = v == 2 ? 0 : v), (k_Oc.solto = v == 2), $('pd').classList.toggle('hide', !!v), v || topo(S.vida ? 'Vida na Estrada' : 'Na rua', C.nome, () => (ruaTela.vida ? VIDA.tela() : ruaTela.fim(null))));
+    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'fpk', 'rcb', 'rcp']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
   }
 let VIDA = criaVida({
   folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
@@ -5413,7 +5416,7 @@ const SALA = criaSala({
   motor: m => MOTOR_DE[m] || 'om352',
   carro: () => ruaTela.c,
   naRua: () => mode == 'rua',
-  modo(m) { mode == 'rua' ? VIDA.pausar(1) : ((mode = m), k_k6 && (k_Io = 0)); },
+  modo(m) { mode == 'rua' ? VIDA.pausar(2) : ((mode = m), k_k6 && (k_Io = 0)); },
   frete: o => [o.c, o.a, o.b].join().replace(/r:/g, ''),
   carga: f => VIDA.junto.le(f).c,
   freteNome: f => VIDA.junto.nome(f),

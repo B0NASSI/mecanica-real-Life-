@@ -411,7 +411,7 @@ export function criaSala(X) {
         ? L.map(g => `<span style="color:${g.cor}">\u25CF</span> ${esc(g.i.n)} ${g.p ? (g.d < 1000 ? Math.round(g.d / 10) * 10 + ' m' : (g.d / 1000).toFixed(1).replace('.', ',') + ' km') : 'parado'}`).join('<br>')
         : `Sala ${cod}: s\xF3 voc\xEA`;
     h != pn.h && (pn.querySelector('#slL').innerHTML = pn.h = h);
-    pn.style.visibility = rua().pausa ? 'hidden' : '';
+    pn.style.visibility = rua().menu ? 'hidden' : '';
   }
   function tiraPn() {
     pn && (pn.remove(), (pn = null));
@@ -429,7 +429,7 @@ export function criaSala(X) {
     f();
   }
   function desenha(aviso = '') {
-    if (aberta && X.naRua() && !rua().pausa) aberta = null;
+    if (aberta && X.naRua() && !rua().menu) aberta = null;
     if (!aberta) return;
     const v = aberta.volta;
     topo('Rodar com amigos', con ? `Sala ${cod}` : 'At\xE9 4 na mesma estrada', () => fecha(v));

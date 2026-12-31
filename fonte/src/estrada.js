@@ -352,7 +352,7 @@ export function criaEstrada(X) {
       for (const q of [-0.6, 0.6]) for (const w of [-0.28, 0.28]) b.cx(0.05, 0.8, 0.05, '#8b9397', 5 + q, 0.4, 9.6 + w);
       const h = b.fim();
       g.add(h);
-      const pl = placa(X.tex, { w: 2.6, hr: 0.6, cor: 'b', linhas: [['BLITZ'], ['REDUZA E PARE']] });
+      const pl = placa(X.tex, { w: 2.6, hr: 0.6, cor: 'b', linhas: [['BLITZ'], ['REDUZA A VELOCIDADE']] });
       (pl.position.set(-24, 0, 7.4), (pl.rotation.y = -Math.PI / 2), g.add(pl));
       const L = [];
       if (T && T.M && T.M.length) {
@@ -573,8 +573,9 @@ export function criaEstrada(X) {
         if (po.mv && p.hx * t.x * po.d0 + p.hz * t.z * po.d0 < 0) return null;
         po.d = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1;
         [po.x, po.z] = W(po.k, BLZ_LAT * po.d);
-        if (po.mv ? R() < 0.8 : R() < sus + 0.1) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz(po.mv ? 'Blitz! Encoste \u00e0 direita e pare perto do policial.' : 'PRF: encoste e pare embaixo da cobertura.', 7));
-        else ((po.st = 2), diz(po.mv ? 'Blitz \u00e0 frente. O policial mandou seguir devagar.' : `Base da PRF à frente. O limite é ${LIMITE} km/h.`, 4));
+        // a blitz manda parar mais ou menos um em cada tres; luz queimada ou pneu careca chama atencao
+        if (R() < (po.mv ? sus * 0.75 + 0.2 : sus + 0.1)) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz(po.mv ? 'Blitz! Encoste \u00e0 direita e pare perto do policial.' : 'PRF: encoste e pare embaixo da cobertura.', 7));
+        else ((po.st = 2), diz(po.mv ? 'Blitz: o policial fez sinal para seguir. Passe devagar.' : `Base da PRF à frente. O limite é ${LIMITE} km/h.`, 4));
       }
       if (po.st > 0 && po.st < 3 && d < 90 && Math.abs(p.v) * 3.6 > LIMITE + 7 && !po.vel) {
         po.vel = Math.round(Math.abs(p.v) * 3.6);
@@ -713,7 +714,7 @@ export function criaEstrada(X) {
       t = g('q4') || f;
     // no teclado nao ha pedal na tela: canto direito, com a tecla escrita
     const tc = !f && !!document.querySelector('#pd.tc');
-    bt.style.display = (f || tc) && !X.rua().pausa ? '' : 'none';
+    bt.style.display = (f || tc) && !X.rua().menu ? '' : 'none';
     bt.textContent = tc ? 'Freio motor (B)' : 'Freio motor';
     if (tc) ((bt.style.left = innerWidth - 90 + 'px'), (bt.style.top = innerHeight - 74 + 'px'));
     if (!f) return;
@@ -721,7 +722,7 @@ export function criaEstrada(X) {
     bt.style.left = (deit ? Math.min(t.left, f.left) - 76 : Math.min(f.left, t.left)) + 'px';
     bt.style.top = (deit ? f.bottom - 58 : Math.min(f.top, t.top) - 60) + 'px';
   }
-  addEventListener('keydown', e => o && !e.repeat && e.code == 'KeyB' && !/INPUT|TEXTAREA/.test(e.target.tagName) && pesado(o.c) && liga(!fm));
+  addEventListener('keydown', e => o && !e.repeat && e.code == 'KeyB' && !X.rua().menu && !/INPUT|TEXTAREA/.test(e.target.tagName) && pesado(o.c) && liga(!fm));
 
   /* vapor na frente quando ferve */
   function vapor(dt, p) {

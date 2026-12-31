@@ -444,8 +444,8 @@ gl_FragColor=vec4(o,1.);}`,
       tU = 0.5;
       ui.querySelector('#bzH').textContent = relogio();
       lugar();
-      ui.style.visibility = R.pausa ? 'hidden' : '';
-      R.pausa && (segB || alta) && solta();
+      ui.style.visibility = R.menu ? 'hidden' : '';
+      R.menu && (segB || alta) && solta();
     }
     if (ui && ui.al != al) ((ui.al = al), (ui.querySelector('#bzF').style.background = al ? '#2f6fe0' : '#0b1c1ed0'));
   }

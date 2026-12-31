@@ -185,7 +185,19 @@ button:disabled{opacity:.6}.ln b{white-space:nowrap}.pst #tt{padding-left:6px}#s
 #sh .tl{background:#1a4a4e!important;border:0!important;border-radius:6px;padding:10px 12px!important}
 .tls{gap:8px!important}
 #sh{border-top:5px solid var(--fx)}
+/* mercado de fretes: abas e cartoes */
+#sh .abas{position:sticky;top:-16px;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);margin:-16px calc(-14px - var(--sr)) 16px calc(-14px - var(--sl));padding:0 calc(14px + var(--sr)) 0 calc(14px + var(--sl));background:#0a272b}
+#sh .abas button{min-height:52px;padding:0 4px;background:none!important;color:#b7cbc5;border:0;border-bottom:4px solid transparent;border-radius:0;font:700 16.5px/1 "Barlow",sans-serif;box-shadow:none}
+#sh .abas button.on{color:var(--cr)!important;border-bottom-color:var(--am)}
+#sh .abas+.sec{margin-top:0;background:none;padding-top:0;padding-bottom:0}#sh .sec small{float:right;font:600 15px/1.3 "Barlow",sans-serif;color:#b7cbc5}
+#sh .fre{display:block;width:100%;text-align:left;background:#1a4a4e;color:var(--cr);border:0;border-radius:8px;margin:0 0 18px;padding:0;overflow:hidden;font-family:"Barlow",sans-serif;font-weight:500}
+#sh button.fre:active{background:#235c60}
+.fc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 12px;background:#ffffff0d}.fc b{display:block;font-size:18.5px;line-height:1.15}.fc small{font-size:15px;color:#c6d6cf}.fc strong{font-size:22px;white-space:nowrap;color:var(--am)}
+.fr{padding:14px 16px 2px}.fr>div{position:relative;padding:0 0 14px 24px}.fr>div:before{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;border:2.5px solid var(--cr)}.fr>div+div:before{background:var(--am);border-color:var(--am)}.fr>div:first-child:after{content:"";position:absolute;left:7px;top:22px;bottom:-1px;border-left:2px dashed #ffffff55}
+.fr i{display:block;font:500 13.5px/1.2 "Barlow",sans-serif;color:#b7cbc5}.fr b{display:block;font-size:16.5px;line-height:1.3}.fr small{display:block;font-size:14.5px;color:#c6d6cf;line-height:1.3}
+.fi{display:flex;flex-wrap:wrap;gap:6px 18px;padding:11px 16px 13px;border-top:1px solid #ffffff1f;font-size:14.5px;line-height:1.25;color:#dfe8e2}.fi .av{color:var(--am)}.fi .no{color:#ffab90}
+#sh .pe:not(.g2)>.big{width:100%}
 </style></head><body><canvas id="c"></canvas><div id="vg"></div>
 <div id="ui" class="hide"><button id="bk" class="hide">Voltar</button><div id="top"><div id="tt"><b></b><small></small></div><div id="gr"></div><button id="cvw"></button></div><button id="prt" class="hide"></button><div id="msg" role="status"></div><div id="pn"></div><div id="sh"></div><div id="pd" class="hide"></div></div>
 <div id="capa"><div><h1>Rodo <br>Panorama</h1><p id="cs">Carregando…</p></div><div id="cb" class="g2"></div></div>
-<script src="jogo.js?v=76"></script></body></html>
+<script src="jogo.js?v=77"></script></body></html>

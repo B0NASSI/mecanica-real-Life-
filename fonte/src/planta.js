@@ -16,7 +16,7 @@ export const emS = (x, z) => [O[0] + x * A[0] - z * A[1], O[1] + x * A[1] + z * 
 export const naPlanta = (X, Z) => {
   if (Math.abs(X - 930) > 330 || Math.abs(Z + 2430) > 330) return false;
   const [x, z] = deS(X, Z);
-  return x > 24 && x < 430 && z > -212 && (x > 170 || z > -138) && z < (x > 222 && x < 330 ? 163 : Math.min(127, 40 + 0.55 * x));
+  return x > 24 && x < 430 && z > -212 && (x > 170 || z > -138) && z < (x > 217 && x < 330 ? 163 : Math.min(127, 40 + 0.55 * x));
 };
 // mato fechado no morro de trás e os dois lagos do parque
 export const matoS = (X, Z) => {
@@ -45,7 +45,7 @@ const GRAMA = [[112, 152, 14, 44], [180, 420, 128, 172], [300, 420, -40, -30], [
 export const chaoS = (X, Z) => {
   if (naRotula(X, Z, 15.5)) return 2;
   const [x, z] = deS(X, Z);
-  if (x > 223 && x < 242 && z > 140 && z < 172) return 1; // acesso da expedição
+  if (x > 217.5 && x < 241 && z > 116 && z < 172) return 1; // acesso da expedição
   if (!naPlanta(X, Z)) return -1;
   for (const g of GRAMA) if (!dr(x, z, ...g)) return 2;
   return 1;
@@ -99,7 +99,7 @@ export const BATE_S = [
   [117.5, -113, 31, 24], // hangar em arco
   ...VAGAS.map(v => [(v[0] + v[1]) / 2, v[2], v[1] - v[0] + 2, 4.4]),
   ...CARRETAS.map(([x, z, n, a, b, g]) => (b ? [x, z + ((n - 1) * b) / 2, 13, n * b - 1.4] : [x + ((n - 1) * a) / 2, z, n * a + 13 * Math.sin(g) - 1.4, 13 * Math.cos(g) + 1])),
-  [300, 134, 5, 5], [97, -40.5, 6, 4], [70, -60.5, 66, 0.4], [70, -20.5, 60, 4], [35, -50, 6.4, 2.6], [233, 151.6, 2.8, 5.4], [131, -49.5, 21, 0.6], [226, -8, 3, 40], [212, 46, 5, 24],
+  [300, 134, 5, 5], [97, -40.5, 6, 4], [70, -60.5, 66, 0.4], [70, -20.5, 60, 4], [41, -49.3, 6.4, 2.6], [229.2, 147, 2.8, 5.4], [131, -49.5, 21, 0.6], [226, -8, 3, 40], [212, 46, 5, 24],
   // expedição das rações: pilares, ilha com a cabine e escada
   ...[204, 213, 222].flatMap(x => [-133, -122, -111].map(z => [x, z, 0.7, 0.7])), [213, -106.4, 2.2, 3.4], [225, -128.5, 3, 5], [229, -84, 1, 3.4],
 ];
@@ -107,7 +107,7 @@ export const BATE_S = [
 export const BICA = { x: [208.5, 217.5], z: -122 };
 // cerca em volta: cantos em ordem; 'v' = vão de portão até o próximo canto
 const CERCA = [
-  [28.5, -137], [28.5, -57, 'v'], [28.5, -43], [28.5, 6], [33, 23], [38, 38], [48, 51.5], [82, 79], [128, 92], [150, 106], [200, 131], [222, 145], [222, 154], [226, 156.5, 'v'], [239, 159.5], [254, 160.5], [330, 163],
+  [28.5, -137], [28.5, -60.5, 'v'], [28.5, -38], [28.5, 6], [33, 23], [38, 38], [48, 51.5], [82, 79], [128, 92], [150, 106], [200, 131], [217, 142], [217, 152.5], [218.5, 155.2, 'v'], [239.5, 159.6], [254, 160.5], [330, 163],
   [336, 130], [428, 130], [428, -211], [172, -211], [172, -139], [28.5, -137],
 ];
 const lados = () => CERCA.slice(1).map((b, i) => [CERCA[i], b]).filter(([a]) => a[2] != 'v');
@@ -330,12 +330,35 @@ export function planta(tex, alto, casca) {
       for (const k of [0.25, 1.2, 2.15]) e.cx(L, 0.1, 0.08, '#2f5e48', x, y + k, z, 0, ry, 0);
       for (let i = 0; i <= L / 0.45; i++) e.cx(0.05, 1.95, 0.05, '#2f5e48', x + Math.cos(ry) * (i * 0.45 - L / 2), y + 1.2, z - Math.sin(ry) * (i * 0.45 - L / 2));
     };
+  // quatro cantos: rua, muro, muro, rua
+  const rampa = Q => {
+    const n = 12,
+      m = 5,
+      v = [],
+      ix = [];
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= m; j++) {
+        const u = i / n,
+          t = [0, 0.07, 0.3, 0.6, 0.85, 1][j],
+          p = k => (Q[0][k] * (1 - u) + Q[3][k] * u) * (1 - t) + (Q[1][k] * (1 - u) + Q[2][k] * u) * t,
+          [X, Z] = [p(0), p(1)];
+        v.push(X, H(X, Z) + [0.03, 0.2, 0.2, 0.18, 0.12, 0.03][j], Z);
+        i < n && j < m && ix.push(i * (m + 1) + j, i * (m + 1) + j + 1, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j, i * (m + 1) + j + 1, (i + 1) * (m + 1) + j + 1);
+      }
+    const G = new THREE.BufferGeometry();
+    (G.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)), G.setIndex(ix), G.computeVertexNormals());
+    if (G.attributes.normal.getY(0) < 0) (ix.reverse(), G.setIndex(ix), G.computeVertexNormals());
+    const M = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ color: '#4b4c52', roughness: 0.95 }));
+    ((M.receiveShadow = true), g.add(M));
+  };
   {
     // entrada principal, na rua do lado da rótula
-    for (const z of [-57, -43]) (e.cx(1.1, 4.2, 1.1, '#efede4', 28.5, H(28.5, z) + 1.9, z), e.cx(1.3, 0.3, 1.3, '#c8281f', 28.5, H(28.5, z) + 4.1, z));
-    guarita(35, -50, 5.4, 1.9);
-    (cancela(33, -48.2, 0, 1, 4.6), cancela(33, -51.8, 0, -1, 4.6), portao(29.4, -38.5, PI2(), 8), portao(29.4, -61.5, PI2(), 8));
-    letreiro(['PARE', 'IDENTIFIQUE-SE'], 2.4, 1.2, 31.6, H(31, -50) + 1.5, -50, -PI2());
+    for (const z of [-60.5, -38]) (e.cx(1.1, 4.2, 1.1, '#efede4', 28.5, H(28.5, z) + 1.9, z), e.cx(1.3, 0.3, 1.3, '#c8281f', 28.5, H(28.5, z) + 4.1, z));
+    guarita(41, -49.3, 5.4, 1.9);
+    (cancela(39, -47.4, 0, 1, 7.6), cancela(39, -51.2, 0, -1, 7.6), portao(29.4, -32.6, PI2(), 10), portao(29.4, -66, PI2(), 10));
+    // a guia some na frente da portaria: rampa de asfalto por cima da calçada
+    rampa([[22.1, -63.5], [29.2, -60], [29.2, -38.5], [22.9, -35]]);
+    letreiro(['PARE', 'IDENTIFIQUE-SE'], 2.4, 1.2, 37.6, H(37, -49.3) + 1.5, -49.3, -PI2());
     // totem grande na esquina
     const y = H(33, 22);
     (e.cx(1, 9, 5.2, '#c8281f', 37, y + 4.4, 21), e.cx(1.5, 0.6, 5.8, '#b9b5aa', 37, y + 0.2, 21));
@@ -343,10 +366,11 @@ export function planta(tex, alto, casca) {
     placa(4.7, 3, 37.55, y + 6.9, 21, PI2(), logo);
     letreiro(['CONCÓRDIA'], 4.6, 0.9, 36.45, y + 4.4, 21, -PI2());
     // saída da expedição, na pista do Planalto
-    for (const [x, z] of [[226, 156.5], [239, 159.5]]) e.cx(0.9, 3.6, 0.9, '#efede4', x, H(x, z) + 1.6, z);
-    guarita(233, 151.2, 1.9, 4.6);
-    (cancela(231.2, 152.6, -1, 0, 4), cancela(234.8, 152.6, 1, 0, 4), portao(243.8, 159.2, -0.06, 8.6));
-    letreiro(['PORTARIA EXPEDIÇÃO'], 5.6, 0.7, 232.5, H(232, 154) + 3.6, 154.2, 0);
+    for (const [x, z] of [[218.5, 155.2], [239.5, 159.6]]) e.cx(0.9, 3.6, 0.9, '#efede4', x, H(x, z) + 1.6, z);
+    guarita(229.2, 146.6, 1.9, 4.6);
+    (cancela(227.3, 148, -1, 0, 7.4), cancela(231.1, 148, 1, 0, 7.4), portao(244.3, 159.3, -0.06, 8.6));
+    rampa([[216.8, 157], [219, 153.6], [239, 158], [242.5, 161.4]]);
+    letreiro(['PORTARIA EXPEDIÇÃO'], 5.6, 0.7, 229.2, H(229, 149) + 3.6, 149.6, 0);
   }
   /* ---- expedição das rações: silos suspensos em cima de duas pistas cobertas ---- */
   {
@@ -549,7 +573,7 @@ export function planta(tex, alto, casca) {
         const k = (i + 0.5) / n,
           x = a + (c - a) * k + (rnd() - 0.5) * 3,
           z = b + (f - b) * k + (rnd() - 0.5) * 2;
-        solo(...emS(x, z)) > 2.6 && !P.some(q => dr(x, z, ...q.slice(0, 4)) < 3) && ARV.push([x, z, 0.7 + rnd() * 0.7]);
+        solo(...emS(x, z)) > 2.6 && !(x > 213 && x < 243 && z > 112) && !(x < 44 && z > -66 && z < -32) && !P.some(q => dr(x, z, ...q.slice(0, 4)) < 3) && ARV.push([x, z, 0.7 + rnd() * 0.7]);
       }
     g.add(k_WS(ARV.map(([x, z, q]) => [x, z, q, H(x, z)]), 0));
   }

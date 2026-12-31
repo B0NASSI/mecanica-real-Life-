@@ -4262,9 +4262,41 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         () => tt(1),
         () => tt(0),
       );
+  // freio de parada: tecla P ou o botao na tela
+  function freioP(v = !pk) {
+    if (!oe) return;
+    ((pk = v ? 1 : 0), oe.ef(pk ? 'pancada' : 'encaixa', { g: 0.3 }), pintaP());
+  }
+  function pintaP() {
+    bP && ((bP.style.background = pk ? '#d8412f' : '#0b1c1ee0'), (bP.style.color = pk ? '#fff' : '#f4ead2'));
+  }
+  // fica junto do pedal do freio; no teclado, no canto
+  function lugarP() {
+    if (!bP) {
+      bP = document.createElement('button');
+      ((bP.id = 'fpk'), (bP.textContent = 'P'), bP.setAttribute('aria-label', 'Freio de parada'));
+      bP.style.cssText = 'position:fixed;z-index:4;width:50px;height:50px;min-height:0;padding:0;border-radius:50%;border:0;font:800 23px/1 "Barlow Condensed","Avenir Next",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none';
+      bP.onpointerdown = e => (e.preventDefault(), freioP());
+      (document.body.append(bP), pintaP());
+    }
+    const q = k_Zs('q1'),
+      r = q && q.getBoundingClientRect(),
+      m = k_Zs('fmt'),
+      f = m && m.style.display != 'none' && m.getBoundingClientRect(),
+      tc = oe.pd.classList.contains('tc'),
+      q4 = k_Zs('q4') && k_Zs('q4').getBoundingClientRect();
+    bP.style.display = (tc || (r && r.width)) && !pausa && !solto ? '' : 'none';
+    if (tc) ((bP.style.left = innerWidth - (f ? 148 : 66) + 'px'), (bP.style.top = innerHeight - 74 + 'px'));
+    else if (r && r.width) {
+      const dt = innerHeight < 480,
+        x = f ? f.left : r.left - 8,
+        y = f ? f.top : r.top - 58;
+      ((bP.style.left = (dt && f ? x + 8 : f ? x - 58 : q4 && q4.width ? q4.left - 58 : x) + 'px'), (bP.style.top = (dt && f ? y - 58 : f ? y : y) + 'px'));
+    }
+  }
   // passar marcha na mao. 
   function troca(d) {
-    if (!oe || !J || !J.man || pausa) return;
+    if (!oe || !J || !J.man || pausa || solto) return;
     const v = Math.max(0, me);
     rt && ((rt = 0), (Ee = 0));
     J.marcha(d, v);
@@ -4328,6 +4360,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let Fe = { KeyW: 'a', ArrowUp: 'a', KeyS: 'f', ArrowDown: 'f', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd' };
   (addEventListener('keydown', Ce => {
     // no teclado, Enter faz o que o botao do meio da tela oferece (carregar, descarregar, abastecer...)
+    if (oe && Ce.code == 'KeyP' && !Ce.repeat && !pausa && !solto && !Ce.ctrlKey && !Ce.metaKey && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
+      (oe.pd.classList.add('tc'), (J.auto = 1), freioP());
+      return;
+    }
+    if (solto) return;
     if (oe && !pausa && !Ce.repeat && !ue && (Ce.code == 'Enter' || Ce.code == 'KeyE') && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
       let tt = k_Zs('q9');
       tt && !tt.classList.contains('hide') && tt.onclick && tt.onclick();
@@ -4356,7 +4393,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     addEventListener('blur', () => (te = {})));
   // ---- Vida na Estrada: carga, freio quente, poeira
   let pausa = 0,
+    solto = 0,
+    pk = 0, // freio de parada
+    hd = 0, // parou no freio: fica parado ate acelerar
+    fz = 0, // o pedal que parou o caminhao; a re pede outro toque
+    bP = null,
     cMt = 0,
+    avP = 0,
+    tLP = 0,
     vq = 0,
     vz = 0,
     terra = 0,
@@ -4687,6 +4731,17 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     CN,
     BC,
+    // menu aberto com o mundo andando: ninguem no volante
+    get solto() {
+      return solto;
+    },
+    set solto(v) {
+      ((solto = v ? 1 : 0), (w = U = P = V = 0), (te = {}), vEl && (vEl.style.visibility = v ? 'hidden' : ''));
+    },
+    get menu() {
+      return pausa || solto;
+    },
+    freioP: v => freioP(v),
     get pausa() {
       return pausa;
     },
@@ -4711,7 +4766,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Ce.carreta && (oe.k.m += 9e3),
         (oe.k.m0 = oe.k.m),
         (J = null),
-        (tFr = vz = pausa = terra = 0),
+        (tFr = vz = pausa = terra = solto = pk = hd = fz = 0),
         (vAv = {}),
         (vTx = vMr = ''),
         (J = criaTrem(oe)),
@@ -4816,12 +4871,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           : ie
             ? `Leve o conjunto at\xE9 o ${Ce.destino.nome}, ${Ce.destino.txt}. ${Ce.destino.cli} espera no p\xE1tio.`
             : J.auto
-              ? J.man ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. Parado, o freio engata a r\xE9.'
+              ? J.man ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. P \xE9 o freio de parada. Para dar r\xE9, pare, solte o freio e segure de novo.'
               : 'Embreagem, \u25B2 1\xAA, acelere e solte devagar. Saia pelo port\xE3o.',
         ie || z ? 9 : 6,
       );
     },
     sai() {
+      bP && (bP.remove(), (bP = null));
+      solto = 0;
       (oe && descarrega(1), BC.limpa(), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
       if ((qe(), g && g.fecha(), trocaMapa(0), !!oe)) {
         oe.es && oe.es.sai();
@@ -4875,10 +4932,19 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let ot = te.a ? 1 : w,
         gt = te.f ? 1 : U,
         qt = (te.d ? 1 : 0) - (te.e ? 1 : 0);
+      solto && ((ot = gt = qt = 0), (P = 0));
+      if (pk) {
+        if (ot > 0.1 && Math.abs(me) < 1 && (avP -= Ce) < 0) ((avP = 6), oe.diz(oe.pd.classList.contains('tc') ? 'Freio de parada puxado. Aperte P para soltar.' : 'Freio de parada puxado. Toque no P para soltar.', 3));
+        ot = 0;
+      } else avP = 0;
+      // o pedal que parou o caminhao so segura; para dar re, solta e aperta de novo
+      gt ? Math.abs(me) > 0.25 && !rt && (fz = 1) : (fz = 0);
+      hd = ot > 0.03 || (rt && gt) ? 0 : (gt && !rt) || (rt && !gt) || solto ? (Math.abs(me) < 0.4 ? 1 : hd) : hd;
+      (tLP -= Ce) < 0 && ((tLP = 0.4), lugarP());
       if (
         (rt
           ? ot > 0.1 && me > -0.4 && ((rt = 0), (Ee = 0))
-          : gt && Math.abs(me) < 0.25
+          : gt && !fz && !pk && Math.abs(me) < 0.25
             ? ((Ee += Ce), Ee > 0.45 && ft.ligado && ((rt = 1), (J.mar = 0), oe.ef('encaixa')))
             : (Ee = 0),
         J.auto && !rt && ((pe -= Ce), pe < 0 && ft.ligado && Y <= 0))
@@ -4944,7 +5010,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         else {
           me < 0 && (me = Math.min(0, me + Dn * 4));
           let Mt = J.passo(Dn, Math.max(0, me), ot, gt, k),
-            xt = gt * Math.min(vt, Rt.m * lt * 0.97),
+            xt = Math.max(gt, pk * 0.75) * Math.min(vt, Rt.m * lt * 0.97),
             gn = 0.6 * Rt.cx * Rt.A * me * me + (me > 0.05 ? Rt.m * Ua * (Gn ? 0.09 : terra ? 0.024 : 0.014) : 0),
             ln = Mt - freioMotor(ot);
           oe.es && me > 0.05 && (gn += Rt.m * oe.es.m.arr);
@@ -4961,6 +5027,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             tFr = oe.vida ? k_Pr(tFr + (cal - tFr * (0.012 + me * 0.0009)) * Dn, 0, 1.1) : 0;
           }
         }
+        // parado e parado: nem ladeira nem marcha lenta tiram do lugar
+        (pk || hd) && Math.abs(me) < 0.4 && (me = Z = 0);
         ((ve -= Math.cos($) * eT), (G += Math.sin($) * eT));
         if ((($ -= Z * Dn), (ve += Math.cos($) * eT), (G -= Math.sin($) * eT), (ve += Math.cos($) * me * Dn), (G -= Math.sin($) * me * Dn), oe.carreta)) {
           let Mt = $ - Qe;
@@ -5385,7 +5453,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (Cn.fillStyle = '#efe6d0'),
         (Cn.textAlign = 'center'),
         (Cn.font = '800 26px "Barlow Condensed","Avenir Next",sans-serif'),
-        Cn.fillText(rt ? 'R' : J.mar || 'N', L * 0.075, 36),
+        Cn.fillText(pk ? 'P' : rt ? 'R' : J.mar || 'N', L * 0.075, 36),
         Cn.fillText(Math.round(Math.abs(me) * 3.6), L * 0.235, 36),
         (Cn.font = '600 11px "Barlow Condensed","Avenir Next",sans-serif'),
         Cn.fillText('marcha', L * 0.075, 52),
