@@ -2503,15 +2503,17 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     // granja e firma so de perto, ou quando o tipo delas foi escolhido embaixo
     const EG = gru >= 0 ? GRU[gru] : null,
       bola = (x, z, l, k) => { const p = q(x, z); ve(p, 9) && ((g.fillStyle = k), (g.strokeStyle = '#0a0f10'), (g.lineWidth = 1.5), g.beginPath(), g.arc(p[0], p[1], l, 0, 7), g.stroke(), g.fill()); };
-    if (VZ.z > 2 && !EG) for (const f of RO.F) f.t != 14 && bola(f.cx, f.cz, Math.min(5, 1.8 + gz), CL(f));
+    if (VZ.z > 2 && !EG) for (const f of RO.F) f.t != 14 && bola(f.cx, f.cz, VZ.z < 4 ? 2.6 : Math.min(5, 1.8 + gz), CL(f));
     const DG = EG ? EG[2]() : [];
     for (const d of DG) bola(d.cx ?? d.x, d.cz ?? d.z, 5, EG[1]);
+    // Concordia tem lugar garantido, antes ate do destino
+    for (const [n, x, z] of D.l) n == 'Concórdia' && tx(n, x, z, '#fff');
     if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
     if (DG.length && VZ.z > 1.5) for (const d of DG) tx(d.n, d.cx ?? d.x, d.cz ?? d.z, EG[1], -10, 0);
     const pes = n => (n == 'Concórdia' ? 1e9 : (D.t || []).find(t => t[3] == n)?.[2] || 0),
       ba = nossaB();
+    for (const [n, x, z] of D.l.filter(l => l[0] != 'Concórdia').sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
     ba && VZ.z > 1.6 && tx('Nossa transportadora', ba.x, ba.z, '#ffb38a', 17);
-    for (const [n, x, z] of [...D.l].sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
     // nome das linhas ao lado das granjas; a mesma linha so repete se a outra granja for longe
     const lj = new Set();
     if (VZ.z > 1.7) {
@@ -2519,13 +2521,14 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       const ja = [];
       for (const f of [...RO.F].sort((a, b) => (b.t == 3) - (a.t == 3))) {
         const n = f.t == 3 ? f.n : f.li;
-        if (f.t > 3 || !n || ja.some(o => o[0] == n && hy(o[1] - f.cx, o[2] - f.cz) < 1100)) continue;
+        // de longe so as linhas principais; com zoom, todas
+        if (f.t > 3 || !n || (VZ.z < 4 && !(f.t == 3 && /Caravaggio|Guarani|Barra Fria|Lageado dos Pintos|Ouro|Água Verde|Taquaral|São Francisco/.test(n))) || ja.some(o => o[0] == n && hy(o[1] - f.cx, o[2] - f.cz) < 1100)) continue;
         (ja.push([n, f.cx, f.cz]), ve(q(f.cx, f.cz)) && lj.add(n), tx(n, f.cx, f.cz, '#ecdca0', 18, 0));
       }
     }
     // de perto aparecem as granjas, as firmas e o nome das ruas
     g.font = FO(600, 13);
-    if (VZ.z > 2.2 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && f.t != 3 && (VZ.z > 3.4 || f.t > 3) && tx(f.n, f.cx, f.cz, CL(f), -8, 0);
+    if (VZ.z >= 4 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && f.t != 3 && tx(f.n, f.cx, f.cz, CL(f), -8, 0);
     if (nr.length) {
       g.font = FO(600, 12);
       const ja = new Set();
