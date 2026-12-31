@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
-import { quadro, sadia } from './pesados2.js';
+import { quadro } from './pesados2.js';
+import { cabeSadia } from './marcas.js';
 import { placa as placaE, aviso, setaPara, dist as distE } from './placas.js';
 
 /* Interior de Concordia: estradas de chao, morros e comunidades.
@@ -42,16 +43,16 @@ const TR = [
 ];
 // t: linha, perto do ponto p; lado +1/-1; o que tem
 const SI = [
-  { id: 'pinhal', n: 'Avi\xE1rio Linha Pinhal', t: 0, p: [-330, 330], l: 1, k: 'aves', vila: 'LINHA PINHAL', cl: 'Neri' },
-  { id: 'carav', n: 'Granja Linha Caravaggio', t: 0, p: [-720, 232], l: -1, k: 'porco', vila: 'LINHA CARAVAGGIO', cl: 'Dona Ivete' },
-  { id: 'vitoria', n: 'Avi\xE1rio Linha Vit\xF3ria', t: 1, p: [-400, -430], l: -1, k: 'aves', cl: 'Valdir' },
-  { id: 'guarani', n: 'Leiteria Linha Guarani', t: 1, p: [-660, -150], l: 1, k: 'leite', dono: 'Euclides M. Zanin', vila: 'LINHA GUARANI', cl: 'Seu Olivo' },
+  { id: 'pinhal', n: 'Avi\xE1rio Favero', li: 'Linha Pinhal', t: 0, p: [-330, 330], l: 1, k: 'aves', vila: 'LINHA PINHAL', cl: 'Favero' },
+  { id: 'carav', n: 'Granja Pastre', li: 'Linha Caravaggio', t: 0, p: [-720, 232], l: -1, k: 'porco', vila: 'LINHA CARAVAGGIO', cl: 'Pastre' },
+  { id: 'vitoria', n: 'Avi\xE1rio Kessler', li: 'Linha Vit\xF3ria', t: 1, p: [-400, -430], l: -1, k: 'aves', cl: 'Kessler' },
+  { id: 'guarani', n: 'Leiteria Euclides M. Zanin', li: 'Linha Guarani', t: 1, p: [-660, -150], l: 1, k: 'leite', dono: 'Euclides M. Zanin', vila: 'LINHA GUARANI', cl: 'Euclides M. Zanin' },
   { id: 'catarina', n: 'Armaz\xE9m Linha Santa Catarina', t: 2, p: [-1002, -20], l: 1, k: 'silo', vila: 'LINHA SANTA CATARINA', cl: 'Claudir' },
   { id: 'suruvi', n: 'Serraria Linha Suruvi', t: 3, p: [-660, 930], l: 1, k: 'serra', vila: 'LINHA SURUVI', cl: 'Ademar' },
-  { id: 'tverm', n: 'Granja Terra Vermelha', t: 0, p: [-525, 290], l: 1, k: 'porco', cl: 'Ivanir' },
-  { id: 'sbras', n: 'Granja Linha S\xE3o Br\xE1s', t: 1, p: [-580, -322], l: 1, k: 'porco', cl: 'Gentil' },
-  { id: 'outubro', n: 'Avi\xE1rio Linha Tr\xEAs de Outubro', t: 2, p: [-1034, -330], l: 1, k: 'aves', cl: 'Marlene' },
-  { id: 'sluiz', n: 'Leiteria Linha S\xE3o Luiz', t: 3, p: [-880, 915], l: 1, k: 'leite', cl: 'Darci' },
+  { id: 'tverm', n: 'Granja Haas', li: 'Terra Vermelha', t: 0, p: [-525, 290], l: 1, k: 'porco', cl: 'Haas' },
+  { id: 'sbras', n: 'Granja Colpani', li: 'Linha S\xE3o Br\xE1s', t: 1, p: [-580, -322], l: 1, k: 'porco', cl: 'Colpani' },
+  { id: 'outubro', n: 'Avi\xE1rio Ludwig', li: 'Linha Tr\xEAs de Outubro', t: 2, p: [-1034, -330], l: 1, k: 'aves', cl: 'Ludwig' },
+  { id: 'sluiz', n: 'Leiteria Grando', li: 'Linha S\xE3o Luiz', t: 3, p: [-880, 915], l: 1, k: 'leite', cl: 'Grando' },
 ];
 
 const CURTO = { pinhal: 'LINHA PINHAL', carav: 'L. CARAVAGGIO', vitoria: 'LINHA VIT\xD3RIA', guarani: 'LINHA GUARANI', catarina: 'L. STA. CATARINA', suruvi: 'LINHA SURUVI', tverm: 'TERRA VERMELHA', sbras: 'L. S\xC3O BR\xC1S', outubro: 'TR\xCAS DE OUTUBRO', sluiz: 'L. S\xC3O LUIZ' },
@@ -649,8 +650,7 @@ function desenha({ tex, bloco, mat, col, alt, LEVE, arv }, { L, sit, tg, CH, per
       for (const q of [1, -1])
         quadro(v, 3.24, 2.24, [0, 2.35, q * 0.085], q > 0 ? 0 : Math.PI, 1024, 708, k => {
           ((k.fillStyle = '#f7f5ee'), k.fillRect(0, 0, 1024, 708));
-          (k.save(), k.translate(512 - 365 * 0.78, -48), k.scale(0.78, 0.78), sadia(k, '#c8281f', '#c8281f', 0), k.restore());
-          ((k.fillStyle = '#f7f5ee'), k.fillRect(0, 0, 285, 500));
+          cabeSadia(k, 512, 250, 860, 400);
           ((k.fillStyle = '#c8281f'), k.fillRect(0, 500, 1024, 208));
           ((k.fillStyle = '#fff'), (k.textAlign = 'center'), (k.textBaseline = 'middle'), (k.font = '800 118px "Barlow Condensed","Arial Narrow",Arial'), k.fillText(s.dono, 512, 608, 960));
         });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildCar } from './cars.js';
 import { criaMalha } from './gente.js';
-import { sadia } from './pesados2.js';
+import { cabeSadia, cabeCop } from './marcas.js';
 import { k_Kn, k_bl, k_Hu, k_mi, k_pa, k_qo } from './chao.js';
 
 function k_x1(t, e) {
@@ -532,10 +532,9 @@ function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
               const cx = w / 2,
                 e2 = H * 0.8;
               if (mc == 'sadia') {
-                const u = e2 / 560;
-                (q.save(), q.translate(cx - 365 * u, H * 0.06 - 70 * u), q.scale(u, u), sadia(q, '#c8281f', '#c8281f', 0), q.restore());
+                cabeSadia(q, cx, H * 0.47, w * 0.8, e2);
               } else {
-                ((q.fillStyle = '#17703f'), (q.textAlign = 'center'), (q.textBaseline = 'middle'), (q.font = `italic 900 ${(H * 0.62) | 0}px "Arial Narrow",Arial`), q.fillText('COP\xC9RDIA', cx, H * 0.47, w * 0.8));
+                cabeCop(q, cx, H * 0.47, w * 0.8, e2);
               }
               for (let u = 0, b = 0; u < w; u += pm * 0.3, b++) ((q.fillStyle = b % 2 ? '#e9e9e6' : '#c21f2a'), b % 4 < 2 && q.fillRect(u, H - pm * 0.065, pm * 0.3, pm * 0.055));
             }),

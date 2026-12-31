@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { k_WS, k_v0 } from './chao.js';
 import { placa as placaE } from './placas.js';
-import { sadia } from './pesados2.js';
+import { cabeSadia } from './marcas.js';
 import { planta, naPlanta, naRotula, matoS, lagoS, beiraL, BATE_C, chaoS, BATE_S, BATE_R, emS } from './planta.js';
 import { criaRoca } from './roca.js';
 import { fabrica, LOTE_F, BATE_F } from './coperdia.js';
@@ -1639,7 +1639,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     for (const b of q.b) b.t == 2 && b.dr < 130 && naSadia(b) && (!f || b.w * b.p > f.w * f.p) && (f = b);
     if (f) {
       const t = tex(1024, 420, (c, w, h) => {
-          ((c.fillStyle = '#f7f5ee'), c.fillRect(0, 0, w, h), c.save(), c.translate(512 - 365 * 0.95, -120), c.scale(0.95, 0.95), sadia(c, '#c8281f', '#c8281f', 0), c.restore());
+          ((c.fillStyle = '#f7f5ee'), c.fillRect(0, 0, w, h), cabeSadia(c, w / 2, h / 2, w * 0.88, h * 0.8));
         }),
         an = f.a + (f.fr * Math.PI) / 2,
         fo = (f.fr % 2 ? f.w : f.p) / 2 + 0.2,
@@ -2028,7 +2028,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     // linhas e granjas numa lista so, que sao muitas para botao
     const se = document.createElement('select');
     ((se.id = 'gpsL'), (se.style.cssText = 'min-height:38px;padding:4px 10px;font:700 14px/1.2 inherit;font-family:inherit;color:#fff;background:#1a4a4e;border:1px solid #ffffff55;border-radius:6px;max-width:240px'));
-    se.innerHTML = '<option value="">Linhas e granjas…</option>' + [['Comunidades', 3], ['Aviários', 0], ['Suínos', 1], ['Leite', 2]].map(([t, k]) => `<optgroup label="${t}">` + RO.F.filter(f => f.t == k).sort((a, b) => a.n.localeCompare(b.n)).map(f => `<option value="${f.i}">${f.n}</option>`).join('') + '</optgroup>').join('');
+    se.innerHTML = '<option value="">Linhas e granjas…</option>' + [['Comunidades', 3], ['Aviários', 0], ['Suínos', 1], ['Leite', 2]].map(([t, k]) => `<optgroup label="${t}">` + RO.F.filter(f => f.t == k).sort((a, b) => a.n.localeCompare(b.n)).map(f => `<option value="${f.i}">${f.n}${f.li ? `, ${f.li}` : ''}</option>`).join('') + '</optgroup>').join('');
     se.onchange = () => {
       const f = RO.F[se.value];
       if (!f || se.value === '') return;

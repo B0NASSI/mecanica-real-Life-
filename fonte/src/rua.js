@@ -1,6 +1,7 @@
 import { raleia, indexa } from './raleia.js';
 import * as THREE from 'three';
 import { placa as placaE, setaPara, dist as distE } from './placas.js';
+import { cabeSadia } from './marcas.js';
 import { criaSadia, PATIO } from './sadia.js';
 import { k_Fc } from './radio.js';
 import { k_Fa, sujaMaterial, k_v0, k_WS } from './chao.js';
@@ -2225,16 +2226,16 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       ],
     };
   for (let [F, P, I, w] of [
-    [175, -1, 'av', 'Avi\xE1rio Linha S\xE3o Paulo'],
-    [335, 1, 'su', 'Granja Santa Rita'],
-    [505, -1, 'si', 'S\xEDtio do Pinhal'],
-    [690, 1, 'av', 'Avi\xE1rio Boa Vista'],
-    [1040, -1, 'su', 'Granja Tr\xEAs Pinheiros'],
+    [175, -1, 'av', 'Avi\xE1rio Biasi'],
+    [335, 1, 'su', 'Granja Schuh'],
+    [505, -1, 'si', 'S\xEDtio Finger'],
+    [690, 1, 'av', 'Avi\xE1rio Engel'],
+    [1040, -1, 'su', 'Granja Dal Bello'],
     [4300, -1, 'ra', 'Ra\xE7\xF5es Sadia'],
     [1480, 1, 'ma', 'Madeireira Arauc\xE1ria'],
     [1620, -1, 'la', 'Latic\xEDnio Serrano'],
-    [3720, -1, 'av', 'Avi\xE1rio Rio do Peixe'],
-    [3900, -1, 'su', 'Granja Bela Vista'],
+    [3720, -1, 'av', 'Avi\xE1rio Sartoretto'],
+    [3900, -1, 'su', 'Granja Koch'],
     [1340, -1, 'me', 'Metal\xFArgica Oeste'],
     [4480, 1, 'em', 'Embrapa Su\xEDnos e Aves'],
     [4760, -1, 'vi', 'Vila Oper\xE1ria'],
@@ -3550,7 +3551,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           for (let Da of [-1.8, 1.8]) vt(dt, 0.3, 1, 0.3, '#d9a520', ra + Da, 1.6, 61.85);
           vt(dt, 0.2, 5.6, 0.2, pn, ra + 4.75, 2.8, 57.1);
         }
-        (yt(['SADIA'], 22, 1.9, xt, ln, 14, 8.7, 61.93, k_vi, 0.8),
+        (yt(['SADIA'], 8, 3.9, xt, ln, 14, 8.45, 61.93, k_vi, 0.8),
           Mt(-30, 58, 59.4, 106),
           vt(dt, 30, 21, 30, '#e4e6e4', -49, 10.5, 90),
           vt(dt, 30.1, 1.6, 30.1, ln, -49, 19.4, 90));
@@ -3847,8 +3848,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             roughness: 0.5,
             map: e(512, Math.max(32, Math.round((512 * we) / je)), (Mt, xt, gn) => {
               ((Mt.fillStyle = De),
-                Mt.fillRect(0, 0, xt, gn),
-                (Mt.fillStyle = $e),
+                Mt.fillRect(0, 0, xt, gn));
+              if (ae.length == 1 && ae[0] == 'SADIA') return $e == '#fff' ? cabeSadia(Mt, xt / 2, gn / 2, xt * 0.9, gn * 0.84, '#fff', '#fff') : cabeSadia(Mt, xt / 2, gn / 2, xt * 0.9, gn * 0.84);
+              ((Mt.fillStyle = $e),
                 (Mt.textAlign = 'center'),
                 (Mt.textBaseline = 'middle'));
               let ln = ae.length;
@@ -4289,14 +4291,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     // racao e farelo na granja saem pelo cano, no silo
     comCano = (o, d) => o && o.st && /^(racao|farelo)$/.test(o.c) && d && d.nx != null && !/^(Ra\xE7|Cop|Coop)/.test(d.n) && ((oe.carreta || oe.car).userData.lg ? oe.carreta || oe.car : null),
     ponto = Ce => {
-      Ce = { 'Cooperativa Alto Uruguai': 'Cop\xE9rdia', 'Ra\xE7\xF5es Planalto': 'Ra\xE7\xF5es Sadia' }[Ce] || Ce;
+      Ce = { 'Cooperativa Alto Uruguai': 'Cop\xE9rdia', 'Ra\xE7\xF5es Planalto': 'Ra\xE7\xF5es Sadia', 'Avi\xE1rio Linha S\xE3o Paulo': 'Avi\xE1rio Biasi', 'Avi\xE1rio Boa Vista': 'Avi\xE1rio Engel', 'Avi\xE1rio Rio do Peixe': 'Avi\xE1rio Sartoretto', 'Granja Santa Rita': 'Granja Schuh', 'Granja Tr\xEAs Pinheiros': 'Granja Dal Bello', 'Granja Bela Vista': 'Granja Koch', 'S\xEDtio do Pinhal': 'S\xEDtio Finger' }[Ce] || Ce;
       if (Ce == 'sadia') return { x: PATIO.x, z: PATIO.z, r: 24, n: 'Sadia do centro' };
       let tt = LI.sit.find(Rt => Rt.id == Ce);
-      if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, terra: 1, nx: tt.nx, nz: tt.nz, fs: 11 };
+      if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, li: tt.li, terra: 1, nx: tt.nx, nz: tt.nz, fs: 11 };
       // s: salao da comunidade, m: casas da vila. Ficam do outro lado da estrada, nao na granja
       if (/^[sm]:/.test(Ce)) {
         let q = LI.sit.find(Rt => Rt.id == Ce.slice(2));
-        return { x: q.ox + q.tx * 8 - q.nx * 8, z: q.oz + q.tz * 8 - q.nz * 8, r: 15, n: (Ce[0] == 's' ? 'Sal\xE3o da ' : 'Vila da ') + q.n.slice(q.n.indexOf('Linha')), terra: 1 };
+        return { x: q.ox + q.tx * 8 - q.nx * 8, z: q.oz + q.tz * 8 - q.nz * 8, r: 15, n: (Ce[0] == 's' ? 'Sal\xE3o da ' : 'Vila da ') + (q.li || q.n.slice(q.n.indexOf('Linha'))), terra: 1 };
       }
       let ft = Ce == 'frig' ? 2 : Ce == 'posto0' ? 0 : Ce == 'posto1' ? 1 : -1;
       if (ft >= 0) {

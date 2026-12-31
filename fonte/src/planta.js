@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { k_WS } from './chao.js';
-import { sadia } from './pesados2.js';
+import { cabeSadia } from './marcas.js';
 
 /* Planta da Sadia no centro de Concórdia e a rótula, feitas pela foto aérea.
    Eixo próprio com origem no meio da rótula: x sobe para dentro da fábrica,
@@ -126,8 +126,7 @@ export function planta(tex, alto, casca) {
       (m.position.set(x, y, z), (m.rotation.y = ry), g.add(m));
     },
     logo = (c, w, h) => {
-      const k = h / 590;
-      ((c.fillStyle = '#f7f5ee'), c.fillRect(0, 0, w, h), c.save(), c.translate(w / 2 - 440 * k, -62 * k), c.scale(k, k), sadia(c, '#c8281f', '#c8281f', 0), c.restore());
+      ((c.fillStyle = '#f7f5ee'), c.fillRect(0, 0, w, h), cabeSadia(c, w / 2, h / 2, w * 0.88, h * 0.8));
     };
   P.forEach(([x0, x1, z0, z1, h, c, tel, n, jan], i) => {
     const w = x1 - x0,
@@ -243,10 +242,10 @@ export function planta(tex, alto, casca) {
   // a marca no prédio da frente e na torrinha
   {
     const y = H(130, -24);
-    placa(12, 5, 111.75, y + 6.4, -24, -Math.PI / 2, logo);
+    placa(10.4, 4.4, 111.75, y + 7.3, -24, -Math.PI / 2, logo);
     placa(4.6, 2, 147.8, H(150, -5) + 13.8, -4.5, -Math.PI / 2, logo);
     placa(4.6, 2, 150.5, H(150, -5) + 13.8, -1.8, 0, logo);
-    placa(13, 5.4, 210.8, H(225, -40) + 25.5, -39, -Math.PI / 2, logo);
+    placa(13, 5.4, 210.8, H(225, -40) + 25.5, -45, -Math.PI / 2, logo);
     // entrada coberta e passarela azul
     e.cx(5, 0.35, 12, '#d9d7cd', 109, y + 3.4, -24);
     for (const z of [-29, -19]) e.cx(0.3, 3.4, 0.3, CI, 107, y + 1.7, z);

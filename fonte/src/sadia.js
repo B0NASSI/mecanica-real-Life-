@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
-import { quadro, sadia } from './pesados2.js';
+import { quadro } from './pesados2.js';
+import { cabeSadia } from './marcas.js';
 
 /* Sadia no centro: patio aberto para a rua principal, docas, caixa d'agua e chamine.
    a corre ao longo da rua, b entra na quadra */
@@ -34,7 +35,9 @@ export function criaSadia({ tex, y: y0, alt, col }) {
           new THREE.MeshStandardMaterial({
             roughness: 0.5,
             map: tex(w > 15 ? 1024 : w > 1 ? 256 : 64, Math.max(40, Math.round(((w > 15 ? 1024 : w > 1 ? 256 : 64) * h) / w)), (c, U, V) => {
-              ((c.fillStyle = bg), c.fillRect(0, 0, U, V), (c.fillStyle = fg), (c.textAlign = 'center'), (c.textBaseline = 'middle'), (c.font = `800 ${(V * 0.68) | 0}px "Barlow Condensed","Arial Narrow",Arial`), c.fillText(t, U / 2, V / 2 + 2, U * 0.92));
+              ((c.fillStyle = bg), c.fillRect(0, 0, U, V));
+              if (t == 'SADIA') return cabeSadia(c, U / 2, V / 2, U * 0.9, V * 0.84, bg == VM ? '#fff' : undefined, bg == VM ? '#fff' : undefined);
+              ((c.fillStyle = fg), (c.textAlign = 'center'), (c.textBaseline = 'middle'), (c.font = `800 ${(V * 0.68) | 0}px "Barlow Condensed","Arial Narrow",Arial`), c.fillText(t, U / 2, V / 2 + 2, U * 0.92));
             }),
           }),
         ),
@@ -44,8 +47,7 @@ export function criaSadia({ tex, y: y0, alt, col }) {
     marca = (w, a, y, b, rot = 0) => {
       const [x, z] = W(a, b);
       quadro(G, w, w * 0.6, [x, y0 + y, z], an + rot, 400, 240, c => {
-        const u = 0.3875;
-        (c.translate(200 - 365 * u, 120 - 345 * u), c.scale(u, u), sadia(c, VM, VM, 0));
+        cabeSadia(c, 200, 120, 390, 230);
       });
     };
   // pavilhao com docas

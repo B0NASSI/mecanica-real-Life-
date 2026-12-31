@@ -1,3 +1,4 @@
+import { cabeSadia } from './marcas.js';
 import * as THREE from 'three';
 import { mats, S, lerp, clamp, B, toGeo, plate, pf, smooth, crv, rpoly, grow, roundLamp, windowX, windowS, handle, wiper, bumper, wheelSt, fin, arch, circ } from './cars.js';
 
@@ -1323,13 +1324,11 @@ function mb(bau) {
     for (let s of [1, -1]) {
       let ry = s > 0 ? 0 : PI;
       (quadro(G, 2.3, 1.55, [-3.35, 2.74, s * 1.236], ry, 1024, 690, x => {
-        (x.translate(60, -60),
-          x.scale(1.14, 1.14),
-          sadia(x, '#b3322c', '#241d20', 1),
+        (cabeSadia(x, 512, 300, 960, 460),
           (x.fillStyle = '#2a2224'),
           (x.font = 'bold 36px Arial,sans-serif'),
           (x.textAlign = 'left'),
-          x.fillText('PADR\xC3O DE QUALIDADE', 350, 642, 415));
+          x.fillText('PADR\xC3O DE QUALIDADE', 312, 600, 400));
       }),
         quadro(G, 1.45, 0.36, [-3.45, 1.6, s * 1.256], ry, 1024, 254, x => {
           ((x.fillStyle = '#eceadf'),
@@ -1367,70 +1366,8 @@ const brasao = x => {
     x.quadraticCurveTo(476, 470, 256, 545),
     x.quadraticCurveTo(36, 470, 30, 330),
     x.fill(),
-    x.translate(62, 150),
-    x.scale(0.52, 0.42),
-    sadia(x, '#f2efe6', '#f2efe6', 0));
+    cabeSadia(x, 256, 300, 390, 190, '#f2efe6', '#f2efe6'));
 };
-function sadia(x, cor, corS, listra) {
-  ((x.strokeStyle = cor), (x.lineWidth = 66), (x.lineCap = 'butt'), (x.lineJoin = 'round'));
-  const q = (...p) => {
-      (x.beginPath(), x.moveTo(p[0], p[1]));
-      for (let i = 2; i < p.length; i += 4) x.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]);
-      x.stroke();
-    },
-    l = (a, b, c2, d) => {
-      (x.beginPath(), x.moveTo(a, b), x.lineTo(c2, d), x.stroke());
-    };
-  for (const o of [0, 372])
-    (q(284 + o, 356, 280 + o, 284, 322 + o, 284, 364 + o, 284, 364 + o, 340),
-      l(364 + o, 335, 364 + o, 586),
-      q(360 + o, 412, 288 + o, 425, 288 + o, 484, 288 + o, 556, 322 + o, 552, 350 + o, 548, 364 + o, 505));
-  if (
-    (l(512, 155, 512, 586),
-    q(512, 320, 505, 284, 478, 284, 442, 284, 442, 350),
-    l(442, 345, 442, 495),
-    q(442, 490, 442, 554, 478, 554, 505, 554, 512, 515),
-    l(590, 270, 590, 586),
-    listra)
-  ) {
-    ((x.globalCompositeOperation = 'destination-out'), (x.fillStyle = '#000'));
-    for (let y = 150; y < 600; y += 20) x.fillRect(225, y, 600, 6.5);
-    x.globalCompositeOperation = 'source-over';
-  }
-  ((x.fillStyle = corS), x.beginPath(), x.ellipse(588, 206, 25, 42, 0, 0, 7), x.fill());
-  const c = new THREE.CatmullRomCurve3(
-      [
-        [276, 122, 3],
-        [244, 104, 20],
-        [190, 100, 20],
-        [140, 132, 17],
-        [110, 190, 9],
-        [105, 250, 8],
-        [126, 312, 12],
-        [175, 364, 18],
-        [230, 410, 17],
-        [268, 465, 12],
-        [281, 525, 10],
-        [262, 588, 16],
-        [212, 614, 18],
-        [158, 586, 13],
-        [118, 526, 2],
-      ].map(p => new V3(...p)),
-    ).getPoints(90),
-    A = [],
-    B2 = [];
-  (c.forEach((p, i) => {
-    const a = c[max(0, i - 1)],
-      d = c[min(90, i + 1)],
-      L = hypot(d.x - a.x, d.y - a.y) || 1,
-      nx = -(d.y - a.y) / L,
-      ny = (d.x - a.x) / L;
-    (A.push([p.x + nx * p.z, p.y + ny * p.z]), B2.unshift([p.x - nx * p.z, p.y - ny * p.z]));
-  }),
-    x.beginPath(),
-    [...A, ...B2].forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))),
-    x.fill());
-}
 const m1113 = () => mb(!1);
 const m1113b = () => mb(!0);
 function bauFrio(b, o = {}) {
@@ -2565,4 +2502,4 @@ function valmet() {
 }
 const VEIC2 = { m1113, m1113b, f4000, valmet };
 
-export { INFO2, VEIC2, bauFrio, quadro, sadia, brasao };
+export { INFO2, VEIC2, bauFrio, quadro, brasao };

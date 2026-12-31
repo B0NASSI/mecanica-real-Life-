@@ -7,8 +7,16 @@ const T = {
     jacare: { t: 26, p: 145e3, n: 20, cav: 1, d: 'Scania 111. Sobe carregado sem reclamar.' },
     s113: { t: 28, p: 19e4, n: 28, cav: 1, d: 'O topo da estrada. Carga cheia e turbo.' },
   },
-  AV = ['Avi\xE1rio Linha S\xE3o Paulo', 'Avi\xE1rio Boa Vista', 'Avi\xE1rio Rio do Peixe', 'pinhal', 'vitoria', 'outubro'],
-  GR = ['Granja Santa Rita', 'Granja Tr\xEAs Pinheiros', 'Granja Bela Vista', 'carav', 'tverm', 'sbras'],
+  AV = ['Avi\xE1rio Biasi', 'Avi\xE1rio Engel', 'Avi\xE1rio Sartoretto', 'pinhal', 'vitoria', 'outubro'],
+  GR = ['Granja Schuh', 'Granja Dal Bello', 'Granja Koch', 'carav', 'tverm', 'sbras'],
+  // de quem e cada granja: so entra racao da propria empresa. Aves e sempre Sadia
+  INTEG = {
+    ...Object.fromEntries(AV.map(q => [q, 'S'])),
+    ...{ 'Granja Schuh': 'S', 'Granja Dal Bello': 'C', 'Granja Koch': 'S', carav: 'S', tverm: 'C', sbras: 'C', guarani: 'S', sluiz: 'C' },
+    ...{ 'Ra\xE7\xF5es Sadia': 'S', 'Cop\xE9rdia': 'C' },
+  },
+  // racao e farelo so vao para granja da mesma empresa que fornece
+  combina = (c, a, b) => !/^(racao|saco|farelo)$/.test(c) || !INTEG[b] || RA.includes(b) || INTEG[a] == INTEG[b],
   RA = ['Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'];
 // Graneleiro inteiro e caminhao de racao: so grao, farelo e racao. Adubo, maravalha e farinha de osso contaminam.
 // b: carroceria do caminhao inteiro (g graneleiro, f bau); cr: carreta do cavalo; fr: fragilidade; m: multiplicador
@@ -28,8 +36,8 @@ const CG = {
     adubo: { n: 'Adubo e semente', b: 'm', cr: 'gran', de: ['Cop\xE9rdia'], pa: ['carav', 'guarani', 'catarina', 'sluiz', 'tverm', 'sbras'], m: 1.15, fr: 0.3 },
     matriz: { n: 'Matrizes de su\xEDno', cr: 'porc', de: ['Embrapa Su\xEDnos e Aves'], pa: GR, m: 1.7, fr: 1.4, pz: 1 },
     festa: { n: 'Carne para a festa da linha', b: 'f', de: ['sadia'], pa: ['s:pinhal', 's:carav', 's:guarani', 's:catarina', 's:suruvi'], m: 1.45, fr: 0.6, pz: 1, min: 2, max: 7 },
-    pinto: { n: 'Pintinhos de um dia', b: 'p', de: ['Incubat\xF3rio Sadia'], pa: ['Avi\xE1rio Linha S\xE3o Paulo', 'pinhal', 'vitoria', 'outubro'], m: 2.4, fr: 1.6, pz: 1, max: 3 },
-    ovos: { n: 'Ovos f\xE9rteis', b: 'p', de: ['Avi\xE1rio Boa Vista', 'Avi\xE1rio Rio do Peixe'], pa: ['Incubat\xF3rio Sadia'], m: 1.9, fr: 1.5, pz: 1, max: 4 },
+    pinto: { n: 'Pintinhos de um dia', b: 'p', de: ['Incubat\xF3rio Sadia'], pa: ['Avi\xE1rio Biasi', 'pinhal', 'vitoria', 'outubro'], m: 2.4, fr: 1.6, pz: 1, max: 3 },
+    ovos: { n: 'Ovos f\xE9rteis', b: 'p', de: ['Avi\xE1rio Engel', 'Avi\xE1rio Sartoretto'], pa: ['Incubat\xF3rio Sadia'], m: 1.9, fr: 1.5, pz: 1, max: 4 },
     saco: { n: 'Ra\xE7\xE3o ensacada', b: 'm', de: RA, pa: [...GR, 'guarani', 'sluiz'], m: 1.1, fr: 0.3 },
     mud: { n: 'Mudan\xE7a', b: 'm', de: ['Vila Oper\xE1ria', 'm:pinhal', 'm:suruvi'], pa: ['m:guarani', 'm:carav', 'm:catarina', 'Vila Oper\xE1ria'], m: 2.2, fr: 1.4, min: 0, max: 3.5 },
     frango: { n: 'Frango vivo', b: 'v', cr: 'frango', de: AV, pa: ['frig', 'frig', 'sadia'], m: 1.4, fr: 1.1, pz: 1 },
@@ -48,7 +56,7 @@ const CG = {
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
     { b: 'p', n: 'climatizado', t: 'Ba\xFA climatizado', d: 'Pintinhos de um dia e ovos f\xE9rteis. Carga delicada.' },
   ],
-  tag = c => c.id + CARR[c.gr || 0].b + 4,
+  tag = c => c.id + CARR[c.gr || 0].b + 6,
   MECA = 5e4;
 export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
 
@@ -56,6 +64,8 @@ export function criaVida(X) {
   const { folha, topo, ev, diz, din, nb, ef, cria, rua } = X,
     ton = v => nb(v, v % 1 ? 1 : 0) + ' t',
     pt = id => rua().ponto(id),
+    // granja aparece com a empresa dela
+    quem = (id, li) => pt(id).n + (li && pt(id).li ? ', ' + pt(id).li : '') + (INTEG[id] && !RA.includes(id) ? (INTEG[id] == 'S' ? ' (Sadia)' : ' (Cop\xE9rdia)') : ''),
     cam = () => {
       const c = X.C;
       return c && c.dono == 'meu' && T[c.mod] ? T[c.mod] : null;
@@ -77,9 +87,14 @@ export function criaVida(X) {
   function oferta(key, onde) {
     const g = CG[key],
       k = cam();
-    let a = pick(g.de),
-      b = pick(g.pa);
-    for (let i = 0; i < 9 && (a == b || rua().distancia(pt(a), pt(b)) < 700); i++) ((a = pick(g.de)), (b = pick(g.pa)));
+    let a, b;
+    // sorteia de onde sai e depois um destino que combine, de preferencia a mais de 700 m
+    for (let i = 0; i < 20 && !b; i++) {
+      a = pick(g.de);
+      const L = g.pa.filter(q => q != a && combina(key, a, q)),
+        G = L.filter(q => rua().distancia(pt(a), pt(q)) >= 700);
+      G.length ? (b = pick(G)) : i > 8 && L.length && (b = pick(L));
+    }
     const A = pt(a),
       B = pt(b),
       km = rua().distancia(A, B) / 1e3,
@@ -165,7 +180,7 @@ export function criaVida(X) {
       const o = V.at,
         erra = !serve(o.c, c, k);
       folha(
-        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="bl"><div class="ln"><span>Carregar</span><b>${pt(o.a).n}</b></div><div class="ln"><span>Entregar</span><b>${pt(o.b).n}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}</div><p>${erra ? `<b>O ${c.nome} n\xE3o leva essa carga.</b> Volte para o caminh\xE3o do frete ou desista.` : o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p>${opc}${X.sala.botao()}${rodape(na)}<div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big"${erra ? ' disabled' : ''}>${na ? 'Continuar' : 'Pegar a estrada'}</button></div>`,
+        `${aviso}<h2>${CG[o.c].n}, ${ton(o.t)}</h2><div class="bl"><div class="ln"><span>Carregar</span><b>${pt(o.a).n}${pt(o.a).li ? ', ' + pt(o.a).li : ''}</b></div><div class="ln"><span>Entregar</span><b>${quem(o.b, 1)}</b></div><div class="ln"><span>Paga</span><b>${din(o.pay)}</b></div>${o.prazo ? `<div class="ln"><span>Prazo</span><b>${relo(o.prazo - o.tempo)}</b></div>` : ''}</div><p>${erra ? `<b>O ${c.nome} n\xE3o leva essa carga.</b> Volte para o caminh\xE3o do frete ou desista.` : o.st ? 'A carga j\xE1 est\xE1 no caminh\xE3o.' : 'Ainda falta carregar.'}</p>${opc}${X.sala.botao()}${rodape(na)}<div class="pe g2"><button id="vd" class="l big">Desistir</button><button id="vi" class="p big"${erra ? ' disabled' : ''}>${na ? 'Continuar' : 'Pegar a estrada'}</button></div>`,
       );
       let s = 0;
       ev({
@@ -186,7 +201,7 @@ export function criaVida(X) {
       `${aviso}${cab}${opc}<div class="sec">Fretes para ${c.nome} (at\xE9 ${ton(k.t)})</div>${V.of
         .map((o, i) => {
           const g = CG[o.c];
-          return `<button class="it" id="f${i}" style="padding:12px"><div><b>${g.n}, ${ton(o.t)}</b><small>${pt(o.a).n} at\xE9 ${pt(o.b).n}</small><small>${nb(o.km)} km${pt(o.a).terra || pt(o.b).terra ? ', estrada de ch\xE3o' : ''}${o.prazo ? `. Prazo ${relo(o.prazo)}` : ''}${g.fr > 1 ? '. Carga delicada' : ''}${o.ex ? `</small><small class="no"><b>${ton(o.ex)} acima do peso.</b> A balan\xE7a multa` : ''}</small></div><b>${din(o.pay)}</b></button>`;
+          return `<button class="it" id="f${i}" style="padding:12px"><div><b>${g.n}, ${ton(o.t)}</b><small>${pt(o.a).n} at\xE9 ${quem(o.b)}</small><small>${pt(o.b).li || pt(o.a).li ? (pt(o.b).li || pt(o.a).li) + ', ' : ''}${nb(o.km)} km${pt(o.a).terra || pt(o.b).terra ? ', estrada de ch\xE3o' : ''}${o.prazo ? `. Prazo ${relo(o.prazo)}` : ''}${g.fr > 1 ? '. Carga delicada' : ''}${o.ex ? `</small><small class="no"><b>${ton(o.ex)} acima do peso.</b> A balan\xE7a multa` : ''}</small></div><b>${din(o.pay)}</b></button>`;
         })
         .join('')}${k.cav || k.b || na ? '' : `<div class="sec">Trocar a carroceria</div>${CARR.map((q, i) => (i == (c.gr || 0) ? '' : `<button class="it" id="vc${i}" style="padding:12px"><div><b>${q.t}</b><small>${q.d}</small></div><b>${din(TROCA)}</b></button>`)).join('')}`}${X.sala.botao()}${rodape(na)}<div class="pe g2">${na ? '<button id="vf" class="l big w">Rodar sem carga</button>' : `<button id="vl" class="l big">Trocar de caminh\xE3o</button><button id="vq" class="l big"${V.div > 0 ? '' : ' disabled'}>Adiantar parcela</button>`}</div>`,
     );
