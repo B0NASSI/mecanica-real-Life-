@@ -1,4 +1,4 @@
-import { emS } from './planta.js';
+import { emS, BICA } from './planta.js';
 import { VAGA } from './firmas.js';
 
 /* Lugares de carga e descarga do mapa novo. Todo nome comeca com "r:", e assim o jogo sabe em que
@@ -42,7 +42,7 @@ export function criaLugares(MR) {
     const PT = { px: emS(20, -50)[0], pz: emS(20, -50)[1] };
     fixo('exp', 'Expedição da Sadia', emS(232, 131), 19, 'S');
     fixo('aba', 'Abatedouro da Sadia', emS(262, -74), 24, 'S', PT);
-    fixo('rs', 'Rações Sadia', emS(222, -106), 22, 'S', PT);
+    fixo('rs', 'Rações Sadia', emS(BICA.x[1], BICA.z), 13, 'S', PT);
     if (MR.D.fab) {
       const [X, Z, a, b] = MR.D.fab;
       fixo('rc', 'Rações Copérdia', [X + 40 * a - 15 * b, Z + 40 * b + 15 * a], 17, 'C');
