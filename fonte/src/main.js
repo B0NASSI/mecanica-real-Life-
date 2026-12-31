@@ -15,6 +15,7 @@ import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebra
 import { k_l6, k__1 } from './conjunto.js';
 import { criaNoite } from './noite.js';
 import { pontosLuz } from './luzes.js';
+import { enfeita, telaVisual } from './visual.js';
 import { viva, faixa, vesteEmpresa, telaEmpresa, leva, traz } from './empresa.js';
 import { criaSala } from './sala.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
@@ -1011,6 +1012,7 @@ function poe(c) {
     o.isMesh && (o.castShadow = !0);
   }),
     c.dono == 'meu' && vesteEmpresa(car),
+    c.vis && enfeita(car, c.vis, !!(VIDA && VIDA.T[c.mod] && VIDA.T[c.mod].cav)),
     cena.add(car),
     (sol.shadow.needsUpdate = !0));
   let b = car.userData.body;
@@ -5349,6 +5351,7 @@ let VIDA = criaVida({
   modo(m) { ((mode = m), k_k6 && (k_Io = 0)); },
   poe(c) { (tiraCarro(), (C = null), poe(c), vistaCarro()); },
   impede: c => impede(c) || '',
+  visual: volta => telaVisual({ folha, topo, ev, diz, din, ef, guarda, grana: () => VIDA_grana(), get S() { return S; }, get C() { return C; }, poe(c) { c._l && (c.lata = L.empacota(c._l)); (tiraCarro(), (C = null), poe(c), foraL && fundoFora()); } }, volta),
   empacota: c => L.empacota(c._l),
   calado: () => msgT > 0,
   ajustes: () => RE.escolha(() => telaBox(), telaBox, () => COPIA.salvar(telaBox)),
@@ -5427,6 +5430,7 @@ const SALA = criaSala({
   get fretes() { return VIDA.junto; },
   rodar() { mode == 'rua' ? VIDA.voltarRua() : S.vida ? VIDA.tela() : C ? VIDA_dirigir() : telaBox(); },
 });
+const VIDA_grana = () => ($('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`);
 const VIDA_dirigir = () => {
   let i = impede(C);
   i ? (telaBox(), diz(i, 5)) : mapaNovo(telaBox);

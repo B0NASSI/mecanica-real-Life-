@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pontosLuz } from './luzes.js';
 import { ABERTA, cargaAberta } from './carga.js';
 import { medePorta, adesivo } from './empresa.js';
+import { enfeita, frase } from './visual.js';
 import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
@@ -2706,6 +2707,7 @@ function moldeFrota(c, cr, cg, tex) {
     !cav && (c.gr || c.mod == 'p93t') && k__1(me, tex, 0, c.gr || 0);
     !cav && cg && ABERTA[c.mod] && cargaAberta(me, c.mod, cg, 1, tex);
     medePorta(me);
+    c.vis && enfeita(me, c.vis, cav);
     const luz = pontosLuz(me), I = [];
     let L = F.length, cx = 0, u = me;
     if (cav && cr) {
@@ -4512,6 +4514,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       oe.vida.cav || tiraCarreta();
       if (!oe.vida.cav || vCr) return aVista(Ce.c) && caixas(tt);
       ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), (vCr.userData.din = 1), i.add(vCr));
+      oe.c.vis && oe.c.vis.s && frase(vCr, oe.c.vis.s);
       ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
       caixas(tt);
     },
