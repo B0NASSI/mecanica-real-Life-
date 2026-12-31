@@ -60,7 +60,22 @@ function monte(d, key, tex) {
     G = new THREE.Group();
   ((m.castShadow = m.receiveShadow = !0), G.add(m));
   G.position.y = y0;
-  return { G, enche: v => m.scale.set(1, Math.max(0.02, v), 1), topo: (x, z) => y0 + y1 - y0 - 0.1 + al * Math.sin(Math.PI * ((x - x0) / L)) * Math.cos((z / w) * 1.57) };
+  const A = g.attributes.position,
+    Y = A.array.slice();
+  return {
+    G,
+    map,
+    // p de 0 a 1: o monte recua da testa para a tampa e baixa
+    escorre(p) {
+      const xf = x1 + 1.3 - (L + 1.3) * p;
+      for (let i = 0; i < A.count; i++) {
+        const k = Math.min(1, Math.max(0, (xf - Y[i * 3]) / 1.3));
+        A.array[i * 3 + 1] = Y[i * 3 + 1] * k * k * (3 - 2 * k) * (1 - 0.45 * p) + 0.004;
+      }
+      ((A.needsUpdate = !0), g.computeVertexNormals(), (m.visible = p < 0.995));
+    },
+    enche: v => m.scale.set(1, Math.max(0.02, v), 1), topo: (x, z) => y0 + y1 - y0 - 0.1 + al * Math.sin(Math.PI * ((x - x0) / L)) * Math.cos((z / w) * 1.57),
+  };
 }
 // pilha de coisas iguais: L = [x, y, z, giro]
 function pilha(G, geo, mat, L, esc) {
@@ -209,12 +224,20 @@ function mortos(d, key, tex) {
           a = (rn() < 0.5 ? 0 : Math.PI) + (rn() - 0.5) * (k ? 1.6 : 0.8);
         L.push([x, m.topo(x, z) + 0.13 + k * 0.26, z, a, (rn() - 0.5) * 0.3, (rn() - 0.5) * 0.25]);
       }
+  // o fim da lista some primeiro
+  L.sort((a, b) => b[0] - a[0]);
   const map = tex(128, 128, (c, W, H) => {
       ((c.fillStyle = '#dcae9e'), c.fillRect(0, 0, W, H));
       for (let i = 0; i < 420; i++) ((c.fillStyle = `rgba(${rn() < 0.6 ? '120,84,66' : '240,205,192'},${0.05 + rn() * 0.16})`), c.fillRect(rn() * W, rn() * H, 3 + rn() * 12, 2 + rn() * 5));
     }),
     f = pilha(Q, porco(), new THREE.MeshStandardMaterial({ map, roughness: 0.85 }), L);
-  return { G: m.G, enche: v => (m.enche(v), f(Math.max(0, v * 1.6 - 0.6))) };
+  // os de tras saem primeiro: a fila anda para a tampa
+  return {
+    G: m.G,
+    map: m.map,
+    escorre: p => (m.escorre(p), (Q.position.x = -p * 2.2), (Q.position.y = -y0 - p * 0.5), f(1 - p)),
+    enche: v => (m.enche(v), f(Math.max(0, v * 1.6 - 0.6))),
+  };
 }
 const faz = (mod, key) =>
   mod != 'p93' && /^(adubo|saco)$/.test(key) ? sacos : key == 'tora' ? tabuas : key == 'mud' ? mudanca : key == 'morto' ? mortos : MONTE[key] ? monte : null;
@@ -225,7 +248,7 @@ export function cargaAberta(t, mod, key, v, tex) {
   const d = ABERTA[mod];
   if (!t || !d) return;
   let a = TEM.get(t);
-  if (!a) for (const o of t.children.filter(o => o.name == 'cargaV')) t.remove(o);
+  if (!a) for (const o of t.children.filter(o => o.name == 'cargaV')) t.remove(o); // clone
   if (a && (a.key != key || !v)) {
     a.G.removeFromParent();
     a.G.traverse(o => o.isMesh && (o.geometry.dispose(), o.material.map && o.material.map.dispose(), o.material.dispose(), o.dispose && o.dispose()));
@@ -238,7 +261,96 @@ export function cargaAberta(t, mod, key, v, tex) {
     sem = 7;
     a = { ...f(d, key, tex), key };
     a.G.name = 'cargaV';
-    (TEM.set(t, a), t.add(a.G));
+    (TEM.set(t, a), (t.getObjectByName('basc') || t).add(a.G));
   }
-  if (a.v !== v) ((a.v = v), a.enche(Math.max(0, Math.min(1, v))));
+  if (a.v !== v || a.p) ((a.v = v), (a.p = 0), a.escorre && a.escorre(0), a.enche(Math.max(0, Math.min(1, v))));
+}
+
+// durante o despejo: quanto ja escorreu
+export function escorreCarga(t, p) {
+  const a = TEM.get(t);
+  a && a.escorre && ((a.p = p || 1e-6), a.escorre(p));
+}
+// monte que fica no chao, na traseira
+export function monteChao(key, tex) {
+  const G = new THREE.Group(),
+    [ca, cb] = MONTE[key] || MONTE.adubo,
+    nr = 12,
+    na = 26,
+    P = [],
+    U = [],
+    I = [];
+  sem = 11;
+  const ond = Array.from({ length: na }, () => 0.86 + rn() * 0.26);
+  for (let i = 0; i <= nr; i++)
+    for (let j = 0; j <= na; j++) {
+      const r = i / nr,
+        a = (j / na) * 6.2832,
+        R = 1.6 * r * (1 + (ond[j % na] - 1) * r),
+        x = Math.cos(a) * R * 1.12,
+        z = Math.sin(a) * R,
+        h = 0.92 * Math.pow(1 - r, 1.25) * (1 - 0.25 * Math.exp(-r * 9)) + (i && i < nr ? (rn() - 0.5) * 0.05 : 0);
+      (P.push(x, i == nr ? -0.05 : h, z), U.push(x / 1.1, z / 1.1));
+    }
+  for (let i = 0; i < nr; i++)
+    for (let j = 0; j < na; j++) {
+      const a = i * (na + 1) + j;
+      I.push(a, a + 1, a + na + 1, a + 1, a + na + 2, a + na + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  (g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)), g.setIndex(I), g.computeVertexNormals());
+  const gr = (MONTE[key] || MONTE.adubo)[3],
+    map = tex(128, 128, (c, W, H) => {
+      ((c.fillStyle = ca), c.fillRect(0, 0, W, H));
+      for (let i = 0; i < 1500; i++) {
+        ((c.fillStyle = rn() < 0.55 ? cb : '#ffffff'), (c.globalAlpha = 0.12 + rn() * 0.35));
+        const q = 1 + rn() * gr * 1.4;
+        c.fillRect(rn() * W, rn() * H, q * (gr > 2 ? 2 : 1), q);
+      }
+      c.globalAlpha = 1;
+    });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 1, side: THREE.DoubleSide }));
+  ((m.receiveShadow = !0), G.add(m));
+  let bichos = null;
+  if (key == 'morto') {
+    const L = [];
+    for (let k = 0; k < 14; k++) {
+      const a = k * 2.4,
+        r = k ? 0.28 + 1.05 * Math.sqrt(k / 14) : 0;
+      L.push([Math.cos(a) * r * 1.1, 0.2 + 0.72 * Math.pow(Math.max(0, 1 - r / 1.6), 1.1), Math.sin(a) * r, a * 1.7, (rn() - 0.5) * 0.5, (rn() - 0.5) * 0.5]);
+    }
+    L.sort((a, b) => a[1] - b[1]);
+    bichos = pilha(G, porco(), mt('#d3a594', 0.85), L);
+  }
+  // o que cai da tampa
+  const N = key == 'morto' ? 5 : 70,
+    q = new THREE.InstancedMesh(key == 'morto' ? porco() : new THREE.BoxGeometry(0.05 + gr * 0.018, 0.05 + gr * 0.014, 0.05 + gr * 0.018), mt(key == 'morto' ? '#d3a594' : ca), N),
+    F = Array.from({ length: N }, () => [rn(), rn() - 0.5, rn() - 0.5, rn() * 6]),
+    M = new THREE.Matrix4(),
+    Q = new THREE.Quaternion(),
+    E = new THREE.Euler(),
+    V = new THREE.Vector3(),
+    U1 = new THREE.Vector3(1, 1, 1);
+  ((q.frustumCulled = !1), (q.visible = !1));
+  return {
+    G,
+    cai: q,
+    cresce: v => (m.scale.set(0.35 + 0.65 * Math.sqrt(v), Math.max(0.01, v), 0.35 + 0.65 * Math.sqrt(v)), (G.visible = v > 0.01), bichos && bichos(Math.max(0, v * 1.15 - 0.15))),
+    // de a (beirada da caixa) ate b (alto do monte), largura w; dir: para os lados
+    chuva(dt, liga, a, b, lx, lz) {
+      q.visible = !!liga;
+      if (!liga) return;
+      F.forEach((o, i) => {
+        o[0] = (o[0] + dt * (key == 'morto' ? 0.9 : 1.7)) % 1;
+        const t = o[0],
+          k = o[1] * 1.9;
+        (V.set(a.x + (b.x - a.x) * t + lx * k + o[2] * 0.2, a.y + (b.y - a.y) * t * t, a.z + (b.z - a.z) * t + lz * k + o[2] * 0.2), Q.setFromEuler(E.set(o[3] + t * 2, o[3] * 2, t * 1.5)), q.setMatrixAt(i, M.compose(V, Q, U1)));
+      });
+      q.instanceMatrix.needsUpdate = !0;
+    },
+    fora() {
+      for (const o of [G, q]) (o.removeFromParent(), o.traverse(k => k.isMesh && (k.geometry.dispose(), k.material.map && k.material.map.dispose(), k.material.dispose())));
+    },
+  };
 }

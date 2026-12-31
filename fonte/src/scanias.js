@@ -1,6 +1,6 @@
 // Scania P 93 H 250 cabine avançada: trucado com caçamba basculante e cavalo mecânico 4x2 com leito
 import * as THREE from 'three';
-import { S, mats, fin, rpoly, plate2, arch, windowS, windowX, bumper, wiper, lerp } from './cars.js';
+import { S, mats, fin, toGeo, rpoly, plate2, arch, windowS, windowX, bumper, wiper, lerp } from './cars.js';
 import { matP, matT, rodaAlu, defletor, aletas, desloca, novo, cabine, paralama, arco, tubo, cano, gap, letras, chassi, chassiF, tanque, retrovisor, interiorP } from './pesados1.js';
 export const INFO6 = {
   p93: { nome: 'Scania P 93 H 250 caçamba (1996)', L: 7.6, W: 2.50, H: 3.05, WB: 4.0, massa: 10200, cx: .82, area: 7.4, R: .52, motor: 'sc113', engineAt: 'frente', cores: [{ n: 'Branco', c: '#ecece8' }, { n: 'Vermelho', c: '#a3191a' }, { n: 'Azul', c: '#1f4c8c' }, { n: 'Amarelo', c: '#dca61e' }, { n: 'Verde', c: '#1f5c46' }, { n: 'Prata', c: '#b0b4b8' }] },
@@ -79,7 +79,25 @@ function cabP(b, X, leito) {
   return { forro: [X - .6 - E, X + 1.5, 1.50] };
 }
 
-function cacamba(b, x0, x1) { // x0 cauda, x1 testa
+// basculante: eixo atras, dobradica da tampa em cima, base e ponta do pistao
+const EB = [-3.48, 1.27], PB = [.62, .93], PT = [1.30, 1.33], ANG = .84;
+function malhas(b) { const G = new THREE.Group(), M = mats(); b.normals(50); for (const t of b.tri) b.raw(t.mat, t.v); for (const k in b.bk) if (b.bk[k].p.length) { const m = new THREE.Mesh(toGeo(b.bk[k]), M[k]); m.name = k; m.castShadow = m.receiveShadow = true; G.add(m); } return G; }
+// p de 0 (deitada) a 1 (em pe)
+function basculante(G, b, t, x0) {
+  const M = mats(), B = new THREE.Group(), I = new THREE.Group(), T = new THREE.Group(), P = new THREE.Group(), ht = 2.30, n = 5, l = .80, E = [];
+  B.position.set(...EB, 0); I.position.set(-EB[0], -EB[1], 0); I.name = 'basc'; T.position.set(x0, ht, 0);
+  const g = malhas(t); g.position.set(-x0, -ht, 0); T.add(g); I.add(malhas(b), T); B.add(I);
+  for (let i = 0; i < n; i++) { const r = .098 - i * .012, m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 14).rotateZ(-PI / 2).translate(l / 2, 0, 0), i ? M.steel : M.chassi); m.castShadow = true; P.add(m); E.push(m); }
+  P.position.set(...PB, 0); G.add(B, P);
+  const ab = p => {
+    const a = p * ANG, c = Math.cos(a), s = Math.sin(a), X = PT[0] - EB[0], Y = PT[1] - EB[1], x = EB[0] + X * c - Y * s - PB[0], y = EB[1] + X * s + Y * c - PB[1], d = Math.hypot(x, y);
+    B.rotation.z = a; T.rotation.z = -a; P.rotation.z = Math.atan2(y, x); E.forEach((m, i) => { m.position.x = Math.max(0, (d - l) * i / (n - 1)); m.visible = !i || d > l + .02 || i == n - 1; });
+  };
+  ab(0); G.userData.basc = ab;
+}
+
+// f: o que fica no chassi; b: a caixa que levanta; t: a tampa de tras
+function cacamba(f, b, t, x0, x1) { // x0 cauda, x1 testa
   const y0 = 1.33, y1 = 2.30, yb = 1.86, w = 1.215, L = x1 - x0, xm = (x0 + x1) / 2, m = 'cacamba', n = 11;
   // testa alta de cantos chanfrados, com reforços
   { const g = plate2([[-w - .02, 1.42], [-w + .10, 1.29], [w - .10, 1.29], [w + .02, 1.42], [w + .02, 2.80], [w - .22, 3.02], [-w + .22, 3.02], [-w - .02, 2.80]].map(([z, y]) => [-z, y]), .05, .006); g.rotateY(PI / 2); g.translate(x1 - .05, 0, 0); b.geo(m, g); b.box(m, [x1 + .015, 2.98, 0], [.06, .07, 1.98], .012); for (const z of [-.55, .55]) b.box(m, [x1 + .025, 2.12, z], [.06, 1.62, .10], .012); }
@@ -92,14 +110,13 @@ function cacamba(b, x0, x1) { // x0 cauda, x1 testa
     for (let i = 0; i < n; i++) { const x = lerp(x0 + .08, x1 - .14, i / (n - 1)); b.box(m, [x, (y0 + yb) / 2, s * (w - .045)], [.075, yb - y0, .085], .010); }
     for (let i = 0; i < n - 1; i++) { const x = lerp(x0 + .08, x1 - .14, (i + .5) / (n - 1)); for (const [d, k] of [[-.05, 'refl'], [.05, 'white']]) b.box(k, [x + d, y0, s * (w - .003)], [.10, .045, .004], .001); }
     // sobrechassi, apoios e braço da tampa
-    b.box('chassi', [xm - .1, 1.21, s * .42], [L - .5, .16, .09], .008); for (let i = 0; i < 6; i++) b.box('chassi', [lerp(x0 + .4, x1 - .4, i / 5), 1.25, s * .80], [.08, .10, .72], .006); b.box(m, [x0 + .02, y1 + .07, s * (w - .06)], [.20, .12, .05], .012); b.lathe('steel', [[0, .03], [.022, .028], [.026, 0]], [x0 - .02, y1 + .08, s * (w - .035)], [0, 0, s], 10);
+    f.box('chassi', [xm - .1, 1.19, s * .42], [L - .5, .12, .09], .008); for (let i = 0; i < 6; i++) b.box('chassi', [lerp(x0 + .4, x1 - .4, i / 5), 1.25, s * .80], [.08, .10, .72], .006); b.box(m, [x0 + .02, y1 + .07, s * (w - .06)], [.20, .12, .05], .012); b.lathe('steel', [[0, .03], [.022, .028], [.026, 0]], [x0 - .02, y1 + .08, s * (w - .035)], [0, 0, s], 10);
   });
   b.box('cacDentro', [xm, 1.42, 0], [L - .06, .02, 2 * w - .24], .002); b.box('cacDentro', [x1 - .06, 2.2, 0], [.01, 1.5, 2 * w - .12], .002);
   // tampa de trás
-  b.box(m, [x0 - .005, 1.84, 0], [.05, 1.0, 2 * w - .06], .010); for (const y of [1.37, 1.86, 2.30]) b.box(m, [x0 - .04, y, 0], [.06, .08, 2 * w - .04], .010); for (const z of [-1.12, -.56, 0, .56, 1.12]) b.box(m, [x0 - .035, 1.84, z], [.05, .92, .08], .008);
-  for (let i = 0; i < 8; i++) b.box(i % 2 ? 'white' : 'refl', [x0 - .072, 1.37, lerp(-1.05, 1.05, i / 7)], [.004, .045, .20], .001);
-  // cilindro do basculante
-  tubo(b, 'chassi', [x1 - 1.05, .98, 0], [x1 - .30, 1.30, 0], .085, 14); tubo(b, 'steel', [x1 - .34, 1.28, 0], [x1 - .22, 1.34, 0], .05, 12);
+  t.box(m, [x0 - .005, 1.84, 0], [.05, 1.0, 2 * w - .06], .010); for (const y of [1.37, 1.86, 2.30]) t.box(m, [x0 - .04, y, 0], [.06, .08, 2 * w - .04], .010); for (const z of [-1.12, -.56, 0, .56, 1.12]) t.box(m, [x0 - .035, 1.84, z], [.05, .92, .08], .008);
+  for (let i = 0; i < 8; i++) t.box(i % 2 ? 'white' : 'refl', [x0 - .072, 1.37, lerp(-1.05, 1.05, i / 7)], [.004, .045, .20], .001);
+  f.box('chassi', [PB[0], .92, 0], [.26, .16, .84], .01); b.box('chassi', [PT[0], PT[1] - .02, 0], [.22, .10, .34], .01);
 }
 
 function vesteFaixa(G, leito) {
@@ -108,9 +125,9 @@ function vesteFaixa(G, leito) {
   return G;
 }
 function p93() {
-  matS(); const b = novo(), X = 2.45, E = [-1.50, -2.76], x0 = -3.62, x1 = 1.60, c = cabP(b, X), xt = -3.52;
+  matS(); const b = novo(), cx = novo(), tp = novo(), X = 2.45, E = [-1.50, -2.76], x0 = -3.62, x1 = 1.60, c = cabP(b, X), xt = -3.52;
   chassiF(b, { x0: xt, x1: X + 1.24, FX: X, RX: E[0], R2: E[1], R, y: 1.12, zf: 1.02, zr: .93 });
-  cacamba(b, x0, x1);
+  cacamba(b, cx, tp, x0, x1);
   b.both(s => {
     // tanque redondo polido com cintas
     { const k = [[0, 0], [.22, .008], [.290, .035], [.312, .08], [.312, 1.12], [.290, 1.165], [.22, 1.192], [0, 1.20]]; k.keep = 1; b.lathe('polido', k.reverse(), [.02, .80, s * .86], [1, 0, 0], 30); for (const x of [.30, .92]) { b.lathe('steel', [[.312, 0], [.318, .002], [.318, .048], [.312, .05]], [x, .80, s * .86], [1, 0, 0], 30); b.box('chassi', [x + .02, .86, s * .56], [.06, .46, .26], .01); } b.lathe('blk', [[0, .06], [.045, .056], [.05, .04], [.05, 0]], [1.02, 1.09, s * .92], [0, 1, s * .2], 14); }
@@ -124,6 +141,7 @@ function p93() {
   cano(b, 'polido', [[X - .55, .58, .45], [X - .80, .50, .70], [X - .88, .47, .95], [X - .92, .46, 1.20]], .042, 12, 12);
   const d = rodaAlu(R, false, true), t = rodaAlu(R, true, false, 26);
   const G = fin(b, 'p93', { R, FX: X, RX: E[0], rodas: [[X, 1.02, d], [X, -1.02, d], ...E.flatMap(x => [[x, .93, t], [x, -.93, t]])].map(([x, z, geos]) => ({ x, z, R, geos })), tail: V(X - .94, .46, 1.24), plate: 'ABC-1996', black: 0, ...c });
+  basculante(G, cx, tp, x0);
   return vesteFaixa(G);
 }
 function p93c() {

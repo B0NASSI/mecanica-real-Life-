@@ -16,6 +16,7 @@ import { criaLinhas, morro, REGIAO } from './linhas.js';
 import { DIANT, DIESEL, GIRO } from './dados.js';
 import { criaRegiao } from './regiao.js';
 import { criaCano } from './cano.js';
+import { criaBasculante } from './basculante.js';
 // mapa novo (Concordia de verdade): quando ligado, manda no chao, na batida e no GPS
 let MR = null;
 const mola = [0, 0, 0, 0], // balanco da lombada: altura, velocidade, bico, velocidade do bico
@@ -4333,6 +4334,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         l = Math.hypot(a, b) || 1;
       return { nx: a / l, nz: b / l };
     },
+    BC = criaBasculante({
+      cena: i,
+      tex: e,
+      alto: (a, b) => k_zi + k_Sa(a, b),
+      ef: (n, o) => oe && oe.ef(n, o),
+      rumo: () => $,
+    }),
     CN = criaCano({
       cena: i,
       alto: (a, b) => k_zi + k_Sa(a, b),
@@ -4386,7 +4394,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     descarrega = sai => {
       if (!oe) return;
-      CN.desmonta();
+      (CN.desmonta(), BC.fecha());
       ((oe.k.m = oe.k.m0), J && J.peso());
       oe.vida && !(sai && oe.vida.fr && oe.vida.fr.st) && caixas(0);
       tiraCarreta();
@@ -4466,7 +4474,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               (descarrega(), (vAv = {}), (St = 0), ft.chegou());
               return 0;
             }
-            (carrega(Rt), (Rt.st = 1), (Rt.dano = 0), ft.carregou(Rt));
+            (BC.limpa(), carrega(Rt), (Rt.st = 1), (Rt.dano = 0), ft.carregou(Rt));
             St = 0;
           } else aVista(Rt.c) && caixas(Rt.st ? vz / 5 : 1 - vz / 5);
         } else if (cS) {
@@ -4599,6 +4607,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       return CN.on ? CN : null;
     },
     CN,
+    BC,
     get pausa() {
       return pausa;
     },
@@ -4734,7 +4743,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       );
     },
     sai() {
-      (oe && descarrega(1), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
+      (oe && descarrega(1), BC.limpa(), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
       if ((qe(), g && g.fecha(), trocaMapa(0), !!oe)) {
         oe.es && oe.es.sai();
         oe.eng.fmt = 0;
@@ -4764,6 +4773,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     passo(Ce, tt) {
       if (pausa) {
         CN.on && (vMk && (vMk.visible = !1), CN.passo(Ce, tt));
+        BC.on && (vMk && (vMk.visible = !1), BC.passo(Ce, tt));
         if (!oe) return;
         ((oe.eng.acel = 0), (oe.eng.rpmImposta = null), J && (J.mar = 0), (me = 0));
         return;
@@ -5113,6 +5123,16 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               : gn == 7
                 ? ((xt.textContent = `${oe.vida.fr.st ? 'Descarregar' : 'Carregar'} ${oe.vida.cg(oe.vida.fr).n.toLowerCase()}`),
                   (xt.onclick = () => {
+                    const o = oe.vida;
+                    if (o.fr.st && !o.cav && oe.car.userData.basc) {
+                      if (BC.on) return;
+                      ((_e = -1), (gn = 0), oe.ef('encaixa'), o.pausar(1));
+                      BC.abre(oe.car, o.fr.c, () => {
+                        o.pausar(0);
+                        (descarrega(), (vAv = {}), o.chegou());
+                      });
+                      return;
+                    }
                     ((vz = 5), (_e = -1), oe.ef('encaixa'));
                   }))
               : gn == 10
