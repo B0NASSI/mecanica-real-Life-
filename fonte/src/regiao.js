@@ -2248,7 +2248,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     DES = [{ n: 'Mecânica Real', x: 17.4, z: 0 }];
     {
       const b = nossaB();
-      b && DES.unshift({ n: 'Nossa transportadora', x: b.px, z: b.pz });
+      b && DES.unshift({ n: 'Sede', x: b.px, z: b.pz });
     }
     if (D.fab) {
       const [x, z] = emF(40, 1);
@@ -2513,7 +2513,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     const pes = n => (n == 'Concórdia' ? 1e9 : (D.t || []).find(t => t[3] == n)?.[2] || 0),
       ba = nossaB();
     for (const [n, x, z] of D.l.filter(l => l[0] != 'Concórdia').sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
-    ba && VZ.z > 1.6 && tx('Nossa transportadora', ba.x, ba.z, '#ffb38a', 17);
+    ba && VZ.z > 1.6 && tx('Sede', ba.x, ba.z, '#ffb38a', 17);
     // nome das linhas ao lado das granjas; a mesma linha so repete se a outra granja for longe
     const lj = new Set();
     if (VZ.z > 1.7) {
