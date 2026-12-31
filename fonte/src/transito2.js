@@ -7,7 +7,7 @@ const hy = Math.hypot,
 
 export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
   const V = [],
-    N = LEVE ? 11 : 18,
+    N = LEVE ? 5 : 9,
     LONGE = LEVE ? 330 : 430;
   let ag = 0,
     t0 = 0,
