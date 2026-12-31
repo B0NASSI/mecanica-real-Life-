@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pontosLuz } from './luzes.js';
 import { ABERTA, cargaAberta } from './carga.js';
 import { medePorta, adesivo } from './empresa.js';
+import { criaMolas, irregular, rodaNoChao, rodaVolta, limiteTomba } from './molas.js';
 import { enfeita, frase, destaca } from './visual.js';
 import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
@@ -25,8 +26,7 @@ import { BICA_F } from './coperdia.js';
 import { criaBasculante } from './basculante.js';
 // mapa novo (Concordia de verdade): quando ligado, manda no chao, na batida e no GPS
 let MR = null;
-const mola = [0, 0, 0, 0], // balanco da lombada: altura, velocidade, bico, velocidade do bico
-  lbE = [false, false];
+const lbE = [false, false];
 
 let PONTOS_ESTRADA = [
   [17.4, -70],
@@ -4434,6 +4434,15 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     }),
     addEventListener('blur', () => (te = {})));
   // ---- Vida na Estrada: carga, freio quente, poeira
+  const mTr = criaMolas(), // molas do caminhao
+    mCa = criaMolas(), // e da carreta
+    tb = { on: 0, r: 0, s: 1, t: 0, av: 0 }; // tombamento: risco de 0 a 1, lado, tempo
+  let vAn = 0, // velocidade do quadro de antes
+    aLo = 0, // aceleracao para frente, amaciada
+    rug = 0, // quanto o chao balanca
+    tXc = 0, // inclinacao da carreta para o lado
+    cgT = 0; // quao carregado: 0 a 1
+  const zeraMolas = () => (mTr.zera(), mCa.zera(), (tb.on = tb.r = tb.t = 0), (vAn = me), (aLo = 0));
   let pausa = 0,
     solto = 0,
     pk = 0, // freio de parada
@@ -4720,10 +4729,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       return MR.ativo ? b2 : b;
     },
     comando(Ce) {
-      ('s' in Ce && (P = Ce.s), 'a' in Ce && (w = Ce.a), 'f' in Ce && (U = Ce.f));
+      ('s' in Ce && (P = Ce.s), 'a' in Ce && (w = Ce.a), 'f' in Ce && (U = Ce.f), 'v' in Ce && (me = Ce.v));
     },
     poe(Ce, tt, ft) {
-      ((ve = Ce), (G = tt), ($ = Qe = ft), (me = Z = 0), (ze = 1));
+      ((ve = Ce), (G = tt), ($ = Qe = ft), (me = Z = 0), (ze = 1), zeraMolas());
       for (let Rt = 0, St = 1e9; Rt < o; Rt++) {
         let Nt = (s[Rt].x - Ce) ** 2 + (s[Rt].z - tt) ** 2;
         Nt < St && ((St = Nt), (K = Rt));
@@ -4800,6 +4809,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     get terra() {
       return terra;
     },
+    get molas() {
+      return { tb: { ...tb }, cg: cgT, lat: (Z * me) / 9.8 };
+    },
     entra(Ce) {
       if (
         ((oe = Ce),
@@ -4815,6 +4827,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (tFr = vz = pausa = terra = solto = pk = hd = fz = 0),
         (vAv = {}),
         (vTx = vMr = ''),
+        zeraMolas(),
         (J = criaTrem(oe)),
         (J.auto = Ce.auto ? 1 : 0),
         (J.ped = J.auto ? 0 : 1),
@@ -4930,7 +4943,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         oe.es && oe.es.sai();
         oe.eng.fmt = 0;
         ((oe.eng.rpmImposta = null), (oe.eng.vento = 0));
-        for (let Ce of oe.car.userData.wheels) ((Ce.rotation.y = 0), (Ce.rotation.x = 0));
+        for (let Ce of oe.car.userData.wheels) ((Ce.rotation.y = 0), (Ce.rotation.x = 0), rodaVolta(Ce));
         (oe.car.rotation.set(0, 0, 0), (oe.pn.innerHTML = ''), (oe.pd.className = 'hide'), (oe.pd.innerHTML = ''), n.fora(!1));
         {
           let Ce = k_Zs('gch');
@@ -4978,7 +4991,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let ot = te.a ? 1 : w,
         gt = te.f ? 1 : U,
         qt = (te.d ? 1 : 0) - (te.e ? 1 : 0);
-      solto && ((ot = gt = qt = 0), (P = 0));
+      (solto || tb.on) && ((ot = gt = qt = 0), (P = 0));
+      cgT = oe.vida && Wn ? k_Pr((Rt.m - Rt.m0) / (oe.vida.cav ? 24e3 : 13e3), 0, 1) : 0;
       if (pk) {
         if (ot > 0.1 && Math.abs(me) < 1 && (avP -= Ce) < 0) ((avP = 6), oe.diz(oe.pd.classList.contains('tc') ? 'Freio de parada puxado. Aperte P para soltar.' : 'Freio de parada puxado. Toque no P para soltar.', 3));
         ot = 0;
@@ -5035,7 +5049,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         lR = rn.wheels.filter(De => De.position.x < xR + 2).map(De => De.position.x),
         eT = -lR.reduce((a, b) => a + b, 0) / lR.length,
         // pesado nao faz curva no limite do pneu
-        lC = Wn && Rt.m > 3500 ? 0.62 : 1.28;
+        lC = Wn && Rt.m > 3500 ? 0.62 : 1.28,
+        tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav);
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
@@ -5046,7 +5061,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           lt = Je * Ua,
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
           vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
-          ct = Math.min(0.6, Math.atan((Lt * lC * lt) / Math.max(me * me, 1))),
+          // carregado, devagar ele nao deixa virar a ponto de tombar; correndo, deixa
+          ct = Math.min(0.6, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.82 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
           yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
           ((me += k_Pr((gt ? -2.4 : 0) - me, -Dn * 1.1, Dn * 3)),
@@ -5065,7 +5081,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             ea = Math.abs(pn * me) / lt;
           (ea > 1 && ((pn /= ea), (J.pat = 1)),
             (Z += (pn - Z) * Math.min(1, Dn * 8)),
-            (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * (oe.vida ? (yn < 0 ? 0.5 + 0.3 * k_Pr((Rt.m - Rt.m0) / 6e3, 0, 1) : 0.5) : 0.15) : 0)) * Dn)));
+            (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * (oe.vida ? (yn < 0 ? 0.5 + 0.3 * k_Pr((Rt.m - Rt.m0) / 6e3, 0, 1) : 0.5 + 0.35 * cgT * k_Pr(2 - yn / 0.08, 0, 1)) : 0.15) : 0)) * Dn)));
           {
             // descendo carregado a lona nao tem folga para esfriar
             let cal = ((xt * me) / (Rt.m0 * 900 + (Rt.m - Rt.m0) * 250)) * (yn < -0.035 && Rt.m > Rt.m0 * 1.2 ? 4.5 : 1);
@@ -5420,35 +5436,75 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         kt = Math.atan2(k_Sa(ve + ut, G + bt) - k_Sa(ve - ut, G - bt), 2);
       if (rg) {
         // lombada: cada eixo que sobe da um tranco na mola, mais forte quanto mais rapido
-        const v = Math.abs(me),
-          a = Math.min(0.09, 0.003 + v * v * 0.0003);
+        const v = Math.abs(me);
         for (const i of [0, 1]) {
           const k = i ? -1.1 : 1,
             h = MR.lomba(ve + bt * At * k, G - ut * At * k) > 0.012;
           if (h && !lbE[i] && v > 0.6) {
-            ((mola[1] += a * 9), (mola[3] += ((i ? -1 : 1) * a * 9) / Math.max(2.4, At)));
             v > 3 && oe.ef('pancada', { g: k_Pr(v / 17, 0.12, 0.8) });
             v > 6 && (me *= 1 - Math.min(0.05, v * 0.0025));
           }
           lbE[i] = h;
         }
-        for (let q = Math.max(1, Math.ceil(Ce / 0.01)), d = Ce / q; q--; ) for (const i of [0, 2]) ((mola[i + 1] += (-81 * mola[i] - 4.2 * mola[i + 1]) * d), (mola[i] += mola[i + 1] * d));
       }
+      const _t = k_Pr((Z * me) / 9.8, -1, 1),
+        pes = Wn && Rt.m0 > 3500 ? 1 : 0,
+        qk = k_Pr(oe.mc.quica, 0, 1);
+      // ---- tombar: so carregado, correndo e com a curva apertada por tempo que da para corrigir
+      {
+        const la = Math.abs(_t);
+        if (!tb.on) {
+          tb.r = cgT > 0.35 && me > 8 && la > tbL ? tb.r + Ce * k_Pr((la / tbL - 1) * 4.5, 0.1, 1.5) : Math.max(0, tb.r - Ce * 0.9);
+          (tb.av -= Ce) < 0 && cgT > 0.35 && me > 8 && la > tbL * 0.97 && ((tb.av = 5), oe.diz('Vai tombar! Alivie o p\xE9 e abra a curva.', 3));
+          if (tb.r >= 1) ((tb.on = 1), (tb.t = 0), (tb.s = -Math.sign(_t) || 1), oe.ef('pneu'));
+        } else {
+          const a = tb.t;
+          tb.t += Ce;
+          ((me -= k_Pr(me, -Ce * 7, Ce * 7)), (Z *= Math.pow(0.05, Ce)), (J.mar = 0));
+          a < 1.15 && tb.t >= 1.15 && oe.ef('pancada', { g: 1 });
+          if (tb.t > 3.6) {
+            const cu = Math.min(900, oe.grana()), f = oe.vida.fr;
+            (oe.paga(cu), f && f.st && (f.dano = Math.min(1, (f.dano || 0) + 0.45)));
+            if (rg) [ve, G, $] = MR.beira(ve, G, $);
+            ((Qe = $), (Ve = $), (me = Z = 0), (J.mar = 0), (ce = 0), zeraMolas());
+            oe.diz(`O caminh\xE3o tombou. O guincho desvirou por ${N(cu)}${f && f.st ? ' e parte da carga se perdeu' : ''}.`, 7);
+          }
+        }
+      }
+      const tU = Math.min(1, tb.t / 1.15),
+        tomb = tb.on ? tb.s * 1.46 * tU * tU : 0;
+      // ---- molas
+      ((aLo += (k_Pr(Ce > 0 ? (me - vAn) / Ce / 9.8 : 0, -0.7, 0.5) - aLo) * Math.min(1, Ce * 9)), (vAn = me));
+      rug += ((Gn ? 0.04 : terra ? 0.024 : 0.0035) - rug) * Math.min(1, Ce * 2);
+      const lbF = rg ? MR.lomba(ve + bt * At, G - ut * At) : 0,
+        lbT = rg ? MR.lomba(ve - bt * At, G + ut * At) : 0,
+        chF = rug * (irregular(de + At, 0) + irregular(de + At, 1)) * 0.5 + lbF,
+        chT = rug * (irregular(de - At, 0) + irregular(de - At, 1)) * 0.5 + lbT,
+        chL = rug * 0.32 * (irregular(de, 0) - irregular(de, 1)),
+        MO = mTr.passo(Ce, {
+          y: Zt + (chF + chT) / 2,
+          p: Xt + (chF - chT) / (2 * At),
+          r: -kt + chL,
+          ty: -0.05 * cgT,
+          tp: aLo * (0.055 + 0.025 * cgT) + 0.006 * cgT,
+          tr: -_t * ((pes ? 0.06 : 0.04) + 0.075 * cgT + 0.03 * qk) + (oe.es ? oe.es.m.tomba : 0) - Math.sign(_t) * tb.r * 0.07,
+          w: pes ? 7.6 - 1.9 * cgT : 9,
+          wr: pes ? 5.4 - 1.8 * cgT : 7,
+          z: 0.27 - 0.12 * qk,
+        });
+      // de "em relacao ao chao que balanca" para "em relacao a rampa"
+      ((MO.y += (chF + chT) / 2), (MO.p += (chF - chT) / (2 * At)), (MO.r += chL));
+      ce = MO.r;
+      for (const De of rn.wheels) tb.on ? rodaVolta(De) : rodaNoChao(De, MO.y, MO.p, MO.r, De.position.x > 0 ? chF : chT);
       (at.position.set(
         ve,
-        ge + Zt + (rg ? mola[0] : 0) + (k_qs() - 0.5) * St.tremor * 0.006 + (Gn || terra ? (k_qs() - 0.5) * (Gn ? 0.02 : 0.013) * k_Pr(Math.abs(me) / 8, 0, 1) : 0),
+        ge + Zt + MO.y + (tb.on ? Math.sin(Math.abs(tomb)) * 1.2 : 0) + (k_qs() - 0.5) * St.tremor * 0.006,
         G,
       ),
         (at.rotation.order = 'YXZ'),
         (at.rotation.y = $));
-      let _t = k_Pr((Z * me) / 9.8, -1, 1);
-      if (
-        ((ce += (-_t * (0.035 + 0.03 * oe.mc.quica) + (oe.es ? oe.es.m.tomba : 0) - ce) * Math.min(1, Ce * 6)),
-        (W += ((ot && J.mar && me < 30 ? 0.01 : 0) - gt * 0.012 * (me > 1) - W) * Math.min(1, Ce * 5)),
-        (at.rotation.x = ce - kt),
-        (at.rotation.z = W + Xt + (rg ? mola[2] : 0)),
-        oe.carreta)
-      ) {
+      ((at.rotation.x = ce - kt + tomb), (at.rotation.z = MO.p + Xt));
+      if (oe.carreta) {
         let De = oe.carreta,
           $e = oe.engate;
         {
@@ -5456,10 +5512,23 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             Je = G - Math.sin($) * $e,
             lt = Math.cos(Qe),
             vt = Math.sin(Qe);
-          (De.position.set(Xe, ge + k_Sa(Xe, Je), Je),
-            (De.rotation.order = 'YXZ'),
-            (De.rotation.y = Qe),
-            (De.rotation.z = Math.atan2(k_Sa(Xe, Je) - k_Sa(Xe - lt * 10, Je + vt * 10), 10)));
+          // a carreta tem as molas dela: balanca um pouco depois do cavalo
+          const y0 = k_Sa(Xe, Je),
+            y1 = k_Sa(Xe - lt * 10, Je + vt * 10),
+            px = Xe - lt * 9,
+            pz = Je + vt * 9,
+            lt2 = Math.atan2(k_Sa(px + vt, pz + lt) - k_Sa(px - vt, pz - lt), 2),
+            c1 = rug * irregular(de - 10, 0) + (rg ? MR.lomba(px, pz) : 0),
+            cl = rug * 0.32 * (irregular(de - 10, 0) - irregular(de - 10, 1)),
+            rz = Math.atan2(y0 - y1, 10),
+            Q = mCa.passo(Ce, { y: y1 + c1, p: rz, r: cl - lt2, ty: -0.04 * cgT, tp: 0, tr: -_t * (0.05 + 0.08 * cgT) - Math.sign(_t) * tb.r * 0.07, w: 7.4 - 1.8 * cgT, wr: 5 - 1.7 * cgT, z: 0.25 }),
+            h1 = Q.y + c1,
+            // presa no pino: a frente sobe e desce com o cavalo
+            h0 = MO.y + oe.engate * MO.p,
+            pp = (h0 - h1) / 10,
+            rr = Q.r + cl;
+          (De.position.set(Xe, ge + y0 + h0 + (tb.on ? Math.sin(Math.abs(tomb)) * 1.2 : 0), Je), (De.rotation.order = 'YXZ'), (De.rotation.y = Qe), (De.rotation.z = rz + pp), (De.rotation.x = rr - lt2 + tomb));
+          for (const k in De.userData.est) for (const n of ['rext', 'rint', 'tambor', 'cubo']) { const o = De.userData.est[k][n]; o && (tb.on ? rodaVolta(o) : rodaNoChao(o, h0, pp, rr, c1)); }
         }
         for (let Xe in De.userData.est) {
           let Je = De.userData.est[Xe];
