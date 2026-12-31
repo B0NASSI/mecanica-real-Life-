@@ -52,26 +52,17 @@ export function criaSala(X) {
 
   // ---------- PX
   let bpx = null,
-    tE = '',
-    trava = 0;
+    tE = '';
   const px = criaPx({ manda: v => con && con.voz(v), som: X.som, diz, abafa: X.abafa, muda: () => pintaPx() }),
     temPx = () => !!(con && con.extra);
-  function pxDown() {
-    // um toque curto deixa ligado; segurar fala so enquanto segura
-    if (px.falo || px.quer) return ((trava = 0), px.solta(), 1);
-    ((trava = performance.now()), px.fala());
-  }
-  function pxUp(curto) {
-    if (!px.falo && !px.quer) return;
-    if (curto && performance.now() - trava < 350) return;
-    px.solta();
-  }
+  // so fala enquanto o dedo (ou a tecla) segura
+  const pxUp = () => (px.falo || px.quer) && px.solta();
   function pintaPx() {
     if (!bpx) return;
     const o = px.falando();
     bpx.style.background = px.falo ? '#c8281f' : o.length ? '#1c7a49' : '#0b1c1ee0';
     bpx.style.outline = px.quer && !px.falo ? '2px solid #f5b91f' : 'none';
-    bpx.querySelector('i').textContent = px.falo ? 'no ar' : tecla() ? 'X' : '';
+    bpx.querySelector('i').textContent = px.falo ? 'no ar' : tecla() ? 'PX (X)' : 'PX';
     pn && (pn.t = 0);
   }
   const tecla = () => !!document.querySelector('#pd.tc');
@@ -82,25 +73,25 @@ export function criaSala(X) {
       bpx = document.createElement('button');
       bpx.id = 'pxb';
       bpx.setAttribute('aria-label', 'Falar no PX');
-      bpx.style.cssText = 'position:fixed;z-index:4;width:58px;height:58px;min-height:0;min-width:0;padding:0;border:0;border-radius:50%;color:#fff;font:800 21px/1 "Barlow Condensed","Avenir Next",sans-serif;display:grid;place-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
-      bpx.innerHTML = '<span style="pointer-events:none">PX</span><i style="pointer-events:none;font:700 11px/1 Barlow,Arial"></i>';
+      bpx.style.cssText = 'position:fixed;z-index:4;width:62px;height:62px;min-height:0;min-width:0;padding:0;border:0;border-radius:50%;color:#fff;font:800 21px/1 "Barlow Condensed","Avenir Next",sans-serif;display:grid;place-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+      bpx.innerHTML = '<svg viewBox="0 0 24 24" width="33" height="33" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;margin:0 auto"><path d="M7.500 2.500h8a2.500 2.500 0 0 1 2.500 2.500v5.500l-1.800 5a1.800 1.800 0 0 1-1.700 1.200h-6a1.800 1.800 0 0 1-1.700-1.200L5 10.500V5a2.500 2.500 0 0 1 2.500-2.500z"/><path d="M8.500 5.700h6M8.500 8.200h6M8.500 10.700h6"/><path d="M18 6.200h1.300v4.300H18"/><path d="M11.500 16.700v2.300q0 2.500 2.500 2.500h1.500q1.500 0 1.500-1.500t1.500-1.500 1.500 1.500v1.500"/></svg><i style="pointer-events:none;font:800 12px/1 Barlow,Arial;text-align:center"></i>';
       bpx.onpointerdown = e => {
         e.preventDefault();
         try { bpx.setPointerCapture(e.pointerId); } catch {}
-        pxDown();
+        px.fala();
       };
-      bpx.onpointerup = bpx.onpointercancel = () => pxUp(1);
+      bpx.onpointerup = bpx.onpointercancel = bpx.onlostpointercapture = pxUp;
       bpx.oncontextmenu = e => e.preventDefault();
       document.body.append(bpx);
     }
     bpx.style.display = 'grid';
     const r = document.getElementById('rcb'), q = r && r.offsetWidth ? r.getBoundingClientRect() : null;
-    ((bpx.style.left = (q ? q.right - 58 : innerWidth - 68) + 'px'), (bpx.style.top = (q ? q.bottom + 10 : 260) + 'px'));
+    ((bpx.style.left = (q ? q.right - 62 : innerWidth - 72) + 'px'), (bpx.style.top = (q ? q.bottom + 10 : 260) + 'px'));
     pintaPx();
   }
   addEventListener('keydown', e => e.code == 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && temPx() && X.naRua() && !rua().menu && !/INPUT|TEXTAREA/.test(e.target.tagName) && !px.falo && !px.quer && px.fala());
   addEventListener('keyup', e => e.code == 'KeyX' && pxUp());
-  addEventListener('blur', () => px.falo && pxUp());
+  addEventListener('blur', pxUp);
   setInterval(() => (con || bpx) && botaoPx(), 400);
   const mandaEnf = () => {
     const c = X.naRua() ? X.carro() : X.C, e = visCod(c && c.vis);
@@ -513,7 +504,7 @@ export function criaSala(X) {
       const L = [...gente.values()].filter(g => g.i),
         lin = (n, cor, s) => `<div class="ln"><span><span style="color:${cor}">\u25CF</span> ${esc(n)}</span><b style="font-size:16px">${esc(s)}</b></div>`;
       folha(
-        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button>${con.extra ? '<p>Na estrada, aperte o PX para falar com a turma. No teclado, segure o X.</p>' : ''}<div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, X.freteNome(g.i.f) || (g.b.length ? 'na estrada' : 'parado'))).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}${X.fretes.html()}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
+        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button>${con.extra ? '<p>Na estrada, segure o microfone do PX para falar com a turma. No teclado, segure o X.</p>' : ''}<div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, X.freteNome(g.i.f) || (g.b.length ? 'na estrada' : 'parado'))).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}${X.fretes.html()}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
       );
       return ev({
         ...X.fretes.ev(f => fecha(f)),

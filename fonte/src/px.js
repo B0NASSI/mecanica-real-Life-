@@ -130,14 +130,14 @@ export function criaPx(X) {
       return X.diz(e && e.message == 'sem' ? 'Este navegador não deixa usar o microfone.' : 'O PX precisa do microfone. Libere nos ajustes do navegador e tente de novo.', 5);
     }
     // soltou enquanto o aparelho pedia a permissao
-    if (!quer) return (guarda(), pedia && performance.now() - t0 > 900 && X.diz('Microfone liberado. Aperte o PX para falar.', 4), X.muda());
+    if (!quer) return (guarda(), pedia && performance.now() - t0 > 900 && X.diz('Microfone liberado. Segure o PX para falar.', 4), X.muda());
     ((falo = 1), (ini = performance.now()), (ses = (Math.random() * 46656) | 0), (seq = 0), (fila = []), (est = { p: 0, i: 0 }), (pos = 0), (ult = 0));
     meu(0);
     clearTimeout(tCor);
     tCor = setTimeout(() => (X.diz('PX: passou de 40 segundos, dê a vez.', 3), solta()), 4e4);
     (abafa(), X.muda());
   }
-  const guarda = () => (clearTimeout(fecha), (fecha = setTimeout(fechaMic, 15e3)));
+  const guarda = () => (clearTimeout(fecha), (fecha = setTimeout(fechaMic, 6e3)));
   function solta() {
     quer = 0;
     if (!falo) return;
@@ -242,6 +242,7 @@ export function criaPx(X) {
     fala, solta, chega, saiu, tudo,
     get falo() { return falo; },
     get quer() { return quer; },
+    get mic() { return mic ? 'aberto' : 'fechado'; },
     get tempo() { return performance.now() - ini; },
     get nivel() { return nivel; },
     falando: () => [...quem].filter(q => q[1].on).map(q => q[0]),
