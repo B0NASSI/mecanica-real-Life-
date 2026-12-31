@@ -819,7 +819,7 @@ export function criaEstrada(X) {
     const l = (x.re || 0) - soma(x);
     return `<div class="sec">Contas do mês, ${x.n || 0} de ${FRETES_MES} fretes</div>${ln('Recebeu', din(din0(x.re || 0)))}${LIN.filter(([k]) => x[k] >= 1)
       .map(([k, n]) => ln(n, '- ' + din(din0(x[k]))))
-      .join('')}${ln('Lucro', `${l < 0 ? '- ' : ''}${din(Math.abs(din0(l)))}`, l < 0 ? 'no' : 'ok')}`;
+      .join('')}${ln('Lucro', `${din0(l) < 0 ? '- ' : ''}${din(Math.abs(din0(l)))}`, din0(l) < 0 ? 'no' : 'ok')}`;
   }
   /* chamado na entrega: devolve o resumo do frete e fecha o mês quando chega a hora */
   function fechaFrete(f, paga) {
@@ -834,7 +834,7 @@ export function criaEstrada(X) {
     let h = `<div class="sec">Quanto sobrou deste frete</div>${ln('Recebeu', din(paga))}${[...LIN.filter(i => i[0] != 'ma'), ['ds', 'Desgaste de pneu, lona e óleo']]
       .filter(([k]) => x[k] >= 1)
       .map(([k, n]) => ln(n, '- ' + din(din0(x[k]))))
-      .join('')}${ln('Lucro', `${l < 0 ? '- ' : ''}${din(Math.abs(din0(l)))}`, l < 0 ? 'no' : 'ok')}`;
+      .join('')}${ln('Lucro', `${din0(l) < 0 ? '- ' : ''}${din(Math.abs(din0(l)))}`, din0(l) < 0 ? 'no' : 'ok')}`;
     if (d.mes.n >= FRETES_MES) {
       const at = d.at;
       d.at = null;

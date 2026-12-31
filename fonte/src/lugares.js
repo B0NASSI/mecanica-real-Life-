@@ -97,7 +97,7 @@ export function criaLugares(MR) {
     // bicho e racao respeitam a empresa da granja
     m.combina = (k, a, b) => {
       const A = L.get(a), D = L.get(b);
-      if (/^(racao|farelo|saco|suino)$/.test(k)) return !D.granja && !A.granja ? 1 : A.mc == D.mc;
+      if (/^(racao|farelo|saco|suino)$/.test(k)) return !D.granja && !A.granja ? !(A.mc && D.mc && A.mc != D.mc) : A.mc == D.mc;
       return 1;
     };
 

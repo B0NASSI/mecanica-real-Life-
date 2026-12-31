@@ -4962,6 +4962,22 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             break;
           }
         }
+        // o reboque tambem nao atravessa parede: de lado ele desvia, de re o conjunto para
+        if (oe.carreta && rg && (ve > 30 || ve < -86 || Math.abs(G) > 62)) {
+          const c = Math.cos(Qe),
+            e = Math.sin(Qe),
+            hX = ve + Math.cos($) * oe.engate,
+            hZ = G - Math.sin($) * oe.engate;
+          for (const d of [12, 7]) {
+            const q = MR.bate(hX - c * d, hZ + e * d, 1.1);
+            if (!q) continue;
+            const lad = q[0] * e + q[1] * c,
+              tras = q[0] * c - q[1] * e;
+            Qe += k_Pr(lad / d, -0.02, 0.02);
+            if (me < 0 && tras > 0) ((ve += c * tras), (G -= e * tras), (me *= Math.pow(0.001, Ce)), B <= 0 && (oe.ef('pancada', { g: 0.35 }), (B = 0.8)));
+            break;
+          }
+        }
         if (CN.S)
           for (let [ct, yt] of Xe) {
             let a = ct - CN.S.x,

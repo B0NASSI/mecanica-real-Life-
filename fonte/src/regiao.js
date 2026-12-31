@@ -46,7 +46,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=11',
+    const v = '?v=12',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
@@ -65,6 +65,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
   }
   /* Curva fechada em poucos pontos: poe pontos no meio, na mesma curva em que a pista e desenhada.
      Assim o asfalto, o chao, o miolo do cruzamento e o caminhao seguem a mesma linha. */
+  const GR = []; // predios maiores que a celula
   function suaviza(a) {
     const p = a.p.slice(),
       pts = new Map();
@@ -166,6 +167,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       b.r = hy(b.w, b.p) / 2;
       if (noF(b.x, b.z) < 2 || naPlanta(b.x, b.z) || naRotula(b.x, b.z)) continue;
       poe(pre, Math.floor(b.x / CE) * 4096 + Math.floor(b.z / CE), b);
+      b.r > 46 && GR.push(b);
       L(Math.floor(b.x / T) + ',' + Math.floor(b.z / T)).b.push(b);
     }
   }
@@ -2081,9 +2083,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
   function bate(x, z, r) {
     const a = Math.floor(x / CE),
       b = Math.floor(z / CE);
-    for (let i = a - 1; i <= a + 1; i++)
-      for (let j = b - 1; j <= b + 1; j++)
-        for (const q of pre.get(i * 4096 + j) || []) {
+    for (let i = a - 1; i <= a + 2; i++)
+      for (let j = b - 1; j <= (i > a + 1 ? b - 1 : b + 1); j++)
+        for (const q of i > a + 1 ? GR : pre.get(i * 4096 + j) || []) {
           const dx = x - q.x,
             dz = z - q.z;
           if (dx * dx + dz * dz > (q.r + r) ** 2) continue;
@@ -2355,11 +2357,24 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       for (const [c_, w] of [['#0a0f10', 5], ['#f5c518', 3]]) ((g.strokeStyle = c_), (g.lineWidth = w), g.beginPath(), o.forEach((p, i) => (i ? g.lineTo(...q(...p)) : g.moveTo(...q(...p)))), g.stroke());
     }
     ((g.textAlign = 'center'), (g.font = '700 11px "Avenir Next",Arial'));
-    const tx = (t, x, z, c_, dy = -7) => { const p = q(x, z); ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_), g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill(), g.strokeText(t, p[0], p[1] + dy), g.fillText(t, p[0], p[1] + dy)); };
+    // nome so entra onde cabe: destino primeiro, depois as cidades maiores
+    const oc = [],
+      tx = (t, x, z, c_, dy = -7, pt = 1) => {
+        const p = q(x, z),
+          lg = g.measureText(t).width / 2 + 2;
+        ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_));
+        if (pt) (g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill());
+        const X = lim(p[0], lg + 3, W - lg - 3);
+        for (const y of [p[1] + dy, p[1] + 7 - dy]) {
+          if (y < 12 || y > Hh - 3 || oc.some(o => Math.abs(o[0] - X) < o[2] + lg && Math.abs(o[1] - y) < 12)) continue;
+          (oc.push([X, y, lg]), g.strokeText(t, X, y), g.fillText(t, X, y));
+          return;
+        }
+      };
     for (const f of RO.F) { const p = q(f.cx, f.cz); ((g.fillStyle = ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t] || '#ff7a3c'), g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2)); }
-    for (const [n, x, z] of D.l) tx(n, x, z, '#fff');
-    tx('Mecânica', 17, 0, '#ffb38a', 14);
     if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
+    const pes = n => (n == 'Concórdia' ? 1e9 : (D.t || []).find(t => t[3] == n)?.[2] || 0);
+    for (const [n, x, z] of [...D.l].sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
     if (ult) { const p = q(ult.X, ult.Z), u = pr(Math.cos(ult.psi), -Math.sin(ult.psi)); seta(g, p[0], p[1], Math.atan2(u[0], -u[1]), 8); }
     ((g.fillStyle = '#dfe4e8'), (g.textAlign = 'left'), g.fillText('N ↑', 10, 18));
   }
@@ -2529,6 +2544,8 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       const f = (!q.b || q.u > 0.4) && (RO.em(x, z) || RO.entrada(x, z, 1));
       // patio da Sadia
       if ((!q.b || q.u > 0.4) && !f && chaoS(x, z) == 1) return { d: 1, u: 0, t: 0, w: 4, n: 'Sadia', p: 0 };
+      // grama dentro da planta: segura o caminhao, mas nao e caso de guincho
+      if (!f && (!q.b || q.u > 8) && naPlanta(x, z)) return { d: 12, u: 8, t: 1, w: 4, n: 'Sadia', p: 0 };
       return f ? { d: 1, u: 0, t: f.t > 3 && f.t != 7 ? 0 : 1, w: 4, n: f.n, p: 0 } : q.b ? { d: q.d, u: q.u, t: q.b.r.t, w: q.b.r.w, n: q.b.r.n, p: q.b.p } : { d: 1e9, u: 1e9 };
     },
     // altura da lombada debaixo da roda

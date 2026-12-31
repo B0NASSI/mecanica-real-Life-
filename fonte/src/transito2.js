@@ -146,7 +146,7 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       // quem esta na frente, na linha por onde ele vai passar
       let gap = 1e9,
         kv = 0,
-        ej = 0;
+        ej = 0; // quem segura: 1 e o jogador
       const ve = (x, z, L, vv, j) => {
         const dx = x - e.x,
           dz = z - e.z,
@@ -161,9 +161,10 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
           }
         }
       };
-      for (const o of V) o != e && o.p && Math.abs(o.x - e.x) < 60 && Math.abs(o.z - e.z) < 60 && !(e.solto > 0) && ve(o.x + o.hx * (o.M.cx || 0), o.z + o.hz * (o.M.cx || 0), Math.abs(o.hx * e.hx + o.hz * e.hz) > 0.6 ? o.M.L : o.M.W, Math.max(0, o.v * (o.hx * e.hx + o.hz * e.hz)), 0);
+      for (const o of V) o != e && o.p && Math.abs(o.x - e.x) < 60 && Math.abs(o.z - e.z) < 60 && !(e.solto > 0) && ve(o.x + o.hx * (o.M.cx || 0), o.z + o.hz * (o.M.cx || 0), Math.abs(o.hx * e.hx + o.hz * e.hz) > 0.6 ? o.M.L : o.M.W, Math.max(0, o.v * (o.hx * e.hx + o.hz * e.hz)), o);
       if (Math.abs(J.X - e.x) < 60 && Math.abs(J.Z - e.z) < 60)
         for (const o of J.L > 13 ? [0, -0.33, -0.7] : [0.2, -0.2]) ve(J.X + J.hx * J.L * o, J.Z + J.hz * J.L * o, 3.2, Math.max(0, J.v * (J.hx * e.hx + J.hz * e.hz)), 1);
+      e.tras = gap < 9 ? ej : null;
       if (gap < 1e8) {
         k = Math.min(k, Math.max(0, kv + (gap - 3 - e.v * 1.1) * 0.55));
         gap < 1.2 && (k = 0);
@@ -171,8 +172,14 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       // travado: buzina para o jogador; com outro carro, um deles passa
       if (e.v < 0.5 && gap < 9) {
         e.pre += dt;
-        if (ej && e.pre > 3.5 && J.ef) ((e.pre = -4 - R() * 5), J.ef('buzina', { tipo: M.tipo ? 'sc113' : 'ohv', dur: 0.5 }));
-        if (!ej && e.pre > 4) ((e.solto = 2.5), (e.pre = 0));
+        if (ej == 1 && e.pre > 3.5 && J.ef) ((e.pre = -4 - R() * 5), J.ef('buzina', { tipo: M.tipo ? 'sc113' : 'ohv', dur: 0.5 }));
+        // so passa por dentro para desfazer no de cruzamento; em fila, espera
+        if (ej != 1 && e.pre > 4) {
+          let o = ej,
+            c = 0;
+          while (o && o != 1 && o != e && c++ < N) o = o.v < 0.5 ? o.tras : null;
+          ((e.pre = 0), o != 1 && (e.solto = 2.5));
+        }
       } else e.pre = Math.min(0, e.pre);
       e.solto > 0 && (e.solto -= dt);
       e.v = Math.max(0, e.v + lim((k - e.v) * 1.6, -6.5, M.tipo == 2 ? 0.8 : M.tipo ? 1.1 : 1.9) * dt);

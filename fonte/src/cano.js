@@ -228,7 +228,7 @@ export function criaCano(X) {
         : frente ? diz('Gire a manivela da altura para levantar o cano.')
         : dy <= 0 && hz < 2.2 ? diz('Levante mais: a ponta precisa passar por cima da boca.')
         : dy >= ALTO && hz < FOLGA ? diz('Baixe um pouco para não espalhar ração.')
-        : ang() > 0.1 ? diz(`Gire para a ${lado()}.`)
+        : ang() > Math.min(0.1, (0.45 * FOLGA) / Math.hypot(S.x - a.x, S.z - a.z)) ? diz(`Gire para a ${lado()}.`)
         : diz(Math.hypot(ponta.x - a.x, ponta.z - a.z) > Math.hypot(S.x - a.x, S.z - a.z) ? 'Na direção certa. Levante para encurtar o alcance.' : 'Na direção certa. Baixe para alcançar mais longe.');
       bt.disabled = !P.ok;
       bt.textContent = P.t > 0 ? 'Continuar' : 'Descarregar';
