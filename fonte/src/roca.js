@@ -40,7 +40,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
 
   function abre(D) {
     let nf = 0;
-    F = (D.g || []).map(([x, z, a, s, g, y, yr, t, n], i) => {
+    F = (D.g || []).map(([x, z, a, s, g, y, yr, t, n, li], i) => {
       const [W, P, ac] = TAM[t],
         c = Math.cos(a),
         e = Math.sin(a),
@@ -49,7 +49,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       f.mc = t > 3 ? { 5: 'C', 6: 'C', 8: 'S' }[t] : t == 0 ? 'S' : t == 2 ? 'C' : D.g.slice(0, i).filter(q => q[7] == 1).length % 2 ? 'C' : 'S';
       if (t < 3) {
         // li: a linha onde fica, para achar no mapa
-        f.li = (/Linha .*/.exec(f.n) || [''])[0];
+        f.li = D.n[li] || '';
         f.n = f.n.split(' ')[0] + ' ' + (FIXO[f.n] || FAM[nf++ % FAM.length]);
       }
       poe(cel, f.cx, f.cz, f.r + 28, f);
@@ -547,6 +547,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       do c.font = F_(800, (z -= 2));
       while (c.measureText(n).width > W - 44 && z > 30);
       c.fillText(n, W / 2, 210);
+      ((c.textAlign = 'left'), (c.font = F_(700, 26)), c.fillText('LINHA', 24, 262), (c.font = F_(800, 34)), c.fillText(f.li.replace(/^Linha /, ''), 24, 304, 222));
       ((c.textAlign = 'right'), (c.fillStyle = cm), (c.font = F_(800, 40)), c.fillText(f.t == 2 ? 'ASSOCIADO' : 'INTEGRADO', W - 24, 264));
       ((c.font = F_(700, 40)), c.fillText(['Frango de Corte', 'Su\u00ednos', 'Leite'][f.t], W - 24, 308));
     });

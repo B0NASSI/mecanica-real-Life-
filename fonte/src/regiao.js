@@ -46,7 +46,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=13',
+    const v = '?v=14',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
@@ -2514,7 +2514,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     for (const [n, x, z] of [...D.l].sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
     // de perto aparecem as granjas, as firmas e o nome das ruas
     g.font = FO(600, 13);
-    if (VZ.z > 2.2 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && (VZ.z > 3.4 || f.t > 3) && tx(f.n, f.cx, f.cz, CL(f), -8, 0);
+    if (VZ.z > 2.2 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && (VZ.z > 3.4 || f.t > 3) && (tx(f.n, f.cx, f.cz, CL(f), -8, 0), f.li && VZ.z > 4.5 && tx(f.li, f.cx, f.cz, '#c9cfd2', 17, 0));
     if (nr.length) {
       g.font = FO(600, 12);
       const ja = new Set();
