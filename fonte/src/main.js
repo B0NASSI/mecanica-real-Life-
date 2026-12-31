@@ -998,7 +998,7 @@ function poe(c) {
     ((mat = L.material(c.cor)),
     c.corNova && mat.userData.nova.value.set(c.corNova),
     (car = c.cjt ? PATIO.corpo(c, mat) : buildCar(c.mod, { paint: mat })),
-    c.gr && (k__1(car, tex, 1, c.gr), car.traverse(o => o.isMesh && !o.visible && (o.userData.oc = 1))),
+    (c.gr || (c.gr === 0 && c.mod == 'p93t')) && (k__1(car, tex, 1, c.gr), car.traverse(o => o.isMesh && !o.visible && (o.userData.oc = 1))),
     car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && /^(frango|pinto|ovos)$/.test(S.vida.at.c) ? 1 : 0),
     car.userData.setCor && car.userData.setCor(c.corNova || c.cor),
     car.userData.pintarBlusa && CAR_INFO[c.mod].blusa)
@@ -5173,14 +5173,14 @@ function adapta(s) {
   } else s.visto = { ...s.visto, casa: 0, gar: 0 };
   return ((s.jr = 1), s);
 }
-function comeca(k, ex) {
+function comeca(k, ex, ini) {
   adapta(ex);
   ((KEY = k),
     (S = ex),
     S ||
       ((S = novo(k == 'mrlife-livre')),
       k == 'mrlife-vida'
-        ? ((S.vida = VIDA.novo()), (S.m = 1500), (S.real = 0), Object.assign(S.visto, { gar: 1, casa: 1, radio: 1, pat2: 1, pat3: 1, pat4: 1, tun: 1, br5: 1 }), S.carros.push(VIDA.caminhao('m1113b', 0.76, 0.6)))
+        ? ((S.real = 0), Object.assign(S.visto, { gar: 1, casa: 1, radio: 1, pat2: 1, pat3: 1, pat4: 1, tun: 1, br5: 1 }), VIDA.inicia(S, ini))
         : S.livre
         ? S.carros.push(k_K0('s113', { q: 0.97, rust: 0 }))
         : (S.carros.push(k_K0('fnm', { q: 0.5, rust: 0.7, cor: CAR_INFO.fnm.cores[0].c })), (S.carros[0].nome += ' do tio'))),
@@ -5226,8 +5226,8 @@ function comeca(k, ex) {
     S.real == null
       ? (S.carros[S.ativo] && !S.carros[S.ativo].fora && poe(S.carros[S.ativo]), RE.escolha(() => telaBox()), vistaCarro())
       : telaBox());
-  S.vida && C && (VIDA.cap || S.vida.at) && ($('msg').textContent = '', VIDA.tela(ex ? '' : '<p>Este 1113 cansado \xE9 seu, com <b>R$ 30 mil</b> de d\xEDvida. Pegue um frete e comece a pagar. A mec\xE2nica da estrada est\xE1 \xE0 venda por <b>R$ 50 mil</b>.</p>'));
-  if (CONV && SALA.tem && S.real != null) {
+  S.vida && C && (VIDA.cap || S.vida.at) && ($('msg').textContent = '', VIDA.tela(ex ? '' : VIDA.boas()));
+  if (CONV && SALA.tem && S.real != null && !(S.vida && S.vida.esc)) {
     const k = CONV;
     ((CONV = ''), SALA.tela(() => telaBox(), k));
   }
@@ -5253,6 +5253,14 @@ let VIDA = criaVida({
     (foraCena(0), telaBox(), diz('A mec\xE2nica \xE9 sua! Fale com quem espera no banco ou conserte o seu caminh\xE3o.', 8));
   },
   mapaNovo: () => mapaNovo(() => VIDA.tela()),
+  // desiste do comeco na revenda e volta para os outros, na capa
+  inicio() {
+    (desligaMotor(), tiraCarro(), (C = null), (S = null), (eng = null));
+    try {
+      localStorage.removeItem('mrlife-vida');
+    } catch {}
+    (folha(''), $('ui').classList.add('hide'), $('capa').classList.remove('hide'), (mode = 'capa'), capa(1));
+  },
   // para o caminhao e entra num lugar da estrada
   sairPara(f) { (ruaTela.fim(null), f()); },
   barra, notaLata, notaMotor, calaMsg: () => calaMsg(),
@@ -5342,7 +5350,7 @@ const COPIA = criaCopia({
   },
 });
 let CONV = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 5);
-function capa() {
+function capa(ini) {
   foraCena(0);
   let a = le('mrlife-1'),
     b = le('mrlife-livre'),
@@ -5364,7 +5372,7 @@ function capa() {
       k6: () => (comeca(vA.livre ? 'mrlife-livre' : 'mrlife-1', vA), guarda()),
       k2: () => comeca('mrlife-1', null),
       k3: () => comeca('mrlife-livre', b),
-      k7: () => comeca('mrlife-vida', vd),
+      k7: () => (vd ? comeca('mrlife-vida', vd) : comecos()),
       k5() {
         ($('capa').classList.add('hide'),
           $('ui').classList.remove('hide'),
@@ -5374,6 +5382,13 @@ function capa() {
       },
       k4: reinicia,
     });
+  }
+  // como comecar o Vida na Estrada
+  function comecos(ok) {
+    $('cb').innerHTML = VIDA.INI.map((i, n) => q('i' + (n + 1), 'w', i.n, i.d)).join('') + '<button id="i0" class="lk w">Voltar</button>';
+    const h = { i0: menu };
+    VIDA.INI.forEach((i, n) => (h['i' + (n + 1)] = () => (comeca('mrlife-vida', null, n), guarda(), ok && diz('Jogo novo. O antigo ainda volta em Carregar jogo.', 6))));
+    ev(h);
   }
   // reiniciar: escolhe o modo e confirma. O jogo apagado ainda volta por Carregar jogo salvo
   function reinicia() {
@@ -5396,13 +5411,14 @@ function capa() {
             try {
               localStorage.setItem('mrlife-antes', JSON.stringify(l[2]));
             } catch {}
+            if (l[1] == 'mrlife-vida') return comecos(1);
             (comeca(l[1], null), guarda(), diz('Jogo novo. O antigo ainda volta em Carregar jogo.', 6));
           };
         }
       };
     ev(h);
   }
-  menu();
+  ini ? comecos() : menu();
 }
 addEventListener('resize', tela);
 document.addEventListener('visibilitychange', () => {

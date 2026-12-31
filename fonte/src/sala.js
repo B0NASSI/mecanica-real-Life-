@@ -209,7 +209,7 @@ export function criaSala(X) {
       [i.m, i.g, i.c, i.t ? 1 : 0].join(),
       () => {
         const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
-        i.g && k__1(m, X.tex, 0, i.g);
+        (i.g || i.m == 'p93t') && k__1(m, X.tex, 0, i.g || 0);
         return m;
       },
     ],

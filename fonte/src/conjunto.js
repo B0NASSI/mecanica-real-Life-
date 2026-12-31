@@ -551,6 +551,8 @@ function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
 let k_KS = {
   fnm180: [/^(bauC|gap|steel|ferro)$/, -5.9, 2.03, 1.1, 2.13, 1.2, 2.86],
   m1113b: [/^(bauB|gap|steel)$/, -5.8, 0.38, 1.08, 0.48, 1.14, 2.49],
+  // so o chassi: a cabine diz onde a carroceria comeca
+  p93t: [/(?!)/, -6.05, 0, 1.12],
 };
 function juntaMalhas(t, e) {
   t.updateMatrixWorld(!0);
@@ -633,7 +635,9 @@ function medeEixos(t) {
   });
 }
 function k__1(t, e, n, gr = 1) {
-  let a = k_KS[t.userData.id];
+  let a = k_KS[t.userData.id],
+    p9 = t.userData.id == 'p93t';
+  p9 && ((a = [...a]), (a[2] = t.userData.XC - 0.22));
   if (!a || t.userData.lg || t.userData.frg || t.userData.cac) return t;
   gr == 1 && brasaoNovo(t);
   (juntaMalhas(t, a), n || medeEixos(t));
@@ -644,7 +648,7 @@ function k__1(t, e, n, gr = 1) {
     for (let c of [-0.43, 0.43]) i.cx(o, 0.16, 0.1, '#2a2f33', s, a[3] - 0.05, c);
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
-  gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, 3.9, 'sadia'));
+  gr == 0 ? k_YI(i, a[1], a[2], a[3]) : gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, p9 ? 4.45 : 3.9, p9 ? 'coperdia' : 'sadia'));
   let r = i.fim({ roughness: 0.6 });
   return (t.add(r), t);
 }

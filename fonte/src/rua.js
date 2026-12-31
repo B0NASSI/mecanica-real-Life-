@@ -4371,7 +4371,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ((oe.k.m = oe.k.m0 + pesoMais(Ce, tt)), J && J.peso());
       if (!oe.vida.cav || vCr) return /^(frango|pinto|ovos)$/.test(Ce.c) && caixas(tt);
       ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), i.add(vCr));
-      ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
+      ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
       caixas(tt);
     },
     descarrega = sai => {
