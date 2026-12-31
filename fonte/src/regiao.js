@@ -2512,13 +2512,24 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       ba = nossaB();
     ba && VZ.z > 1.6 && tx('Nossa transportadora', ba.x, ba.z, '#ffb38a', 17);
     for (const [n, x, z] of [...D.l].sort((a, b) => pes(b[0]) - pes(a[0]))) (n == 'Seara' && tx('Mecânica', 17, 0, '#ffb38a', 14), tx(n.replace('Presidente', 'Pres.'), x, z, '#fff'));
+    // nome das linhas ao lado das granjas; a mesma linha so repete se a outra granja for longe
+    const lj = new Set();
+    if (VZ.z > 1.7) {
+      g.font = FO(700, 14);
+      const ja = [];
+      for (const f of [...RO.F].sort((a, b) => (b.t == 3) - (a.t == 3))) {
+        const n = f.t == 3 ? f.n : f.li;
+        if (f.t > 3 || !n || ja.some(o => o[0] == n && hy(o[1] - f.cx, o[2] - f.cz) < 1100)) continue;
+        (ja.push([n, f.cx, f.cz]), ve(q(f.cx, f.cz)) && lj.add(n), tx(n, f.cx, f.cz, '#ecdca0', 18, 0));
+      }
+    }
     // de perto aparecem as granjas, as firmas e o nome das ruas
     g.font = FO(600, 13);
-    if (VZ.z > 2.2 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && (VZ.z > 3.4 || f.t > 3) && (tx(f.n, f.cx, f.cz, CL(f), -8, 0), f.li && VZ.z > 4.5 && tx(f.li, f.cx, f.cz, '#c9cfd2', 17, 0));
+    if (VZ.z > 2.2 && !EG) for (const f of [...RO.F].sort((a, b) => (b.t > 3) - (a.t > 3))) f.t != 14 && f.t != 3 && (VZ.z > 3.4 || f.t > 3) && tx(f.n, f.cx, f.cz, CL(f), -8, 0);
     if (nr.length) {
       g.font = FO(600, 12);
       const ja = new Set();
-      for (const [n, x, y] of nr.sort((a, b) => a[3] - b[3])) ja.has(n) || (ja.add(n), esc(n.replace('Rodovia Transbrasiliana', 'BR-153'), x, y + 4, y - 9, '#cfd8dc'));
+      for (const [n, x, y] of nr.sort((a, b) => a[3] - b[3])) ja.has(n) || lj.has(n) || (ja.add(n), esc(n.replace('Rodovia Transbrasiliana', 'BR-153'), x, y + 4, y - 9, '#cfd8dc'));
     }
     if (pino) {
       const p = q(pino.x, pino.z);
