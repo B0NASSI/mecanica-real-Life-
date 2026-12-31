@@ -2525,7 +2525,7 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
       let j = document.createElement('div');
       ((j.id = 'gpsG'),
         (j.style.cssText =
-          'position:fixed;inset:0;z-index:40;background:#16181ae6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none'),
+          'position:fixed;inset:0;z-index:40;background:#0b1c1ee6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none'),
         (y.style.cssText = 'border-radius:10px;box-shadow:0 0 0 2px #0a0f10'));
       let C = document.createElement('button');
       ((C.textContent = 'Fechar o mapa'),
@@ -2618,11 +2618,11 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
           let ve = Me(oe.x, oe.z, 1);
           b(N, ve[0], ve[1], 13, oe.c, oe.n[0].toUpperCase());
         }
-      (g(N, O, O, 0, 13), N.beginPath(), N.arc(O, O, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#16181a'), N.stroke());
+      (g(N, O, O, 0, 13), N.beginPath(), N.arc(O, O, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#0b1c1e'), N.stroke());
       {
         let oe = O + Ae * (E - 13),
           ve = O - re * (E - 13);
-        (b(N, oe, ve, 10, '#16181a'),
+        (b(N, oe, ve, 10, '#0b1c1e'),
           (N.fillStyle = '#fff'),
           (N.font = '900 13px Arial'),
           (N.textAlign = 'center'),
@@ -3185,7 +3185,7 @@ function trocaLonge(g, d) {
 function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let i = new THREE.Group();
   t.add(i);
-  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa });
+  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa, noite: () => (window.oficina && oficina.NOITE ? oficina.NOITE.k : 0) });
   let guard = null;
   // some com o mapa antigo, menos a oficina e o patio dela
   let trocaMapa = lig => {
@@ -3394,7 +3394,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         for (let Et of [-0.7, 0.7]) xt(dt, 0.06, 0.45, 0.36, '#3d484b', -19.3 + Et, 0.22, 27.5);
         (xt(dt, 10, 3.3, 8, '#d6cfbb', 13, 1.65, 32),
           xt(dt, 10.2, 0.4, 8.2, '#6d6a60', 13, 3.5, 32),
-          xt(dt, 4.4, 2.7, 0.1, '#16181a', 13, 1.35, 27.96),
+          xt(dt, 4.4, 2.7, 0.1, '#0b1c1e', 13, 1.35, 27.96),
           xt(dt, 4.7, 0.14, 0.16, '#8b8676', 13, 2.77, 27.92),
           pn(['BORRACHARIA DO ADELAR'], 8.4, 0.6, '#1b1b1b', '#f0b429', 13, 3.12, 27.93, k_vi, 0.78));
         for (let [Et, Bt] of [
@@ -4435,7 +4435,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       if (!vEl) {
         ((vEl = document.createElement('button')),
           (vEl.id = 'frt'),
-          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 212px);min-height:44px;padding:5px 11px;border-radius:12px;background:#16181ad0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
+          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 212px);min-height:44px;padding:5px 11px;border-radius:12px;background:#0b1c1ed0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
           document.body.append(vEl),
           (vEl.onclick = () => {
             Math.abs(me) < 1.2 ? ft.abre() : oe.diz('Pare o caminh\xE3o para ver os fretes.', 3);
@@ -5194,7 +5194,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         L = Ye._w,
         se = oe.c.comb;
       (Cn.clearRect(0, 0, L, 64),
-        (Cn.fillStyle = '#16181ad0'),
+        (Cn.fillStyle = '#0b1c1ed0'),
         Cn.beginPath(),
         Cn.roundRect(0, 4, L, 56, 10),
         Cn.fill(),

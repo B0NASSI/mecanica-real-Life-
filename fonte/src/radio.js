@@ -486,7 +486,7 @@ function criaRadio(t) {
       (Y.id = 'rdy'),
       (Y.style.cssText = `position:fixed;z-index:5;right:calc(10px + env(safe-area-inset-right,0px));top:calc(${innerHeight < 480 ? 10 : 142}px + env(safe-area-inset-top,0px));width:200px;background:#14262b;border-radius:12px;overflow:hidden;display:none;box-shadow:0 4px 16px #0008`),
       (Y.innerHTML =
-        '<div style="height:200px;background:#000"></div><p style="position:absolute;left:0;right:0;top:0;height:200px;margin:0;padding:16px;display:none;place-items:center;text-align:center;background:#14262b;color:#f3f3ef"></p><button style="width:100%;min-height:44px;border-radius:0;font-size:15px">Desligar</button>'),
+        '<div style="height:200px;background:#000"></div><p style="position:absolute;left:0;right:0;top:0;height:200px;margin:0;padding:16px;display:none;place-items:center;text-align:center;background:#14262b;color:#f4ead2"></p><button style="width:100%;min-height:44px;border-radius:0;font-size:15px">Desligar</button>'),
       document.body.append(Y),
       (Y.lastChild.onclick = () => {
         (Te(), Ee());
@@ -598,7 +598,7 @@ function criaRadio(t) {
       ie = localStorage.getItem('mrlife-radio-yt') || ie;
     } catch {}
     (r(
-      `<div class="ln"><span>Tocando</span><b id="rdT" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b></div><div class="g2" style="grid-template-columns:1fr 1.5fr 1fr;margin:8px 0"><button id="rdA" class="l">Anterior</button><button id="rdP" class="p">Tocar</button><button id="rdN" class="l">Pr\xF3xima</button></div><div class="ln"><span>Volume</span></div><input type="range" id="rdV" min="0" max="1" step=".02" value="${S}" aria-label="Volume do r\xE1dio"><div id="rdL" style="margin-top:8px"></div><label class="a" id="rdF" style="display:block;position:relative;text-align:center;border-radius:12px;padding:14px 10px;font-weight:700;cursor:pointer;background:#1f4b54;color:#f3f3ef">P\xF4r m\xFAsica do meu aparelho<input id="rdI" type="file" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><h2 style="margin-top:14px">Link do YouTube</h2><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="rdU" autocomplete="off" aria-label="Link do YouTube" style="font:inherit;font-size:16px;min-width:0;height:48px;border:1px solid #1f4a5366;border-radius:10px;padding:0 10px;background:#fff;color:#1b2420;-webkit-user-select:text;user-select:text"><button id="rdY" class="p" style="padding:0 18px">Tocar</button></div>`,
+      `<div class="ln"><span>Tocando</span><b id="rdT" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b></div><div class="g2" style="grid-template-columns:1fr 1.5fr 1fr;margin:8px 0"><button id="rdA" class="l">Anterior</button><button id="rdP" class="p">Tocar</button><button id="rdN" class="l">Pr\xF3xima</button></div><div class="ln"><span>Volume</span></div><input type="range" id="rdV" min="0" max="1" step=".02" value="${S}" aria-label="Volume do r\xE1dio"><div id="rdL" style="margin-top:8px"></div><label class="a" id="rdF" style="display:block;position:relative;text-align:center;border-radius:12px;padding:14px 10px;font-weight:700;cursor:pointer;background:#1f4b54;color:#f4ead2">P\xF4r m\xFAsica do meu aparelho<input id="rdI" type="file" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><h2 style="margin-top:14px">Link do YouTube</h2><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="rdU" autocomplete="off" aria-label="Link do YouTube" style="font:inherit;font-size:16px;min-width:0;height:48px;border:1px solid #1f4a5366;border-radius:10px;padding:0 10px;background:#fff;color:#1b2420;-webkit-user-select:text;user-select:text"><button id="rdY" class="p" style="padding:0 18px">Tocar</button></div>`,
     ),
       (c('rdU').value = ie),
       Ee(),
@@ -725,7 +725,7 @@ function criaRadio(t) {
       (Oe.id = 'rcp'),
       (Oe.style.cssText =
         ce +
-        'z-index:6;width:min(280px,calc(100vw - 20px));padding:12px;border-radius:12px;background:#23262af7;color:#f3f3ef;display:none;box-shadow:0 4px 16px #0008'),
+        'z-index:6;width:min(280px,calc(100vw - 20px));padding:12px;border-radius:12px;background:#0f3438f7;color:#f4ead2;display:none;box-shadow:0 4px 16px #0008'),
       (Oe.innerHTML =
         '<b id="rcT" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px"></b><div style="display:grid;grid-template-columns:48px 1fr 48px;gap:6px"><button id="rcA" aria-label="Anterior" style="padding:0">\u25C0</button><button id="rcP" class="p"></button><button id="rcN" aria-label="Pr\xF3xima" style="padding:0">\u25B6</button></div><input type="range" id="rcV" min="0" max="1" step=".02" aria-label="Volume do r\xE1dio" style="display:block;width:100%;height:44px;margin:4px 0;accent-color:#f5b91f;touch-action:pan-y"><button id="rcF" style="width:100%">Fechar</button>'),
       document.body.append(Oe),

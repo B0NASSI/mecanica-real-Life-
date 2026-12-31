@@ -4,6 +4,7 @@ import { k_WS, k_v0 } from './chao.js';
 import { placa as placaE } from './placas.js';
 import { sadia } from './pesados2.js';
 import { planta, naPlanta, naRotula, matoS, lagoS, beiraL, BATE_C, chaoS, BATE_S, BATE_R, emS } from './planta.js';
+import { criaRoca } from './roca.js';
 import { fabrica, LOTE_F, BATE_F } from './coperdia.js';
 
 /* Mapa novo: Concórdia no traçado de verdade e a região em volta.
@@ -22,7 +23,7 @@ const HW = [5.2, 5, 4.6, 3.9, 3.6],
   },
   LOTE = [-70, 16, -52, 48];
 
-export function criaRegiao({ cena, tex, CH, LEVE }) {
+export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
   let D = null,
     H,
     P,
@@ -39,19 +40,23 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     pre = new Map(), // predios por celula
     lad = new Map(), // ladrilho -> {seg, pred}
     CE = 48;
-  let gv = null; // grafo do GPS
+  let gv = null, // grafo do GPS
+    RO = null; // granjas e lavouras
 
   async function carrega() {
     if (D) return;
-    const v = '?v=6',
+    const v = '?v=7',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
+      RO = criaRoca({ tex, CH, LEVE, buf, quad, malha, cor });
+      RO.abre(a);
       monta(a, new Int16Array(b));
       cruzes();
       lombadas();
       NIV = [0, 1].map(i => Math.min(...beiraL(i).map(q => chao(...q))) + 1);
       a.fab && paredes();
+      for (const b of RO.caixas()) for (let i = Math.floor((b.x - b.r) / CE); i <= Math.floor((b.x + b.r) / CE); i++) for (let j = Math.floor((b.z - b.r) / CE); j <= Math.floor((b.z + b.r) / CE); j++) { const k = i * 4096 + j; (pre.get(k) || pre.set(k, []).get(k)).push(b); }
     } catch (e) {
       D = null;
       throw e;
@@ -71,7 +76,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       for (const i of br) b[i] = 1;
       const c = new Float32Array(ids.length);
       for (let i = 1; i < ids.length; i++) c[i] = c[i - 1] + hy(P[ids[i] * 3] - P[ids[i - 1] * 3], P[ids[i] * 3 + 1] - P[ids[i - 1] * 3 + 1]);
-      const r = { k, n: a.n[nm], t, ids, b, c, w: HW[k], i: R.length, no: [], w0: HW[k], w1: HW[k] };
+      const r = { k, n: a.n[nm], t, ids, b, c, w: t ? 3.3 : HW[k], i: R.length, no: [] };
+      r.w0 = r.w1 = r.w;
       R.push(r);
       ids.forEach((i, m) => poe(grau, i, [r, m]));
       for (let i = 0; i < ids.length - 1; i++) {
@@ -154,6 +160,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       n.R = Math.min(n.R, 44);
       for (const b of n.b) b.r.no.some(q => q.n == n) || b.r.no.push({ n, c: b.c, R: n.R });
       n.anel = n.b.some(b => /^Rótula/.test(b.r.n));
+      // linha de chao saindo do asfalto: o asfalto passa direto e a terra encosta nele
+      n.mix = n.b.some(b => b.r.t) && n.b.filter(b => !b.r.t).length == 2 && !n.anel;
     }
   }
   // dentro da area de algum cruzamento (f: folga)
@@ -321,6 +329,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     if (m < 16) n += (D.fab[4] - n) * sv(1 - m / 16) * (q.b ? sv((q.u - 1) / 5) : 1);
     const l = lote(x, z);
     n = l < 42 && x < 17 ? n * sv(l / 42) : n;
+    n = RO.nivel(x, z, n, q.b ? q.u : 99);
     return q.b && q.b.l && q.u < 0.6 ? n + calombo(q.b.l, x, z) * sv(1 - q.u / 0.6) : n;
   }
   const cidade = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1350,
@@ -427,16 +436,10 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
           ((c.fillStyle = '#16140f'), c.beginPath(), c.moveTo(30, 74), c.lineTo(44, 74), c.quadraticCurveTo(64, 40, 84, 74), c.lineTo(98, 74), c.lineTo(98, 80), c.lineTo(30, 80), c.closePath(), c.fill());
         }),
       }),
-      ter: rua(
-        rep(
-          tex(256, 256, (c, w, h) => {
-            ((c.fillStyle = '#94582f'), c.fillRect(0, 0, w, h));
-            for (let i = 0; i < 900; i++) ((c.fillStyle = `rgba(${R_() < 0.5 ? '120,64,32' : '176,122,78'},${0.05 + R_() * 0.1})`), c.fillRect(R_() * w, R_() * h, 14, 22));
-            for (const x of [0.27, 0.73]) ((c.fillStyle = 'rgba(190,140,98,.4)'), c.fillRect((x - 0.09) * w, 0, 0.18 * w, h));
-            for (let i = 0; i < 2600; i++) ((c.fillStyle = `rgba(190,175,150,${R_() * 0.6})`), c.fillRect(R_() * w, R_() * h, 2, 2));
-          }),
-        ),
-      ),
+      /* linha de chao: terra roxa, duas trilhas batidas de pneu, cascalho solto no meio e na beira.
+         tep e a mesma terra sem trilha, para patio e encontro de linhas */
+      ter: rua(rep(tex(512, 512, (c, w, h) => terraT(c, w, h, 1, R_)))),
+      tep: rua(rep(tex(512, 512, (c, w, h) => terraT(c, w, h, 0, R_))), -1),
       chao: new THREE.MeshStandardMaterial({
         vertexColors: true,
         roughness: 1,
@@ -475,6 +478,42 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
         ),
       }),
     };
+  }
+  function terraT(c, w, h, tr, R_) {
+    ((c.fillStyle = '#8a5c3e'), c.fillRect(0, 0, w, h));
+    const man = (n, r0, r1, ks, al) => {
+      for (let i = 0; i < n; i++) {
+        const x = R_() * w,
+          y = R_() * h,
+          r = r0 + R_() * (r1 - r0),
+          k = ks[(R_() * ks.length) | 0];
+        for (const a of tr ? [0] : [-w, 0, w])
+          for (const o of [-h, 0, h]) {
+            const g = c.createRadialGradient(x + a, y + o, 0, x + a, y + o, r);
+            (g.addColorStop(0, `rgba(${k},${al})`), g.addColorStop(1, `rgba(${k},0)`), (c.fillStyle = g), c.fillRect(x + a - r, y + o - r, r * 2, r * 2));
+          }
+      }
+    };
+    man(110, 20, 70, ['108,68,44', '160,116,84', '126,82,56'], 0.3);
+    if (tr) {
+      for (const f of [0.28, 0.72]) {
+        const g = c.createLinearGradient((f - 0.12) * w, 0, (f + 0.12) * w, 0);
+        (g.addColorStop(0, 'rgba(178,138,106,0)'), g.addColorStop(0.3, 'rgba(178,138,106,.62)'), g.addColorStop(0.7, 'rgba(178,138,106,.62)'), g.addColorStop(1, 'rgba(178,138,106,0)'), (c.fillStyle = g), c.fillRect((f - 0.12) * w, 0, 0.24 * w, h));
+        // risco do pneu
+        for (let i = 0; i < 130; i++) ((c.fillStyle = `rgba(92,46,26,${0.1 + R_() * 0.16})`), c.fillRect((f - 0.07 + R_() * 0.14) * w, R_() * h, 3, 26 + R_() * 60));
+      }
+    }
+    // cascalho: solto no meio e nas beiras, pouco na trilha
+    for (let i = 0; i < 5200; i++) {
+      const x = R_(),
+        t = tr ? Math.min(1, Math.min(Math.abs(x - 0.28), Math.abs(x - 0.72)) / 0.13) : 0.7;
+      if (R_() > 0.25 + t * 0.75) continue;
+      const q = 1 + R_() * 2.6;
+      ((c.fillStyle = ['#a58a72', '#7d6a5b', '#c2ab92', '#5f3a26', '#b3805c'][(R_() * 5) | 0]), (c.globalAlpha = 0.35 + R_() * 0.5), c.fillRect(x * w, R_() * h, q, q * 0.8));
+    }
+    c.globalAlpha = 1;
+    // capim falhado no meio
+    if (tr) for (let i = 0; i < 170; i++) ((c.fillStyle = `rgba(${R_() < 0.5 ? '104,118,56' : '126,132,70'},.55)`), c.fillRect((0.44 + R_() * 0.12) * w, R_() * h, 3, 7 + R_() * 6));
   }
   const buf = () => ({ v: [], n: [], u: [], c: [], ix: [] }),
     // quadrilatero a,b,c,d no sentido anti-horario visto de fora
@@ -524,6 +563,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
   function corChao(x, z, u, inc) {
     const S_ = chaoS(x, z);
     if (matoS(x, z)) return MATO;
+    const ro = RO.corEm(x, z);
+    if (ro) return ro;
     if (S_ >= 0) return S_ == 2 ? GRM : PATIO;
     if (D.sadia && hy(x - D.sadia[0], z - D.sadia[1]) < 270) return CALC;
     const c = hy(x - D.c[0], z - D.c[1]);
@@ -748,12 +789,14 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       z0 = j * T,
       cidL = (a, b) => hy(a * T + 128 - D.c[0], b * T + 128 - D.c[1]) < 1500 || lote(a * T + 128, b * T + 128) < 300,
       cid = cidL(i, j),
-      gro = cid ? [cidL(i - 1, j), cidL(i + 1, j), cidL(i, j - 1), cidL(i, j + 1)].map(v => !v) : [0, 0, 0, 0], // vizinho de malha grossa
+      fin = (a, b) => cidL(a, b) || RO.F.some(f => Math.abs(f.cx - a * T - 128) < f.r + 128 && Math.abs(f.cz - b * T - 128) < f.r + 128),
+      gro = fin(i, j) ? [fin(i - 1, j), fin(i + 1, j), fin(i, j - 1), fin(i, j + 1)].map(v => !v) : [0, 0, 0, 0], // vizinho de malha grossa
       naBorda = (x, z, f) => (gro[0] && x < x0 + f) || (gro[1] && x > x0 + T - f) || (gro[2] && z < z0 + f) || (gro[3] && z > z0 + T - f),
-      C = cid ? 8 : 16,
+      C = cid || RO.F.some(f => Math.abs(f.cx - x0 - 128) < f.r + 128 && Math.abs(f.cz - z0 - 128) < f.r + 128) ? 8 : 16,
       N = T / C,
-      B = { solo: buf(), dois: buf(), casa: buf(), apto: buf(), loja: buf(), galp: buf(), telha: buf(), rod: buf(), cz: buf(), ter: buf(), faixa: buf(), a18: buf(), chao: buf() },
+      B = { solo: buf(), dois: buf(), casa: buf(), apto: buf(), loja: buf(), galp: buf(), telha: buf(), rod: buf(), cz: buf(), ter: buf(), tep: buf(), faixa: buf(), a18: buf(), chao: buf() },
       R0 = sorte(i * 7919 + j * 104729 + 11);
+    RO.materiais({ solo: M.solo, dois: M.dois, galp: M.galp, telha: M.telha, casa: M.casa, tep: M.tep, chao: M.chao, agua: M.agua });
     const usa = { get u() { return S.u; } };
     // terreno
     {
@@ -779,6 +822,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
           const dg = (naBorda(x, z, 0.1) ? 16 : C) * 1.45;
           S.b && us >= alc && us < dg && (y = Math.min(y, S.h - 0.45 + (0.42 * dg) / (dg - us)));
           noF(x, z) < 1 && (y = D.fab[4] - 0.3);
+          RO.em(x, z, 1) && (y -= 0.3);
           x > LOTE[0] + 3 && x < 12 && z > -44 && z < 16 && (y = -1.6);
           h[b * (N + 1) + a] = y;
           (v.push(x, y + CH - 0.05, z), u.push(x / 7, z / 7), n.push(nx / l, 8 / l, nz / l), c.push(...corChao(x, z, us, hy(nx, nz) / 8)));
@@ -830,13 +874,30 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       const x = x0 + R0() * T,
         z = z0 + R0() * T,
         y = chao(x, z);
-      if (S.u < 7 || lote(x, z) < 8 || noF(x, z) < 3 || naPlanta(x, z) || naRotula(x, z) || y < D.agua + 1 || dentro(x, z, 3)) continue;
+      if (S.u < 7 || lote(x, z) < 8 || noF(x, z) < 3 || RO.em(x, z, 3) || RO.entrada(x, z, 4) || RO.lavoura(x, z, 2) || naPlanta(x, z) || naRotula(x, z) || y < D.agua + 1 || dentro(x, z, 3)) continue;
       if (lagoS(x, z)) continue;
       const ms = matoS(x, z),
         m = ms || mato(x, z);
       if (!m && R0() > (cid ? 0.35 : 0.3)) continue;
       m && R0() < 0.22 ? arauc(d, x, y + CH, z, 0.8 + R0() * 0.6, R0) : av.push([x, z, (m ? 1.1 : 0.8) + R0() * 0.8, y]);
     }
+    if (!cid) {
+      const L = [],
+        ps = LEVE ? 11 : 8;
+      for (let a = ps / 2; a < T; a += ps)
+        for (let b = ps / 2; b < T; b += ps) {
+          const x = x0 + a + (R0() - 0.5) * ps,
+            z = z0 + b + (R0() - 0.5) * ps;
+          if (!(mato(x, z) || hy(nat(x - 4, z) - nat(x + 4, z), nat(x, z - 4) - nat(x, z + 4)) / 8 > 0.42)) continue;
+          const y = chao(x, z);
+          if (S.u < 5.5 || y < D.agua + 1 || RO.em(x, z, 5) || RO.entrada(x, z, 5) || RO.lavoura(x, z, 3) || dentro(x, z, 3) || naPlanta(x, z) || naRotula(x, z)) continue;
+          L.push([x, y + CH, z, 0.85 + R0() * 0.6, R0() * 6.28, R0()]);
+        }
+      (yield, RO.mata(L, g));
+      yield;
+    }
+    for (const f of RO.F) if (Math.floor(f.cx / T) == i && Math.floor(f.cz / T) == j) (RO.faz(f, g, av, chao), yield);
+    for (const l of RO.V) if (Math.floor(l.cx / T) == i && Math.floor(l.cz / T) == j) (RO.planta(l, g, chao), yield);
     av.length && g.add(k_WS(av, CH));
     yield;
     if (!d.vazio) {
@@ -919,14 +980,19 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       b0 = Math.floor((n.z - RA) / G_),
       N = Math.ceil((2 * RA) / G_) + 1,
       F_ = new Float32Array((N + 1) * (N + 1)),
-      m = rs.every(([r]) => r.t) ? B.ter : B.cz,
+      m = n.mix || rs.every(([r]) => r.t) ? B.tep : B.cz,
+      asf = n.mix ? rs.map(([r], k) => (r.t ? -1 : k)).filter(k => k >= 0) : null, // o asfalto passa por cima
       cal = cidC(n.x, n.z) && !n.b.every(b => b.r.k == 0),
       id = new Map(),
       pt = [],
       vert = (k, X, Z, borda) => {
         let i = id.get(k);
         if (i == null) {
-          const y = chao(X, Z) + CH + 0.03;
+          let y = chao(X, Z) + CH + 0.03;
+          if (asf) {
+            f(X, Z);
+            asf.some(k => D_[k][0] < 0.1) && (y -= 0.12);
+          }
           i = m.v.length / 3;
           (m.v.push(X, y, Z), m.n.push(0, 1, 0), m.u.push(X / 9, Z / 9), id.set(k, i));
           borda && (pt[i] = [X, y, Z]);
@@ -959,6 +1025,10 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
         const c = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]],
           v = c.map(([p, q]) => F_[q * (N + 1) + p]);
         if (v.every(k => k >= 0)) continue;
+        if (asf) {
+          f(cx, cz);
+          if (asf.some(k => D_[k][0] < -1.8)) continue;
+        }
         const o = [],
           x_ = [];
         for (let k = 0; k < 4; k++) {
@@ -988,7 +1058,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       }
       ++c_ % 3 == 0 && (yield);
     }
-    pintura(n, B);
+    n.mix || n.b.every(b => b.r.t) || pintura(n, B);
   }
   const cidC = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1500,
     emLote = (x, z) => x < 17.4 && z > -34 && z < 14,
@@ -1112,7 +1182,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       d = hy(P[b] - P[a], P[b + 1] - P[a + 1]) || 1;
     return [(P[b] - P[a]) / d, (P[b + 1] - P[a + 1]) / d];
   };
-  const     BAR = cor('#8d5b38'),
+  const     BAR = cor('#87603f'),
     CAL = cor('#b3afa3'),
     GUIA = cor('#d3d0c6'),
     ACO = cor('#a9b0b3'),
@@ -1165,7 +1235,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       gira = Math.abs(Math.atan2(ta[0] * tb[1] - ta[1] * tb[0], ta[0] * tb[0] + ta[1] * tb[1])),
       dc = hy(s.x - D.c[0], s.z - D.c[1]),
       rod = r.k == 0 || dc > 1500,
-      viz = r.no.filter(n => n.c > cA - n.R - 8 && n.c < cB + n.R + 8);
+      viz0 = r.no.filter(n => n.c > cA - n.R - 8 && n.c < cB + n.R + 8),
+      viz = r.t ? viz0 : viz0.filter(q => !q.n.mix);
     // onde partir: curva, borda do cruzamento e fim da faixa pintada
     const cor_ = new Set([0, 1]),
       marca = c => c > cA + 0.2 && c < cB - 0.2 && cor_.add((c - cA) / len),
@@ -1207,8 +1278,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       }
     }
     // beira: acostamento e barranco colados no relevo
-    const O = [-0.12, rod ? 1.6 : 2.4, (Cb + 2) * 0.55 - 0.6, Cb + 4],
-      perto = viz.length || s.junto > 0 || (s.junto == null && (s.junto = Math.min(...[[0, 1], [0, -1], [1, 1], [1, -1]].map(([t, l]) => (([x, , z]) => outra(x, z, r, cA + t * len))(pt(t, l * (r.w + 9), 0)))) < 12 ? 1 : 0)),
+    const O = [-0.12, r.t ? 1.1 : rod ? 1.6 : 2.4, (Cb + 2) * 0.55 - 0.6, Cb + 4],
+      perto = viz0.length || s.junto > 0 || (s.junto == null && (s.junto = Math.min(...[[0, 1], [0, -1], [1, 1], [1, -1]].map(([t, l]) => (([x, , z]) => outra(x, z, r, cA + t * len))(pt(t, l * (r.w + 9), 0)))) < 12 ? 1 : 0)),
       n = Math.max(perto ? Math.ceil(len / 3.2) : 1, Math.ceil(gira / 0.15));
     for (const L of [-1, 1]) {
       const fila = t => {
@@ -1260,12 +1331,19 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
               l = hy(nx, 8, nz),
               q = corT(p[0], p[2], C),
               // barranco alto mostra terra roxa, aos poucos e so no meio dele
-              x = (p == c || p == d) && k == 1 && !cid && !perto ? sv(((p.sobe || 0) - 1.3) / 2.6) * (0.55 + 0.25 * Math.sin(p[0] / 9 + p[2] / 6)) : 0;
+              x = r.t && (k == 0 || (k == 1 && (p == a || p == b)))
+                ? k == 0 && (p == a || p == b) ? 0.95 : 0.55 + 0.3 * Math.sin(p[0] / 3.1 + p[2] / 2.3)
+                : (p == c || p == d) && k == 1 && !cid && (!perto || r.t) ? sv(((p.sobe || 0) - (r.t ? 0.5 : 1.3)) / (r.t ? 1.8 : 2.6)) * (0.6 + 0.3 * Math.sin(p[0] / 9 + p[2] / 6)) : 0;
             (V.v.push(p[0], p[1], p[2]), V.n.push(nx / l, 8 / l, nz / l), V.u.push(p[0] / 7, p[2] / 7), V.c.push(q[0] + (BAR[0] - q[0]) * x, q[1] + (BAR[1] - q[1]) * x, q[2] + (BAR[2] - q[2]) * x));
           }
           V.ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
         }
         A_ = B_;
+      }
+      if (r.t && !perto && Math.imul((r.i * 37 + Math.floor(cA / 70)) * 2 + (L > 0 ? 1 : 0), 2654435761) >>> 0 < 1.7e9) {
+        const a = pt(0, (r.w + 3.1) * L, 0),
+          b = pt(1, (r.w + 3.1) * L, 0);
+        [a, b].every(p => !RO.em(p[0], p[2], 2) && !RO.entrada(p[0], p[2], 5) && !RO.lavoura(p[0], p[2], 1) && outra(p[0], p[2], r) > 4) && RO.cercaChao(B.dois, [a[0], a[2]], [b[0], b[2]], chao);
       }
       // guard-rail: chapa de dupla onda fina, poste a cada 4 m e ponta deitada no chao
       if (r.k < 3 && !r.t && trilho(r, s.i, L)) {
@@ -1498,6 +1576,19 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
         y = b.y0 + CH + (b.t == 2 ? altura(b) - 1.4 : b.f > 1 || b.t == 5 ? 3.45 : 2.75);
       L.push({ t: b.n.toUpperCase(), x, y: b.t == 5 ? y + 2 : y, z, a: an, w, h: /Copérdia/.test(b.n) ? 1.9 : 0.95, c: /Copérdia/.test(b.n) ? ['#17703f', '#fff'] : [['#b5271c', '#fff'], ['#1f4f8c', '#fff'], ['#f3d03e', '#2a2413'], ['#1f6b45', '#fff'], ['#f4f1e6', '#7a1f1a'], ['#22282c', '#f3efe4']][b.i % 6], j: b.i });
     }
+    // nome da linha onde ela comeca, em tabua, virado para quem vem pela outra estrada
+    for (const { x: nx, z: nz, b: rs } of q.j)
+      for (const { r, d, c: cn } of rs) {
+        if (!r.t || !/^Linha /.test(r.n) || rs.filter(k => k.r.n == r.n).length > 1) continue;
+        const [X_, Z_, tx, tz] = naRua(r, cn + d * (raio(r, cn) + 5)),
+          x = X_ - tz * d * (r.w + 2.6),
+          z = Z_ + tx * d * (r.w + 2.6);
+        if (outra(x, z, r) < 1.5 || emMiolo(x, z, 1) || RO.em(x, z, 1) || RO.entrada(x, z, 2)) continue;
+        const m = placaE(tex, { w: Math.max(3, r.n.length * 0.2), hr: 0.62, pe: 1.35, linhas: [[r.n.toUpperCase()]], madeira: 1 });
+        (m.position.set(x, chao(x, z) + CH, z), (m.rotation.y = Math.atan2(-tx * d, -tz * d)), g.add(m));
+        (RO.tab ||= []).push([r.n, x, z, tx * d, tz * d]);
+        m.traverse(k => k.isMesh && k.material.map && (k.userData.lixo = 1));
+      }
     // nome da rua nas esquinas
     const vi = new Set();
     for (const { i: id, x: nx, z: nz, b: rs } of q.j)
@@ -1630,6 +1721,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
         Y = y + CH + h;
       quad(B, ...c.map(p => [p[0], Y, p[1]]), k);
     }
+    for (const f of RO.F) if (Math.floor(f.cx / T) == i && Math.floor(f.cz / T) == j) RO.longe(f, B);
     // estrada de longe: so a faixa
     for (const s of q.s) {
       if (s.r.k > 3) continue;
@@ -1667,7 +1759,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       G.remove(g);
       g.traverse(m => {
         if (!m.isMesh) return;
-        m.isInstancedMesh ? m.dispose() : m.geometry.dispose();
+        m.isInstancedMesh ? m.dispose() : m.userData.fixo || m.geometry.dispose();
         m.userData.lixo && (m.material.map && m.material.map.dispose(), m.material.dispose());
       });
     },
@@ -1922,7 +2014,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     cx = cv.getContext('2d');
     tel = document.createElement('div');
     tel.id = 'gpsG';
-    tel.style.cssText = 'position:fixed;inset:0;z-index:40;background:#16181af2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top,0) 8px env(safe-area-inset-bottom,0);box-sizing:border-box';
+    tel.style.cssText = 'position:fixed;inset:0;z-index:40;background:#0b1c1ef2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top,0) 8px env(safe-area-inset-bottom,0);box-sizing:border-box';
     tel.innerHTML = '<canvas style="border-radius:10px"></canvas><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px"></div><button class="l" style="min-height:42px;padding:6px 18px">Fechar o mapa</button><small style="opacity:.6;font-size:11px">© colaboradores do OpenStreetMap</small>';
     document.body.append(tel);
     cg2 = tel.firstChild;
@@ -1933,8 +2025,23 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       b.onclick = () => (vaiPara(d), (tR = 0), (tel.style.display = 'none'));
       ds.append(b);
     }
+    // linhas e granjas numa lista so, que sao muitas para botao
+    const se = document.createElement('select');
+    ((se.id = 'gpsL'), (se.style.cssText = 'min-height:38px;padding:4px 10px;font:700 14px/1.2 inherit;font-family:inherit;color:#fff;background:#1a4a4e;border:1px solid #ffffff55;border-radius:6px;max-width:240px'));
+    se.innerHTML = '<option value="">Linhas e granjas…</option>' + [['Comunidades', 3], ['Aviários', 0], ['Suínos', 1], ['Leite', 2]].map(([t, k]) => `<optgroup label="${t}">` + RO.F.filter(f => f.t == k).sort((a, b) => a.n.localeCompare(b.n)).map(f => `<option value="${f.i}">${f.n}</option>`).join('') + '</optgroup>').join('');
+    se.onchange = () => {
+      const f = RO.F[se.value];
+      if (!f || se.value === '') return;
+      const [x, z] = RO.mundo(f, f.ac, -f.g);
+      (vaiPara({ n: f.n, x, z }), (tR = 0), (tel.style.display = 'none'), (se.value = ''));
+    };
+    ds.prepend(se);
+    // deitado: uma fileira que corre de lado, para sobrar altura para o mapa
+    const vira = () => (ds.style.cssText = innerHeight < 480 ? 'display:flex;gap:6px;overflow-x:auto;max-width:100%;width:min(760px,96vw);-webkit-overflow-scrolling:touch;padding-bottom:4px' : 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px');
+    for (const b of ds.children) ((b.style.flex = '0 0 auto'), (b.style.whiteSpace = 'nowrap'));
+    vira();
     tel.children[2].onclick = () => (tel.style.display = 'none');
-    cv.onpointerdown = e => (e.preventDefault(), e.stopPropagation(), (tel.style.display = 'flex'), grande());
+    cv.onpointerdown = e => (e.preventDefault(), e.stopPropagation(), (tel.style.display = 'flex'), vira(), grande());
   }
   function fecha() {
     for (const i of ['gps', 'gpsG']) document.getElementById(i)?.remove();
@@ -1955,7 +2062,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       b = 1e9,
       c = -1e9,
       d = -1e9;
-    for (const [n, x, z] of D.l) if (!/Seara|Peritiba/.test(n)) { const p = pr(x, z); ((a = Math.min(a, p[0])), (c = Math.max(c, p[0])), (b = Math.min(b, p[1])), (d = Math.max(d, p[1]))); }
+    for (const [n, x, z] of [...D.l, ...RO.F.map(f => ['', f.cx, f.cz])]) if (!/Seara|Peritiba/.test(n)) { const p = pr(x, z); ((a = Math.min(a, p[0])), (c = Math.max(c, p[0])), (b = Math.min(b, p[1])), (d = Math.max(d, p[1]))); }
     ((a -= 1500), (c += 900), (b -= 600), (d += 500));
     const k = Math.min(W / (c - a), Hh / (d - b)),
       ox = (W - (c - a) * k) / 2 - a * k,
@@ -1981,6 +2088,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     }
     ((g.textAlign = 'center'), (g.font = '700 11px "Avenir Next",Arial'));
     const tx = (t, x, z, c_, dy = -7) => { const p = q(x, z); ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_), g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill(), g.strokeText(t, p[0], p[1] + dy), g.fillText(t, p[0], p[1] + dy)); };
+    for (const f of RO.F) { const p = q(f.cx, f.cz); ((g.fillStyle = ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t]), g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2)); }
     for (const [n, x, z] of D.l) /Seara|Peritiba/.test(n) || tx(n, x, z, '#fff');
     tx('Mecânica', 17, 0, '#ffb38a', 14);
     if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
@@ -2017,7 +2125,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     ((N.fillStyle = '#ff7a3c'), N.fillRect(-60, -40, 70, 54));
     if (rot.length > 1) for (const [c, w] of [['#0a0f10', 12], ['#f5c518', 7.5]]) ((N.strokeStyle = c), (N.lineWidth = w), N.beginPath(), rot.forEach((p, i) => (i ? N.lineTo(...p) : N.moveTo(...p))), N.stroke());
     N.restore();
-    (seta(N, E, E, 0, 13), N.beginPath(), N.arc(E, E, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#16181a'), N.stroke());
+    (seta(N, E, E, 0, 13), N.beginPath(), N.arc(E, E, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#0b1c1e'), N.stroke());
     const q = olha(C.X, C.Z, 1);
     q.b && q.u < 4 && q.b.r.n && (nome = q.b.r.n);
     if (nome) {
@@ -2051,12 +2159,17 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     // pista mais perto: d ate o eixo, u ate a beira
     pista(x, z) {
       const q = olha(x, z, 1);
-      return q.b ? { d: q.d, u: q.u, t: q.b.r.t, w: q.b.r.w, n: q.b.r.n, p: q.b.p } : { d: 1e9, u: 1e9 };
+      // patio e entrada da granja contam como linha de chao
+      const f = (!q.b || q.u > 0.4) && (RO.em(x, z) || RO.entrada(x, z, 1));
+      return f ? { d: 1, u: 0, t: 1, w: 4, n: f.n, p: 0 } : q.b ? { d: q.d, u: q.u, t: q.b.r.t, w: q.b.r.w, n: q.b.r.n, p: q.b.p } : { d: 1e9, u: 1e9 };
     },
     // altura da lombada debaixo da roda
     lomba(x, z) {
       const q = LO.length ? olha(x, z, 1).b : null;
       return q && q.l ? calombo(q.l, x, z) : 0;
+    },
+    get roca() {
+      return RO;
     },
     get lombadas() {
       return LO;
@@ -2131,6 +2244,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       pla && (pla.visible = hy(x - 900, z + 2420) < 1100);
       fab && (fab.visible = hy(x - D.fab[0], z - D.fab[1]) < 900);
       monta1(x, z, LEVE ? 3 : 4);
+      const ag = performance.now();
+      ((RO.arco = RO.passo(x, z, Math.min(0.1, (ag - (RO.ag || ag)) / 1e3), G, noite())), (RO.ag = ag));
     },
     desliga() {
       ((ativo = 0), (G.visible = false), fecha(), vaiPara(null));

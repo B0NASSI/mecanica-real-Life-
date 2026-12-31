@@ -677,7 +677,7 @@ export function criaEstrada(X) {
     bt.id = 'fmt';
     bt.textContent = 'Freio motor';
     bt.style.cssText =
-      'position:fixed;z-index:4;width:66px;height:50px;min-height:0;padding:2px 6px;border-radius:12px;border:2px solid #efe6d055;background:#16181ad0;color:#efe6d0;font:700 14px/1.05 "Barlow Condensed","Avenir Next",sans-serif;box-shadow:0 4px 12px #0009;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+      'position:fixed;z-index:4;width:66px;height:50px;min-height:0;padding:2px 6px;border-radius:12px;border:2px solid #efe6d055;background:#0b1c1ed0;color:#efe6d0;font:700 14px/1.05 "Barlow Condensed","Avenir Next",sans-serif;box-shadow:0 4px 12px #0009;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
     bt.onpointerdown = e => (e.preventDefault(), liga(!fm));
     document.body.append(bt);
     lugar();
@@ -686,8 +686,8 @@ export function criaEstrada(X) {
     fm = v ? 1 : 0;
     ef('encaixa');
     if (!bt) return;
-    bt.style.background = fm ? '#fcc60a' : '#16181ae0';
-    bt.style.color = fm ? '#14100a' : '#f3f3ef';
+    bt.style.background = fm ? '#f5b91f' : '#0b1c1ee0';
+    bt.style.color = fm ? '#14100a' : '#f4ead2';
   }
   function lugar() {
     if (!bt) return;

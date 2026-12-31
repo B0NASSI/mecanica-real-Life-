@@ -224,12 +224,12 @@ gl_FragColor=vec4(o,1.);}`,
     else alta = 0;
   }
   function monta() {
-    const b = 'pointer-events:auto;width:54px;height:54px;min-height:0;min-width:0;padding:0;border-radius:50%;border:2px solid #f3f3ef55;background:#16181ad0;color:#f3f3ef;box-shadow:0 4px 12px #0009;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none',
+    const b = 'pointer-events:auto;width:54px;height:54px;min-height:0;min-width:0;padding:0;border-radius:50%;border:2px solid #f4ead255;background:#0b1c1ed0;color:#f4ead2;box-shadow:0 4px 12px #0009;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none',
       sv = p => `<svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none">${p}</svg>`;
     ui = document.createElement('div');
     ui.id = 'bzf';
     ui.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none';
-    ui.innerHTML = `<div id="bzP" style="position:absolute;display:flex;flex-direction:column;gap:10px"><button id="bzF" aria-label="Luz alta" style="${b}">${sv('<path d="M13 5c5 0 8 3 8 7s-3 7-8 7c-1.6-4.6-1.6-9.4 0-14z"/><path d="M9 6H2.5M8.3 10H2.5M8.3 14H2.5M9 18H2.5"/>')}<i style="display:none;position:absolute;left:44px;margin-top:34px;min-width:20px;height:20px;border-radius:5px;background:#f3f3ef;color:#16181a;font:700 13px/20px Barlow,Arial;text-align:center;pointer-events:none">L</i></button><button id="bzB" aria-label="Buzina" style="${b}">${sv('<path d="M3 10v4M3 12h4.5C12 12 16 9.500 18 6v12c-2-3.500-6-6-10.500-6"/><path d="M20.800 9.500c.8 1.500.8 3.500 0 5"/><path d="M7.500 12v5h3.500v-4.400"/>')}<i style="display:none;position:absolute;left:44px;margin-top:34px;min-width:20px;height:20px;border-radius:5px;background:#f3f3ef;color:#16181a;font:700 13px/20px Barlow,Arial;text-align:center;pointer-events:none">H</i></button></div><div id="bzH" style="position:absolute;left:calc(16px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 204 : 266}px + env(safe-area-inset-top,0px));color:#fff;font:700 17px 'Barlow Condensed','Arial Narrow',Arial;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000a"></div>`;
+    ui.innerHTML = `<div id="bzP" style="position:absolute;display:flex;flex-direction:column;gap:10px"><button id="bzF" aria-label="Luz alta" style="${b}">${sv('<path d="M13 5c5 0 8 3 8 7s-3 7-8 7c-1.6-4.6-1.6-9.4 0-14z"/><path d="M9 6H2.5M8.3 10H2.5M8.3 14H2.5M9 18H2.5"/>')}<i style="display:none;position:absolute;left:44px;margin-top:34px;min-width:20px;height:20px;border-radius:5px;background:#f4ead2;color:#0b1c1e;font:700 13px/20px Barlow,Arial;text-align:center;pointer-events:none">L</i></button><button id="bzB" aria-label="Buzina" style="${b}">${sv('<path d="M3 10v4M3 12h4.5C12 12 16 9.500 18 6v12c-2-3.500-6-6-10.500-6"/><path d="M20.800 9.500c.8 1.500.8 3.500 0 5"/><path d="M7.500 12v5h3.500v-4.400"/>')}<i style="display:none;position:absolute;left:44px;margin-top:34px;min-width:20px;height:20px;border-radius:5px;background:#f4ead2;color:#0b1c1e;font:700 13px/20px Barlow,Arial;text-align:center;pointer-events:none">H</i></button></div><div id="bzH" style="position:absolute;left:calc(16px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 204 : 266}px + env(safe-area-inset-top,0px));color:#fff;font:700 17px 'Barlow Condensed','Arial Narrow',Arial;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000a"></div>`;
     document.body.append(ui);
     const seg = (id, f) => {
       const e = ui.querySelector(id);
@@ -446,7 +446,7 @@ gl_FragColor=vec4(o,1.);}`,
       ui.style.visibility = R.pausa ? 'hidden' : '';
       R.pausa && (segB || alta) && solta();
     }
-    if (ui && ui.al != al) ((ui.al = al), (ui.querySelector('#bzF').style.background = al ? '#2f6fe0' : '#16181ad0'));
+    if (ui && ui.al != al) ((ui.al = al), (ui.querySelector('#bzF').style.background = al ? '#2f6fe0' : '#0b1c1ed0'));
   }
   return {
     passo,

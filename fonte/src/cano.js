@@ -129,8 +129,8 @@ export function criaCano(X) {
   function manivela(id, nome, lado) {
     const e = document.createElement('div');
     e.id = id;
-    e.innerHTML = `<svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="52" fill="#16181acc" stroke="#f3f3ef" stroke-width="5"/><g class="gi"><path d="M0-50V50M-50 0H50" stroke="#f3f3ef" stroke-width="5"/><circle r="10" fill="#f3f3ef"/><circle cy="-38" r="13" fill="#fcc60a" stroke="#16181a" stroke-width="3"/></g></svg><b>${nome}</b>`;
-    e.style.cssText = `position:fixed;z-index:6;${lado}:calc(14px + env(safe-area-inset-${lado},0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:var(--mv);touch-action:none;text-align:center;color:#f3f3ef;font:700 16px/1.2 "Barlow Condensed",sans-serif;text-shadow:0 1px 3px #000;user-select:none;-webkit-user-select:none`;
+    e.innerHTML = `<svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="52" fill="#0b1c1ecc" stroke="#f4ead2" stroke-width="5"/><g class="gi"><path d="M0-50V50M-50 0H50" stroke="#f4ead2" stroke-width="5"/><circle r="10" fill="#f4ead2"/><circle cy="-38" r="13" fill="#f5b91f" stroke="#0b1c1e" stroke-width="3"/></g></svg><b>${nome}</b>`;
+    e.style.cssText = `position:fixed;z-index:6;${lado}:calc(14px + env(safe-area-inset-${lado},0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:var(--mv);touch-action:none;text-align:center;color:#f4ead2;font:700 16px/1.2 "Barlow Condensed",sans-serif;text-shadow:0 1px 3px #000;user-select:none;-webkit-user-select:none`;
     let u = null;
     const gi = e.querySelector('.gi'),
       an = v => {
@@ -155,7 +155,7 @@ export function criaCano(X) {
     ui.id = 'canoui';
     document.body.classList.add('cano');
     ui.style.cssText = `--mv:${Math.round(Math.min(150, innerWidth * 0.36, innerHeight * 0.4))}px`;
-    ui.innerHTML = `<p id="cndi" style="position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));width:min(360px,calc(100vw - 32px));margin:0;padding:9px 14px;border-radius:12px;background:#16181ae0;color:#f3f3ef;font:600 17px/1.25 'Barlow Condensed',sans-serif;text-align:center"></p><div style="position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(${innerHeight > innerWidth ? 'var(--mv) + 48px' : '16px'} + env(safe-area-inset-bottom,0px));display:grid;gap:8px;width:${innerHeight > innerWidth ? 'min(250px,64vw)' : 'min(190px,30vw)'}"><button id="cnab" class="a" disabled style="min-height:52px">Descarregar</button><button id="cnsa" style="min-height:44px">Recolher</button></div>`;
+    ui.innerHTML = `<p id="cndi" style="position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));width:min(360px,calc(100vw - 32px));margin:0;padding:9px 14px;border-radius:12px;background:#0b1c1ee0;color:#f4ead2;font:600 17px/1.25 'Barlow Condensed',sans-serif;text-align:center"></p><div style="position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(${innerHeight > innerWidth ? 'var(--mv) + 48px' : '16px'} + env(safe-area-inset-bottom,0px));display:grid;gap:8px;width:${innerHeight > innerWidth ? 'min(250px,64vw)' : 'min(190px,30vw)'}"><button id="cnab" class="a" disabled style="min-height:52px">Descarregar</button><button id="cnsa" style="min-height:44px">Recolher</button></div>`;
     const m1 = manivela('mvA', 'Altura', 'left'),
       m2 = manivela('mvG', 'Giro', 'right');
     (ui.append(m1.e, m2.e), document.body.append(ui), (ui.m = [m1, m2]));

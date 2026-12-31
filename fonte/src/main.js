@@ -3306,7 +3306,7 @@ function gira(x) {
   eng.est = est(c, canc);
 }
 function relogio(x, cx, cy, r, v, mx, n, u, red) {
-  ((x.fillStyle = '#16181ae8'),
+  ((x.fillStyle = '#0b1c1ee8'),
     x.beginPath(),
     x.arc(cx, cy, r, 0, 7),
     x.fill(),
@@ -4218,7 +4218,7 @@ async function mapaNovo(volta) {
   if (irMapa) return;
   irMapa = 1;
   let q = document.createElement('div');
-  q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#16181a;color:#efe6d0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:20px;padding:20px';
+  q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b1c1e;color:#efe6d0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:20px;padding:20px';
   q.textContent = 'Montando Conc\xF3rdia...';
   document.body.append(q);
   let ok = 0;
