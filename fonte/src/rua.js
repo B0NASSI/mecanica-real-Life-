@@ -4265,7 +4265,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   // freio de parada: tecla P ou o botao na tela
   function freioP(v = !pk) {
     if (!oe) return;
-    ((pk = v ? 1 : 0), oe.ef(pk ? 'pancada' : 'encaixa', { g: 0.3 }), pintaP());
+    ((pk = v ? 1 : 0), DIESEL(oe.c.t) && oe.c.mod != 'valmet' ? oe.ef('estaciona', { solta: !pk }) : oe.ef(pk ? 'chave' : 'encaixa', { n: 4 }), pintaP());
   }
   function pintaP() {
     bP && ((bP.style.background = pk ? '#d8412f' : '#0b1c1ee0'), (bP.style.color = pk ? '#fff' : '#f4ead2'));

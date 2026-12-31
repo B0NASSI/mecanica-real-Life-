@@ -199,6 +199,19 @@ export function criaNucleo(sr) {
     chiado(o) { grao('r', 0, 0.3, 0.5 * (o.g || 0.6), o.f || 4200, o.f || 4200, 0.8, 0.04, 1); },
     // freio a ar: a válvula solta a pressão
     ar(o) { const g = o.g || 0.6; grao('r', 0, 0.05, 0.9 * g, 1500, 900, 1.2, 0.003); grao('r', 0, 0.42, 1.0 * g, 5200, 3600, 0.7, 0.01, 1); grao('r', 0.02, 0.62, 0.45 * g, 2600, 1700, 0.9, 0.02); },
+    // freio de estacionamento a ar. Puxou: o botao estala e o ar das molas sai de uma vez, "pssshhh", e vai morrendo. Soltou: enche de novo, curto e mais baixo
+    estaciona(o) {
+      if (o.solta) {
+        grao('r', 0, 0.018, 0.6, 1500, 0, 2); grao('t', 0, 0.05, 0.3, 240, 160);
+        grao('r', 0.03, 0.3, 0.5, 3000, 4600, 0.7, 0.05, 1); grao('r', 0.03, 0.26, 0.25, 1300, 1900, 0.9, 0.05, 1);
+        grao('t', 0.3, 0.08, 0.35, 130, 80); return;
+      }
+      grao('r', 0, 0.02, 0.9, 1700, 0, 2); grao('t', 0, 0.05, 0.4, 270, 170);
+      grao('r', 0.03, 0.16, 1.1, 1300, 700, 0.8, 0.004);
+      grao('r', 0.03, 1.8, 1.4, 4600, 2700, 0.5, 0.006); grao('r', 0.03, 1.4, 0.7, 7600, 5000, 0.6, 0.006); grao('r', 0.03, 1.3, 0.8, 2100, 1300, 0.8, 0.01);
+      grao('t', 0.2, 0.12, 0.5, 105, 62);
+      grao('r', 1.55, 0.07, 0.2, 5200, 3600, 0.9, 0.004);
+    },
     // sangria: a bombinha manual da alimentadora
     bombinha() { grao('r', 0, 0.05, 0.3, 900, 600, 1.5, 0.01); grao('t', 0.02, 0.05, 0.25, 240, 170); grao('r', 0.09, 0.06, 0.2, 2400, 1700, 1.2, 0.01); },
     clac() { grao('r', 0, 0.02, 0.8, 1300, 0, 2); grao('t', 0, 0.05, 0.45, 260, 170); grao('t', 0, 0.045, 0.14, 1750); },
