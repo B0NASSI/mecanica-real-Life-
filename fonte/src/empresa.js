@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const KEY = 'mrlife-emp',
   PI = Math.PI,
-  PAD = { n: 'Rodo Panorama', d: 0, c: 0, l: 0, i: '' };
+  PAD = { n: 'Rodo Panorama', d: 0, c: 0, l: 0, k: 0, i: '' };
 // fundo, letra, destaque
 export const CORES = [
   ['Azul', '#1f4f8f', '#ffffff', '#f0b429'],
@@ -68,7 +68,7 @@ export const DESENHOS = [
   }],
 ];
 let foto = null; // logo enviada pela pessoa
-const norma = e => ({ n: limpo(e && e.n).trim() || PAD.n, d: num(e && e.d, DESENHOS.length), c: num(e && e.c, CORES.length), l: num(e && e.l, LETRAS.length), i: (e && /^data:image\/(png|jpeg|webp);base64,/.test(e.i || '') && e.i) || '' });
+const norma = e => ({ n: limpo(e && e.n).trim() || PAD.n, d: num(e && e.d, DESENHOS.length), c: num(e && e.c, CORES.length), l: num(e && e.l, LETRAS.length), k: e && e.k ? 1 : 0, i: (e && /^data:image\/(png|jpeg|webp);base64,/.test(e.i || '') && e.i) || '' });
 let tem = 0;
 export const EMP = (() => {
   try {
@@ -80,7 +80,10 @@ export const EMP = (() => {
   }
 })();
 const VIVA = new Map();
+// adesivo do proprio jogador: um material so, que liga e desliga pela opcao
+let mV = null;
 function redesenha() {
+  mV && (mV.visible = !!EMP.k);
   for (const v of VIVA.values()) (v.c.clearRect(0, 0, v.w, v.h), v.f(v.c, v.w, v.h, EMP), (v.t.needsUpdate = !0));
 }
 const abreFoto = () => {
@@ -116,10 +119,10 @@ export function muda(o) {
   }
 }
 // jogo carregado de outro aparelho traz a empresa junto, sem a foto
-export const leva = () => ({ n: EMP.n, d: EMP.d, c: EMP.c, l: EMP.l });
+export const leva = () => ({ n: EMP.n, d: EMP.d, c: EMP.c, l: EMP.l, k: EMP.k });
 export const traz = e => e && !tem && muda(e);
-// pela internet: nome e tres numeros
-export const codigo = fr => [fr, EMP.n.slice(0, Math.max(0, 33 - fr.length)), EMP.d, EMP.c, EMP.l].join();
+// pela internet: nome e tres numeros, so quando a pessoa quer a logo no caminhao
+export const codigo = fr => !EMP.k ? fr : [fr, EMP.n.slice(0, Math.max(0, 33 - fr.length)), EMP.d, EMP.c, EMP.l].join();
 export const doCodigo = L => (L[0] ? norma({ n: L[0], d: +L[1], c: +L[2], l: +L[3] }) : null);
 
 export function desenho(c, x, y, l, e = EMP) {
@@ -160,7 +163,12 @@ export function cartao(c, W, H, e = EMP, sub = 'CONC\u00d3RDIA - SC') {
   (desenho(c, W / 2, H * 0.32, H * 0.5, e), (c.textAlign = 'center'), (c.textBaseline = 'middle'), (c.fillStyle = t), escreve(c, e.n.toUpperCase(), W / 2, H * 0.72, W * 0.92, H * 0.25, e));
   ((c.fillStyle = a), escreve(c, sub, W / 2, H * 0.905, W * 0.8, H * 0.12, { ...e, l: 0 }));
 }
-export const placaLado = (c, W, H, e) => faixa(c, W, H, e, 'CONC\u00d3RDIA - SC');
+// placa do lado do bau: com a logo ligada usa as cores dela, senao so o nome
+export const placaLado = (c, W, H, e) => {
+  if (e.k) return faixa(c, W, H, e, 'CONC\u00d3RDIA - SC');
+  ((c.fillStyle = '#eceadf'), c.fillRect(0, 0, W, H), (c.fillStyle = '#2b3338'), (c.textAlign = 'center'), (c.textBaseline = 'middle'));
+  (escreve(c, e.n.toUpperCase(), W / 2, H * 0.36, W * 0.94, H * 0.4, { l: 0 }), escreve(c, 'CONC\u00d3RDIA - SC', W / 2, H * 0.76, W * 0.7, H * 0.24, { l: 0 }));
+};
 
 /* ---- adesivo das portas ---- */
 const LUG = new Map(),
@@ -211,14 +219,16 @@ export function adesivo(id, e) {
   const l = LUG.get(id);
   if (!l) return null;
   const g = new THREE.Group(),
-    m = new THREE.MeshStandardMaterial({ map: e ? cria(320, 128, cartaoP, e).t : viva('porta', 512, 205, cartaoP), roughness: 0.42, transparent: !0, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2 });
+    novo = () => new THREE.MeshStandardMaterial({ map: e ? cria(320, 128, cartaoP, e).t : viva('porta', 512, 205, cartaoP), roughness: 0.42, transparent: !0, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2 }),
+    m = e ? novo() : (mV ||= novo());
+  e || (mV.visible = !!EMP.k);
   gP ||= new THREE.PlaneGeometry(1, AD);
   for (const s of [1, -1]) {
     const k = new THREE.Mesh(gP, m),
       q = l.L[s];
     (k.position.set(...q.p), k.scale.setScalar(l.w), (k.rotation.order = 'YXZ'), k.rotation.set(-q.rx, s > 0 ? -q.ry : PI + q.ry, 0), (k.name = 'emp'), (k.raycast = () => {}), g.add(k));
   }
-  ((g.name = 'empresa'), (g.userData.solta = () => (m.dispose(), e && m.map.dispose())));
+  ((g.name = 'empresa'), (g.userData.solta = () => e && (m.map.dispose(), m.dispose())));
   return g;
 }
 const cartaoP = (c, W, H, e) => {
@@ -256,6 +266,7 @@ export function telaEmpresa(X, volta) {
     <label class="l big w" for="emF" style="display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;margin-bottom:8px;position:relative" id="emL">Usar uma imagem minha</label><input id="emF" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><button id="emX" class="l w" style="margin-bottom:14px">Tirar a minha imagem</button>
     <div class="sec">Cores</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px">${CORES.map((k, i) => `<button id="ec${i}" class="it" aria-label="${k[0]}" style="${bt}height:48px;background:linear-gradient(100deg,${k[1]} 58%,${k[2]} 58% 80%,${k[3]} 80%)!important"></button>`).join('')}</div>
     <div class="sec">Letra</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">${LETRAS.map((k, i) => `<button id="el${i}" class="it" style="${bt}height:50px;display:flex;align-items:center;justify-content:center;font:${k[1](20).replace(/"/g, "'")}">${k[0]}</button>`).join('')}</div>
+    <div class="sec">Nos caminh\u00f5es</div><button id="emK" class="it" style="padding:12px;margin-bottom:14px"><div><b>Logo na porta dos meus caminh\u00f5es</b><small id="emKs"></small></div><b id="emKb"></b></button>
     <div class="pe g2"><button id="emP" class="l big w">Voltar ao padr\u00e3o</button><button id="emO" class="p big w">Pronto</button></div>`,
   );
   const $ = i => document.getElementById(i),
@@ -273,6 +284,8 @@ export function telaEmpresa(X, volta) {
       });
       CORES.forEach((_, i) => ($('ec' + i).style.outline = EMP.c == i ? '4px solid var(--am)' : 'none'));
       LETRAS.forEach((_, i) => ($('el' + i).style.outline = EMP.l == i ? '4px solid var(--am)' : 'none'));
+      ($('emKb').textContent = EMP.k ? 'Sim' : 'N\u00e3o');
+      $('emKs').textContent = EMP.k ? 'Os amigos da sala tamb\u00e9m veem. Toque para tirar' : 'Toque para colocar';
       ($('emX').style.display = EMP.i ? '' : 'none');
       $('emL').textContent = EMP.i ? 'Trocar a minha imagem' : 'Usar uma imagem minha';
     },
@@ -300,7 +313,7 @@ export function telaEmpresa(X, volta) {
       }),
       (m.src = u));
   };
-  const h = { emO: () => volta(), emX: () => poe({ i: '' }), emP: () => (muda(PAD), X.guarda && X.guarda(), telaEmpresa(X, volta)) };
+  const h = { emO: () => volta(), emX: () => poe({ i: '' }), emK: () => poe({ k: EMP.k ? 0 : 1 }), emP: () => (muda(PAD), X.guarda && X.guarda(), telaEmpresa(X, volta)) };
   DESENHOS.forEach((_, i) => (h['ed' + i] = () => poe({ d: i, i: '' })));
   CORES.forEach((_, i) => (h['ec' + i] = () => poe({ c: i })));
   LETRAS.forEach((_, i) => (h['el' + i] = () => poe({ l: i })));
