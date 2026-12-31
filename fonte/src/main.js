@@ -5406,8 +5406,11 @@ const SALA = criaSala({
   carro: () => ruaTela.c,
   naRua: () => mode == 'rua',
   modo(m) { mode == 'rua' ? VIDA.pausar(1) : ((mode = m), k_k6 && (k_Io = 0)); },
-  frete: o => VIDA.CG[o.c].n,
-  carga: f => Object.keys(VIDA.CG).find(k => VIDA.CG[k].n == f),
+  frete: o => [o.c, o.a, o.b].join().replace(/r:/g, ''),
+  carga: f => VIDA.junto.le(f).c,
+  freteNome: f => VIDA.junto.nome(f),
+  freteNovo: (i, novo) => VIDA.junto.novo(i, novo),
+  get fretes() { return VIDA.junto; },
   rodar() { mode == 'rua' ? VIDA.voltarRua() : S.vida ? VIDA.tela() : C ? VIDA_dirigir() : telaBox(); },
 });
 const VIDA_dirigir = () => {

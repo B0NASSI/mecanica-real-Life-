@@ -69,7 +69,7 @@ export function criaSala(X) {
       c: /^#[0-9a-f]{6}$/i.test((c && (c.corNova || c.cor)) || '') ? c.corNova || c.cor : '#6fa9c4',
       t: (X.naRua() && car && car.userData.tipo) || '',
       q: at && at.st ? 1 : 0,
-      f: at ? X.frete(at).slice(0, 40) : '',
+      f: at ? X.frete(at).slice(0, 40) : '', // carga,origem,destino: cabe na regra do banco
     };
   }
   async function entra(codigo, nova) {
@@ -111,8 +111,14 @@ export function criaSala(X) {
         info(k, i) {
           const g = gente.get(k);
           if (!g || typeof i.n != 'string') return;
-          const novo = !g.i;
+          const novo = !g.i,
+            fv = g.i ? g.i.f : '';
           g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '') };
+          if (g.i.f != fv) {
+            // guarda o que acabou de entregar, para o premio de quem chega junto
+            fv && (g.uf = { f: fv, t: Date.now() });
+            X.freteNovo(g.i, novo);
+          }
           novo && (diz(`${g.i.n} est\xE1 na sala.`, 4), ef('encaixa'));
           aberta && desenha();
         },
@@ -357,9 +363,20 @@ export function criaSala(X) {
     for (const g of gente.values()) move(g, e, cam);
     painel(dt);
   }
+  // amigos no mesmo frete; perto: os que estao a menos de 800 m, contando quem entregou ha pouco
+  function mesmos(o, perto) {
+    if (!con || !o) return [];
+    const f = X.frete(o),
+      e = rua().pos;
+    return [...gente.values()].filter(g => g.i && (g.i.f == f || (perto && g.uf && g.uf.f == f && Date.now() - g.uf.t < 3e5)) && (!perto || (g.p && Math.hypot(g.p.x - e.X, g.p.z - e.Z) < 800))).map(g => g.i.n);
+  }
   // fora da rua: some para os outros
   setInterval(() => {
     if (!con || (X.naRua() && !document.hidden)) return;
+    if (online) {
+      const i = JSON.stringify(info());
+      i != tI && ((tI = i), con.info(JSON.parse(i)));
+    }
     uP && (con.pos(''), (uP = ''));
     tiraPn();
   }, 700);
@@ -410,9 +427,10 @@ export function criaSala(X) {
       const L = [...gente.values()].filter(g => g.i),
         lin = (n, cor, s) => `<div class="ln"><span><span style="color:${cor}">\u25CF</span> ${esc(n)}</span><b style="font-size:16px">${esc(s)}</b></div>`;
       folha(
-        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button><div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, g.b.length ? g.i.f || 'na estrada' : 'parado')).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
+        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button><div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, X.freteNome(g.i.f) || (g.b.length ? 'na estrada' : 'parado'))).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}${X.fretes.html()}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
       );
       return ev({
+        ...X.fretes.ev(f => fecha(f)),
         async sl4(b) {
           const u = location.origin + location.pathname + '?sala=' + cod,
             t = `Bora rodar no Mec\xE2nica Real! Sala ${cod}`;
@@ -468,6 +486,7 @@ export function criaSala(X) {
       return online;
     },
     gente,
+    mesmos,
     farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, lz: g.luz, o: g.o, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
     // pontos no mapa
     pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, c: g.cor, n: g.i.n })),
