@@ -2,6 +2,7 @@
    os outros aparecem como caminhoes sem colisao, 0,25 s atrasados para o movimento sair liso. */
 import * as THREE from 'three';
 import { NUVEM } from './nuvem.js';
+import { codigo, doCodigo, medePorta, adesivo } from './empresa.js';
 import { pontosLuz } from './luzes.js';
 import { criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
 import { juntaPorMaterial } from './rua.js';
@@ -69,7 +70,7 @@ export function criaSala(X) {
       c: /^#[0-9a-f]{6}$/i.test((c && (c.corNova || c.cor)) || '') ? c.corNova || c.cor : '#6fa9c4',
       t: (X.naRua() && car && car.userData.tipo) || '',
       q: at && at.st ? 1 : 0,
-      f: at ? X.frete(at).slice(0, 40) : '', // carga,origem,destino: cabe na regra do banco
+      f: codigo(at ? X.frete(at) : ',,'), // carga,origem,destino,transportadora: cabe nos 40 da regra do banco
     };
   }
   async function entra(codigo, nova) {
@@ -113,7 +114,8 @@ export function criaSala(X) {
           if (!g || typeof i.n != 'string') return;
           const novo = !g.i,
             fv = g.i ? g.i.f : '';
-          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '') };
+          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '').split(',').slice(0, 3).join().replace(/^,+$/, ''), e: String(i.f || '').split(',').slice(3).join() };
+          g.e != g.i.e && ((g.e = g.i.e), pinta(g));
           if (g.i.f != fv) {
             // guarda o que acabou de entregar, para o premio de quem chega junto
             fv && (g.uf = { f: fv, t: Date.now() });
@@ -198,7 +200,14 @@ export function criaSala(X) {
   }
 
   // ---------- caminhao dos outros
+  // nome e logo da transportadora do amigo na porta do caminhao dele
+  function pinta(g) {
+    if (g.ad) (g.ad.parent && g.ad.parent.remove(g.ad), g.ad.userData.solta(), (g.ad = null));
+    const e = g.o && g.i && doCodigo((g.i.e || '').split(','));
+    e && (g.ad = adesivo(g.i.m, e)) && g.o.add(g.ad);
+  }
   function some(g) {
+    if (g.ad) (g.ad.parent && g.ad.parent.remove(g.ad), g.ad.userData.solta(), (g.ad = null));
     g.o && (g.o.parent && g.o.parent.remove(g.o), (g.o = null));
     g.r && (g.r.parent && g.r.parent.remove(g.r), (g.r = null));
     if (g.et) (g.et.parent && g.et.parent.remove(g.et), g.et.material.map.dispose(), g.et.material.dispose(), (g.et = null));
@@ -222,6 +231,7 @@ export function criaSala(X) {
       () => {
         const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
         (i.g || i.m == 'p93t') && k__1(m, X.tex, 0, i.g || 0);
+        medePorta(m);
         return m;
       },
     ],
@@ -270,6 +280,7 @@ export function criaSala(X) {
         ((g.o = a.o), (g.f = a.frg), (g.h = a.h), (g.len = a.len), (g.luz = a.luz));
         !b && ABERTA[i.m] && (g.f = q => cargaAberta(a.o, i.m, X.carga(g.i.f), q ? 1 : 0, X.tex));
         if (b) ((g.r = b.o), (g.f = b.frg || g.f));
+        pinta(g);
       } catch {
         ((g.o = new THREE.Group()), (g.h = 3), (g.len = 7));
       }
@@ -433,7 +444,7 @@ export function criaSala(X) {
         ...X.fretes.ev(f => fecha(f)),
         async sl4(b) {
           const u = location.origin + location.pathname + '?sala=' + cod,
-            t = `Bora rodar no Mec\xE2nica Real! Sala ${cod}`;
+            t = `Bora rodar no Rodo Panorama! Sala ${cod}`;
           try {
             if (navigator.share) return await navigator.share({ text: t, url: u });
             await navigator.clipboard.writeText(t + ' ' + u);

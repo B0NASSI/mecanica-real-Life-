@@ -81,6 +81,7 @@ const CG = {
   PRIM = [['p93t', 0.72, 58e3], ['p93', 0.7, 55e3], ['m1113b', 0.95], ['fnm180', 0.7], ['fnm', 0.86], ['m1113', 0.92], ['f4000', 0.94], ['m1113b', 0.76]];
 export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
 
+import { EMP } from './empresa.js';
 export function criaVida(X) {
   const { folha, topo, ev, diz, din, nb, ef, cria, rua } = X,
     ton = v => nb(v, v % 1 ? 1 : 0) + ' t',
@@ -244,7 +245,7 @@ export function criaVida(X) {
     const pct = i => Math.round(X.estrada.estado(c)[i] * 100) + '%';
     const nota = V.n ? nb(V.est / V.n) : 'novo',
       cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : V.n ? 'quitada' : 'nenhuma'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
-      opc = `<div class="op"><button class="it" id="vrv"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button></div>`;
+      opc = `<div class="op"><button class="it" id="vrv"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button><button class="it" id="vem"><div><b>Minha transportadora</b><small>${esc(EMP.n)}. Trocar nome e logo</small></div></button></div>`;
     if (V.at) {
       const o = V.at,
         erra = !serve(o.c, c, k);
@@ -257,6 +258,7 @@ export function criaVida(X) {
         vi: () => (na ? fechaRua() : X.dirigir()),
         amg: () => X.sala.tela(() => tela()),
         vrv: () => X.estrada.revisao(() => tela()),
+        vem: () => X.empresa(() => tela()),
         vd(e) {
           const multa = Math.round(o.pay * (o.st ? 0.3 : 0.1));
           if (!s) return ((s = 1), (e.textContent = `Multa de ${din(multa)}?`));
@@ -279,6 +281,7 @@ export function criaVida(X) {
       vf: fechaRua,
       amg: () => X.sala.tela(() => tela()),
       vrv: () => X.estrada.revisao(() => tela()),
+      vem: () => X.empresa(() => tela()),
       vl: vaRevenda,
       vq() {
         const v = Math.min(V.parc, V.div);

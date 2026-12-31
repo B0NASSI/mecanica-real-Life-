@@ -1,4 +1,5 @@
 import { cabeSadia } from './marcas.js';
+import { viva, placaLado } from './empresa.js';
 import * as THREE from 'three';
 import { mats, S, lerp, clamp, B, toGeo, plate, pf, smooth, crv, rpoly, grow, roundLamp, windowX, windowS, handle, wiper, bumper, wheelSt, fin, arch, circ } from './cars.js';
 
@@ -1332,28 +1333,22 @@ function mb(bau) {
           (x.textAlign = 'left'),
           x.fillText('PADR\xC3O DE QUALIDADE', 350, 642, 415));
       }),
-        quadro(G, 1.45, 0.36, [-3.45, 1.6, s * 1.256], ry, 1024, 254, x => {
-          ((x.fillStyle = '#eceadf'),
-            x.fillRect(0, 0, 1024, 254),
-            (x.fillStyle = '#2b3338'),
-            (x.textAlign = 'center'),
-            (x.font = 'bold 84px Arial,sans-serif'),
-            x.fillText('TRANS RODO PANORAMA', 512, 118, 960),
-            (x.font = 'bold 56px Arial,sans-serif'),
-            x.fillText('CONC\xD3RDIA - SC', 512, 200, 700));
-        }));
+        quadro(G, 1.45, 0.36, [-3.45, 1.6, s * 1.256], ry, 1024, 254, placaLado, 'lado'));
       let h = b.at('z', s, 1.62, 1.33) ?? { p: [1.62, 1.33, s * 1.02] };
       quadro(G, 0.35, 0.38, [1.45, 1.345, h.p[2] + s * 0.012], ry, 512, 568, brasao);
     }
   return G;
 }
-function quadro(G, w, h, p, ry, W, H, f) {
+function quadro(G, w, h, p, ry, W, H, f, vv) {
   if (typeof document > 'u') return;
-  const c = document.createElement('canvas');
-  ((c.width = W), (c.height = H));
-  const x = c.getContext('2d');
-  f(x);
-  const t = new THREE.CanvasTexture(c);
+  let t;
+  if (vv) t = viva(vv, W, H, f);
+  else {
+    const c = document.createElement('canvas');
+    ((c.width = W), (c.height = H));
+    f(c.getContext('2d'));
+    t = new THREE.CanvasTexture(c);
+  }
   ((t.colorSpace = THREE.SRGBColorSpace), (t.anisotropy = 4));
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), S('#ffffff', 0.45, 0, { map: t, transparent: !0, depthWrite: !1 }));
   (m.position.set(...p), (m.rotation.y = ry), (m.name = 'nome'), (m.raycast = () => {}), (m.userData.bra = f == brasao), G.add(m));

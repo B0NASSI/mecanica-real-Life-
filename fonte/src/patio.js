@@ -1,5 +1,6 @@
 import { raleia } from './raleia.js';
 import * as THREE from 'three';
+import { viva, faixa } from './empresa.js';
 import { k_no, k_Hu, k_o6, sujaMaterial, k_bl, k_pa, k_mi, k_qo, k_Fa } from './chao.js';
 import { k_ci, k_Sn, k_eA, k_J2, k__1, k_gi, k_M1, k_yv, k_on, k_KI, criaCarreta, k_x1, k_vl, k_gr, k_QI, k_fs, k_E1 } from './conjunto.js';
 import { criaMalha, k_gl } from './gente.js';
@@ -1163,7 +1164,7 @@ function criaPatio(t) {
         for (let Ba of [-1, 1]) ae.cx(0.1, 0.5, 0.1, Ba < 0 ? '#c0392b' : '#2e9e52', Mt - 0.22, 1.45, In + 3.5 + Ba * 0.12);
         _.push({ m: ua, i: na, z: In, a: u().pt[na] ? 1 : 0 });
       }),
-        m.add(U('Mec\xE2nica Real', 'Caminh\xF5es \xB7 Carretas \xB7 Guincho', 15, 2.5, Mt + 0.2, 6.92, -24.8, k_on / 2)));
+        m.add(U('Mec\xE2nica Real', 'Caminh\xF5es \xB7 Carretas \xB7 Guincho', 15, 2.5, Mt + 0.2, 6.92, -24.8, k_on / 2, { map: viva('pat0', 1024, 171, (c, W, H, e) => faixa(c, W, H, e, 'CAMINH\xD5ES \xB7 CARRETAS \xB7 GUINCHO')) })));
       for (let In of [-60, -51, -42, -33, -24]) {
         ae.cx(3.2, 0.08, 0.8, '#6b4a2c', In, 0.92, xt + 0.75);
         for (let na of [-1.45, 1.45]) ae.cx(0.08, 0.9, 0.7, '#3d484b', In + na, 0.45, xt + 0.75);
@@ -1204,7 +1205,7 @@ function criaPatio(t) {
         m.add(U('Equipe', 'Quadro de servi\xE7os', 2.6, 1.3, -60.9, 1.7, 5.2, k_on)),
         ae.cil(0.12, 0.15, 6.4, '#3d484b', 12.5, 3.2, -40.6, 0, 0, 0, 10));
       for (let In of [k_on / 2, -k_on / 2])
-        m.add(U('Mec\xE2nica Real', 'Guincho 24 h', 3.6, 1.5, 12.5 + (In > 0 ? 0.02 : -0.02), 6.3, -40.6, In));
+        m.add(U('Mec\xE2nica Real', 'Guincho 24 h', 3.6, 1.5, 12.5 + (In > 0 ? 0.02 : -0.02), 6.3, -40.6, In, { map: viva('pat1', 512, 213, (c, W, H, e) => faixa(c, W, H, e, 'GUINCHO 24 H')) }));
     }
     {
       let Xe = criaMalha(),
@@ -1242,7 +1243,7 @@ function criaPatio(t) {
       ae.cx(0.34, 0.12, 17.9, '#c23a1e', 9.36, 4.42, 0.55),
       ae.cil(0.95, 0.95, 1.25, '#2b6f9e', -5.2, 5.6, 5.2, 0, 0, 0, 18),
       ae.cx(2.2, 0.12, 2.2, '#8d877a', -5.2, 4.98, 5.2),
-      m.add(U('Mec\xE2nica Real', 'Box de servi\xE7o', 8.4, 1.3, 9.52, 5.2, 0.55, k_on / 2)),
+      m.add(U('Mec\xE2nica Real', 'Box de servi\xE7o', 8.4, 1.3, 9.52, 5.2, 0.55, k_on / 2, { map: viva('pat2', 1024, 158, (c, W, H, e) => faixa(c, W, H, e, 'BOX DE SERVI\xC7O')) })),
       m.add(U('Mec\xE2nica especializada', 'Graneleiros de ra\xE7\xE3o e porcadeiros', 12, 2.3, -9.02, 6.55, 0.5, k_on / 2)),
       m.add(U('Especialista em graneleiro de ra\xE7\xE3o', 'Tubo, rosca, coroa de giro e hidr\xE1ulica', 9, 2, -36, 5.2, 12.12, k_on)),
       m.add(U('Porcadeiros', 'Rampa, divis\xF3rias, piso e nebulizador', 7, 1.7, -64.52, 5.2, -28, k_on / 2)));

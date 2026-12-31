@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { placa as placaE } from './placas.js';
 import { marcaSadia, marcaCop } from './marcas.js';
+import { viva } from './empresa.js';
 import { TAMF, FAZF, BATEF, LONGEF, pecasF, letreiros, placaFirma } from './firmas.js';
 
 /* A roca do mapa novo: aviarios, granjas de suinos, leiterias, comunidades e lavouras na beira das
@@ -23,6 +24,8 @@ const hy = Math.hypot,
   CE = 64;
 
 export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
+  // o que leva o nome da transportadora e redesenhado quando ela muda
+  const texV = (w, h, d) => (d.viva ? viva(d.viva, w, h, d) : tex(w, h, d));
   let F = [],
     V = [],
     M = null,
@@ -559,7 +562,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       const w = 4.6,
         h = 1.9,
         d = criaMalha(),
-        mt = new THREE.MeshStandardMaterial({ map: tex(640, 264, placaFirma(f)), roughness: 0.55 });
+        mt = new THREE.MeshStandardMaterial({ map: texV(640, 264, placaFirma(f)), roughness: 0.55 });
       for (const s of [-1, 1]) d.cx(0.22, 4.4, 0.22, '#8f999c', s * (w / 2 - 0.35), 2.2, 0);
       d.cx(w + 0.16, h + 0.16, 0.14, '#dfe3e2', 0, 3.5, 0);
       const e = d.fim();
@@ -614,7 +617,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     (l.position.set(m * (f.ac + (f.t == 3 ? -9 : 8.6)), 0, f.t == 3 ? 3 : 2.5), q.add(l));
     if (f.t > 3)
       for (const [u, y, v, w, h, des] of letreiros(f)) {
-        const k = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(Math.min(1024, Math.round(w * 48)), Math.round((Math.min(1024, w * 48) * h) / w), des), roughness: 0.6 }));
+        const k = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texV(Math.min(1024, Math.round(w * 48)), Math.round((Math.min(1024, w * 48) * h) / w), des), roughness: 0.6 }));
         (k.position.set(m * u, y, v), (k.rotation.y = Math.PI), (k.userData.lixo = 1), q.add(k));
       }
     g.add(q);

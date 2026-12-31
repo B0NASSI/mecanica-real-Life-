@@ -1,4 +1,5 @@
 import { marcaSadia, marcaCop } from './marcas.js';
+import { faixa, cartao } from './empresa.js';
 
 /* Firmas do mapa novo, em lote plano igual ao das granjas: posto, frigorífico, armazém de grãos,
    madeireira, incubatório, revenda, laticínio, transportadora e fábrica de farinhas.
@@ -333,11 +334,12 @@ export function letreiros(f) {
     [[8, 6.9, 35.7, 26, 1.9, t(['#1b6b3a', '#ffffff'])]],
     [[-10, 7.2, 36.75, 20, 1.6, t(['#3a2a22', '#f3efe4'])]],
     [],
-    [[-7, 6.5, 7.68, 21, 1.8, t([AZ, '#ffffff'])], [14.6, 5.6, 14.42, 10, 0.8, t([AZ, '#ffffff', ['CARGAS EM GERAL']])]],
+    [[-7, 6.5, 7.68, 23.8, 2.1, Object.assign((c, W, H, e) => faixa(c, W, H, e), { viva: 'fach' })], [14.6, 5.6, 14.42, 10, 0.8, t([AZ, '#ffffff', ['CARGAS EM GERAL']])]],
   ][f.t - 4];
 }
 // placa de entrada na beira da estrada
 export function placaFirma(f) {
+  if (f.t == 14) return Object.assign((c, W, H, e) => cartao(c, W, H, e, 'TRANSPORTES'), { viva: 'totem' });
   const k = [['#1b1e20', '#ffffff'], ['#ffffff', VD], ['#ffffff', VD], ['#3a2a1c', '#f0d9a8'], ['#ffffff', '#17181a'], ['#d9651c', '#ffffff'], [AZ, '#ffffff'], ['#1b6b3a', '#ffffff'], ['#3a2a22', '#f3efe4'], 0, [AZ, '#ffffff']][f.t - 4],
     m = f.t == 5 || f.t == 6 ? marcaCop : f.t == 8 ? marcaSadia : null,
     s = ['DIESEL E GASOLINA', 'FRIGORÍFICO', 'ARMAZÉM DE GRÃOS', 'MADEIRA E MARAVALHA', 'INCUBATÓRIO', 'COMPRA, VENDA E TROCA', 'RECEPÇÃO DE LEITE', 'CARGA E DESCARGA', 'FARINHA DE CARNE E OSSO', '', 'TRANSPORTES'][f.t - 4];

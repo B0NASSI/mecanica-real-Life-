@@ -2245,7 +2245,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
   const achaN = f => [...lad.values()].flatMap(l => l.b.filter(f));
   function destinos() {
     if (DES) return DES;
-    DES = [{ n: 'Mecânica Real', x: 17.4, z: 0 }];
+    DES = [{ n: 'Oficina', x: 17.4, z: 0 }];
     {
       const b = nossaB();
       b && DES.unshift({ n: 'Sede', x: b.px, z: b.pz });

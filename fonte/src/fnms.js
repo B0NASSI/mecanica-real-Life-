@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { S, mats, fin, rpoly, arch, windowS, windowX, bumper, wiper, roundLamp, lerp } from './cars.js';
 import { matP, matF, novo, farol, cabine, paralama, arco, tubo, cano, gap, letras, rodaP, chassi, chassiF, tanque, interiorP } from './pesados1.js';
 import { bauFrio, quadro, brasao } from './pesados2.js';
+import { placaLado } from './empresa.js';
 export const INFO5 = {
   fnm180: { nome: 'FNM 180 Baú Sadia (1974)', L: 10.3, W: 2.50, H: 3.85, WB: 5.6, massa: 9800, cx: .98, area: 8.6, R: .53, motor: 'fnm', engineAt: 'frente', blusa: '#ebe4cc', cores: [{ n: 'Azul Sadia', c: '#5fa3a8' }] },
   fnm210: { nome: 'FNM 210 cavalo mecânico (1975)', L: 5.95, W: 2.50, H: 2.88, WB: 3.6, massa: 6400, cx: .88, area: 6.8, R: .53, motor: 'fnm', engineAt: 'frente', cores: [{ n: 'Cinza-azulado', c: '#5d6c86' }, { n: 'Laranja', c: '#c9571f' }, { n: 'Verde', c: '#5f8f7e' }, { n: 'Branco', c: '#e9e7dd' }, { n: 'Vermelho', c: '#9c211c' }, { n: 'Amarelo', c: '#dca322' }] },
@@ -73,7 +74,7 @@ function fnm180() {
   // letreiros pintados
   for (const s of [1, -1]) {
     const ry = s > 0 ? 0 : PI, h = b.at('z', s, X + .60, 1.60); quadro(G, .47, .56, [X + .60, 1.565, h.p[2] + s * .010], ry, 512, 568, brasao); quadro(G, .98, 1.32, [-4.95, 2.985, s * 1.250], ry, 512, 568, brasao);
-    quadro(G, 1.45, .36, [-1.55, 1.74, s * 1.252], ry, 1024, 254, x => { x.fillStyle = '#eceadf'; x.fillRect(0, 0, 1024, 254); x.fillStyle = '#2b3338'; x.textAlign = 'center'; x.font = 'bold 84px Arial,sans-serif'; x.fillText('TRANS RODO PANORAMA', 512, 118, 960); x.font = 'bold 56px Arial,sans-serif'; x.fillText('CONCÓRDIA - SC', 512, 200, 700); });
+    quadro(G, 1.45, .36, [-1.55, 1.74, s * 1.252], ry, 1024, 254, placaLado, 'lado');
   }
   quadro(G, 1.90, .16, [3.629, 3.69, 0], PI / 2, 1024, 86, x => { x.fillStyle = '#17181a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 72px Arial,sans-serif'; x.fillText('TRANSPORTE PERECÍVEL', 512, 46, 990); });
   return G;

@@ -120,7 +120,7 @@ function decodifica(txt, carros) {
   const t = String(txt || '').replace(/\s+/g, ''),
     m = t.match(/MR1:([A-Za-z0-9+$]+)(?::([0-9a-f]{8}))?/);
   if (!t) return { e: 'Cole o c\xF3digo primeiro.' };
-  if (!m) return { e: 'Isso n\xE3o \xE9 um c\xF3digo da Mec\xE2nica Real. Ele come\xE7a com MR1:' };
+  if (!m) return { e: 'Isso n\xE3o \xE9 um c\xF3digo do Rodo Panorama. Ele come\xE7a com MR1:' };
   if (!m[2]) return { e: 'Falta um peda\xE7o no fim do c\xF3digo. Copie de novo at\xE9 a \xFAltima letra.' };
   try {
     const a = m[1],

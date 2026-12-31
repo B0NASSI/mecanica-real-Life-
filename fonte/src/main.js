@@ -15,6 +15,7 @@ import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebra
 import { k_l6, k__1 } from './conjunto.js';
 import { criaNoite } from './noite.js';
 import { pontosLuz } from './luzes.js';
+import { viva, faixa, vesteEmpresa, telaEmpresa, leva, traz } from './empresa.js';
 import { criaSala } from './sala.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
 import { extra, pedidoPrep, macio, veste, prepDe, caracol, confere, criaTuning, carga, tn } from './tuning.js';
@@ -67,6 +68,7 @@ const novo = livre => ({
 const pacote = c => ({ ...c, lata: c._l ? L.empacota(c._l) : c.lata, _l: void 0, _map: void 0 });
 let k_AT = () => ({
   ...S,
+  emp: leva(),
   carros: S.carros.map(pacote),
   pat: S.pat && S.pat.vg ? { ...S.pat, vg: S.pat.vg.map(t => (t && t.c ? { ...t, c: pacote(t.c) } : t)) } : S.pat,
   // caminhoes da revenda tambem vao compactados: a lataria aberta enche o espaco de salvar
@@ -645,21 +647,11 @@ function oficina() {
   let pl = (w, h, x, y, z, fn2) => {
     let m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
-      new THREE.MeshStandardMaterial({ map: tex(512, ((512 * h) / w) | 0, fn2), roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ map: (fn2.viva ? viva.bind(null, fn2.viva) : tex)(512, ((512 * h) / w) | 0, fn2), roughness: 0.8 }),
     );
     (m.position.set(x, y, z), g_2.add(m));
   };
-  (pl(3.2, 0.8, 5.4, 3.3, -5.18, (x, w, h) => {
-    ((x.fillStyle = '#c23a1e'),
-      x.fillRect(0, 0, w, h),
-      (x.strokeStyle = '#efe6d0'),
-      (x.lineWidth = 6),
-      x.strokeRect(9, 9, w - 18, h - 18),
-      (x.fillStyle = '#efe6d0'),
-      (x.font = '800 54px "Avenir Next",Arial'),
-      (x.textAlign = 'center'),
-      x.fillText('Mec\xE2nica Real', w / 2, h / 2 + 18));
-  }),
+  (pl(3.2, 0.8, 5.4, 3.3, -5.18, Object.assign((x, w, h, e) => faixa(x, w, h, e), { viva: 'box' })),
     pl(2.4, 1.3, -3.6, 2.2, -5.17, (x, w, h) => {
       ((x.fillStyle = '#b89562'), x.fillRect(0, 0, w, h), (x.fillStyle = '#2a2119'));
       for (let i = 0; i < 13; i++) for (let j = 0; j < 7; j++) x.fillRect(20 + i * 38, 20 + j * 38, 3, 3);
@@ -1018,6 +1010,7 @@ function poe(c) {
   (car.traverse(o => {
     o.isMesh && (o.castShadow = !0);
   }),
+    c.dono == 'meu' && vesteEmpresa(car),
     cena.add(car),
     (sol.shadow.needsUpdate = !0));
   let b = car.userData.body;
@@ -1343,7 +1336,7 @@ function galpaoFora() {
       new THREE.PlaneGeometry(13, 1.7),
       new THREE.MeshStandardMaterial({
         roughness: 0.7,
-        map: tex(1024, 134, (x, w, h) => ((x.fillStyle = '#1f4f8f'), x.fillRect(0, 0, w, h), (x.fillStyle = '#fff'), (x.font = '800 96px "Barlow Condensed","Arial Narrow",Arial'), (x.textAlign = 'center'), (x.textBaseline = 'middle'), x.fillText('TRANS RODO PANORAMA', w / 2, h * 0.54))),
+        map: viva('galpao', 1024, 134, (x, w, h, e) => faixa(x, w, h, e)),
       }),
     ),
     p2 = pl.clone(),
@@ -5270,6 +5263,7 @@ function adapta(s) {
 }
 function comeca(k, ex, ini) {
   adapta(ex);
+  ex && traz(ex.emp);
   ((KEY = k),
     (S = ex),
     S ||
@@ -5371,6 +5365,7 @@ let VIDA = criaVida({
   pausa: PAUSA,
   grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
   get sala() { return SALA; },
+  empresa: v => telaEmpresa({ folha, topo, ev, diz, guarda }, v),
   get estrada() { return ESTR; },
 });
 let ESTR = criaEstrada({

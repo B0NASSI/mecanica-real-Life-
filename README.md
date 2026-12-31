@@ -1,4 +1,4 @@
-# Mecânica Real
+# Rodo Panorama
 
 Jogo de oficina mecânica em 3D para celular, direto no navegador: conserte, pinte, prepare e dirija clássicos brasileiros, caminhões e carretas.
 
@@ -23,6 +23,7 @@ Antes de começar, sempre puxe o que há de novo (Fetch / Pull), para ninguém a
 | Arquivo em `fonte/src` | O que tem |
 | --- | --- |
 | `main.js` | Oficina, telas e o jogo em geral |
+| `empresa.js` | Nome e logo da transportadora do jogador, nas portas e placas |
 | `cab93.js` | Cabine por dentro do Scania P 93, copiada de foto |
 | `ala.js` | Ala dos carros na oficina e a rua da frente |
 | `cars.js`, `gms.js`, `fiats.js` | Carros |
