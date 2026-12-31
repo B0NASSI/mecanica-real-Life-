@@ -28,7 +28,8 @@ Antes de começar, sempre puxe o que há de novo (Fetch / Pull), para ninguém a
 | `motor.js` | Motores e todos os sons |
 | `rua.js`, `linhas.js` | Estrada, empresas, trânsito e linhas do interior |
 | `regiao.js` | Mapa novo: Concórdia de verdade, BR-153 e região |
-| `coperdia.js` | Fábrica de rações da Copérdia no mapa novo |
+| `coperdia.js` | Copérdia: loja, silo e rações no mapa novo |
+| `planta.js` | Planta da Sadia e a rótula no mapa novo |
 | `vida.js` | Vida na Estrada: fretes, dinheiro e dívida |
 | `noite.js` | Dia e noite, faróis, buzina e luz alta |
 | `sala.js`, `rede.js`, `nuvem.js` | Online |
