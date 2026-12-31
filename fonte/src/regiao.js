@@ -4,6 +4,7 @@ import { k_WS, k_v0 } from './chao.js';
 import { placa as placaE } from './placas.js';
 import { cabeSadia } from './marcas.js';
 import { planta, naPlanta, naRotula, matoS, lagoS, beiraL, BATE_C, chaoS, BATE_S, BATE_R, emS } from './planta.js';
+import { torres } from './marcos.js';
 import { criaRoca } from './roca.js';
 import { fabrica, LOTE_F, BATE_F } from './coperdia.js';
 
@@ -45,7 +46,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=9',
+    const v = '?v=10',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
@@ -332,7 +333,19 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     n = RO.nivel(x, z, n, q.b ? q.u : 99);
     return q.b && q.b.l && q.u < 0.6 ? n + calombo(q.b.l, x, z) * sv(1 - q.u / 0.6) : n;
   }
-  const cidade = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1350,
+  // cidades e vilas em volta: x, z, raio, nome
+  const TI = [2280, -8984];
+  let tor = null;
+  const vila = (x, z, m = 0) => {
+      for (const t of D.t || []) {
+        const r = t[2] + m,
+          a = x - t[0],
+          b = z - t[1];
+        if (a < r && a > -r && b < r && b > -r && a * a + b * b < r * r) return t;
+      }
+      return null;
+    },
+    cidade = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1350 || !!vila(x, z),
     alt = (x, z) => (D ? chao(x, z, 1) : 0);
 
   // ---------- materiais
@@ -570,7 +583,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     const c = hy(x - D.c[0], z - D.c[1]);
     if (lote(x, z) < 4 || noF(x, z) < 4) return CALC;
     if (c < 520 && u < 30) return CALC;
-    if (c < 1500 && u < 60) return LOT_;
+    if (u < 60 && (c < 1500 || vila(x, z, 20))) return LOT_;
     if (inc > 0.42 || mato(x, z)) return MATO;
     return CORES[tl(x, z) % CORES.length];
   }
@@ -787,7 +800,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       q = lad.get(i + ',' + j) || { s: [], b: [], j: [] },
       x0 = i * T,
       z0 = j * T,
-      cidL = (a, b) => hy(a * T + 128 - D.c[0], b * T + 128 - D.c[1]) < 1500 || lote(a * T + 128, b * T + 128) < 300,
+      cidL = (a, b) => hy(a * T + 128 - D.c[0], b * T + 128 - D.c[1]) < 1500 || !!vila(a * T + 128, b * T + 128, 120) || lote(a * T + 128, b * T + 128) < 300,
       cid = cidL(i, j),
       fin = (a, b) => cidL(a, b) || RO.F.some(f => Math.abs(f.cx - a * T - 128) < f.r + 128 && Math.abs(f.cz - b * T - 128) < f.r + 128),
       gro = fin(i, j) ? [fin(i - 1, j), fin(i + 1, j), fin(i, j - 1), fin(i, j + 1)].map(v => !v) : [0, 0, 0, 0], // vizinho de malha grossa
@@ -1060,7 +1073,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     }
     n.mix || n.b.every(b => b.r.t) || pintura(n, B);
   }
-  const cidC = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1500,
+  const cidC = (x, z) => hy(x - D.c[0], z - D.c[1]) < 1500 || !!vila(x, z, 10),
     emLote = (x, z) => x < 17.4 && z > -34 && z < 14,
     BRA = cor('#dedacd'),
     AMA = cor('#d9ab24'),
@@ -1234,7 +1247,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       pt = (t, o, dy) => pe(eixo(t), o, dy),
       gira = Math.abs(Math.atan2(ta[0] * tb[1] - ta[1] * tb[0], ta[0] * tb[0] + ta[1] * tb[1])),
       dc = hy(s.x - D.c[0], s.z - D.c[1]),
-      rod = r.k == 0 || dc > 1500,
+      rod = r.k == 0 || (dc > 1500 && !vila(s.x, s.z)),
       viz0 = r.no.filter(n => n.c > cA - n.R - 8 && n.c < cB + n.R + 8),
       viz = r.t ? viz0 : viz0.filter(q => !q.n.mix);
     // onde partir: curva, borda do cruzamento e fim da faixa pintada
@@ -1369,7 +1382,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
         }
       }
       // calcada, ate onde comeca a da esquina
-      if (cid && !r.t && r.k > 0 && dc < 1500) {
+      if (cid && !r.t && r.k > 0 && (dc < 1500 || vila(s.x, s.z))) {
         const n = Math.max(1, Math.round(len / 2)),
           ini = c => viz.some(q => Math.abs(q.c - c) < Math.sqrt(Math.max(0, q.R * q.R - r.w * r.w)) - 1.4),
           ok = i => {
@@ -1652,7 +1665,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       const r = s.r;
       if (r.k > 2 || r.t || s.p) continue;
       for (const [n, x, z] of D.l) {
-        const lm = n == 'Concórdia' ? 1450 : n.startsWith('Ponte') ? 260 : 330,
+        const lm = n == 'Concórdia' ? 1450 : n.startsWith('Ponte') ? 260 : (D.t || []).find(t => t[3] == n)?.[2] + 14 || 330,
           a = hy(s.x - x, s.z - z) - lm,
           b = hy(s.X - x, s.Z - z) - lm;
         if (a * b >= 0) continue;
@@ -1990,7 +2003,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       const b = acha(r);
       b && DES.push({ n, x: b.x, z: b.z });
     }
-    for (const n of ['Tamanduá', 'Ponte do Rio Uruguai', 'Trevo da BR-153', 'Planalto']) {
+    for (const n of ['Seara', 'Itá', 'Arabutã', 'Peritiba', 'Presidente Castello Branco', 'Engenho Velho', 'Santo Antônio', 'Presidente Kennedy', 'Planalto', 'Rancho Grande', 'Tamanduá', 'Trevo da BR-153', 'Ponte do Rio Uruguai']) {
       const l = D.l.find(l => l[0] == n);
       l && DES.push({ n, x: l[1], z: l[2] });
     }
@@ -2071,7 +2084,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       b = 1e9,
       c = -1e9,
       d = -1e9;
-    for (const [n, x, z] of [...D.l, ...RO.F.map(f => ['', f.cx, f.cz])]) if (!/Seara|Peritiba/.test(n)) { const p = pr(x, z); ((a = Math.min(a, p[0])), (c = Math.max(c, p[0])), (b = Math.min(b, p[1])), (d = Math.max(d, p[1]))); }
+    for (const [n, x, z] of [...D.l, ...RO.F.map(f => ['', f.cx, f.cz])]) { const p = pr(x, z); ((a = Math.min(a, p[0])), (c = Math.max(c, p[0])), (b = Math.min(b, p[1])), (d = Math.max(d, p[1]))); }
     ((a -= 1500), (c += 900), (b -= 600), (d += 500));
     const k = Math.min(W / (c - a), Hh / (d - b)),
       ox = (W - (c - a) * k) / 2 - a * k,
@@ -2098,7 +2111,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     ((g.textAlign = 'center'), (g.font = '700 11px "Avenir Next",Arial'));
     const tx = (t, x, z, c_, dy = -7) => { const p = q(x, z); ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_), g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill(), g.strokeText(t, p[0], p[1] + dy), g.fillText(t, p[0], p[1] + dy)); };
     for (const f of RO.F) { const p = q(f.cx, f.cz); ((g.fillStyle = ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t] || '#ff7a3c'), g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2)); }
-    for (const [n, x, z] of D.l) /Seara|Peritiba/.test(n) || tx(n, x, z, '#fff');
+    for (const [n, x, z] of D.l) tx(n, x, z, '#fff');
     tx('Mecânica', 17, 0, '#ffb38a', 14);
     if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
     if (ult) { const p = q(ult.X, ult.Z), u = pr(Math.cos(ult.psi), -Math.sin(ult.psi)); seta(g, p[0], p[1], Math.atan2(u[0], -u[1]), 8); }
@@ -2316,6 +2329,10 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
         });
         G.add(pla);
       }
+      if (!tor && D.t && D.t.some(t => t[3] == 'It\u00e1')) {
+        tor = torres();
+        (tor.position.set(TI[0], D.agua + CH, TI[1]), (tor.rotation.y = 0.5), G.add(tor));
+      }
       if (D.fab && !fab) {
         fab = fabrica(tex);
         (fab.position.set(D.fab[0], D.fab[4] + CH + 0.02, D.fab[1]), (fab.rotation.y = Math.atan2(-D.fab[3], D.fab[2])), G.add(fab));
@@ -2350,6 +2367,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     },
     passo(x, z, y) {
       yv = y;
+      tor && (tor.visible = hy(x - TI[0], z - TI[1]) < 900);
       pla && (pla.visible = hy(x - 900, z + 2420) < 1100);
       fab && (fab.visible = hy(x - D.fab[0], z - D.fab[1]) < 900);
       monta1(x, z, LEVE ? 3 : 4);

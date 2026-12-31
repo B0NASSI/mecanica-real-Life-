@@ -7,6 +7,10 @@ const LOJA = [
   ['caita', 'Caitá Supermercados'], ['passa', 'Passarela Center'], ['scop', 'Super Copérdia'], ['nacoes', 'Supermercado Nações'], ['xtra', 'Xtra Mercado'],
   ['luca', 'Rede Luca 10 / Concórdia - SC', 'Rede Luca'], ['melo', 'Melo Supermercado'], ['constr', 'Casa da Construção'], ['agro', 'Agropecuária Agroaves'],
   ['hotel', 'Hotel Alvorada'], ['embrapa', 'Embrapa Suínos e Aves', 'Embrapa'], ['prod', 'Casa do produtor Rural', 'Casa do Produtor'], ['luz', 'Solar Materiais Elétricos'],
+  // cidades em volta
+  ['msea', 'Supermercado Copérdia', 'Supermercado Copérdia', 'Seara'], ['csea', 'Casa de Carnes Dalle Laste', 0, 'Seara'], ['mita', 'Fruteira e Atacado La Tierra', 'Atacado La Tierra', 'Itá'], ['hita', 'Ita Park Hotel', 'Itá Park Hotel', 'Itá'],
+  ['mara', 'Mercado Rauschkolb', 0, 'Arabutã'], ['cara', 'Coperdia', 'Copérdia', 'Arabutã'], ['aara', 'Agropecuária Pampa - Arabutã', 'Agropecuária Pampa', 'Arabutã'], ['mper', 'Mercado Dona Ana', 0, 'Peritiba'], ['cper', 'SORDI Materiais de Construção', 'Sordi Materiais', 'Peritiba'],
+  ['mcas', 'Supermercado Schranck', 0, 'Castello Branco'], ['msan', 'Vargas Supermercado', 0, 'Santo Antônio'], ['mpla', 'Mercado Planalto', 0, 'Planalto'],
 ];
 const hy = Math.hypot;
 
@@ -43,12 +47,12 @@ export function criaLugares(MR) {
       const [X, Z, a, b] = MR.D.fab;
       fixo('rc', 'Rações Copérdia', [X + 40 * a - 15 * b, Z + 40 * b + 15 * a], 17, 'C');
     }
-    for (const [id, n, curto] of LOJA) {
+    for (const [id, n, curto, li] of LOJA) {
       const b = MR.predio(n);
-      b && fixo(id, curto || n, MR.margem(b.x, b.z), 15);
+      b && fixo(id, curto || n, MR.margem(b.x, b.z), 15, '', { li: li || '' });
     }
     // posto da cidade: abastece na frente dele
-    for (const b of MR.predios(/^Posto |^Shell$/)) { const [x, z] = MR.margem(b.x, b.z); B.push({ x, z }); }
+    for (const b of MR.predios(/Posto\b|^Shell$|^Ipiranga$/)) { const [x, z] = MR.margem(b.x, b.z); B.push({ x, z }); }
     MESA = mesa();
     return true;
   }
@@ -58,7 +62,7 @@ export function criaLugares(MR) {
     const g = (...t) => t.flatMap(k => G[k] || []).filter(ok),
       ok = id => L.has(id),
       c = (...q) => q.map(k => 'r:' + k).filter(ok),
-      merc = c('caita', 'passa', 'scop', 'nacoes', 'xtra', 'luca', 'melo'),
+      merc = c('caita', 'passa', 'scop', 'nacoes', 'xtra', 'luca', 'melo', 'msea', 'csea', 'mita', 'mara', 'mper', 'mcas', 'msan', 'mpla'),
 
       RA = c('rs', 'rc'),
       m = {
@@ -73,12 +77,12 @@ export function criaLugares(MR) {
         morto: [g(1, 0), g(12)],
         marav: [g(7), g(0)],
         cama: [g(0), g(2, 3)],
-        tora: [g(7), [...g(7), ...c('constr')]],
-        cong: [c('exp'), [...merc, ...g(4, 11), ...c('hotel')]],
-        carne: [g(5), [...merc, ...g(4), ...c('hotel')]],
+        tora: [g(7), [...g(7), ...c('constr', 'cper')]],
+        cong: [c('exp'), [...merc, ...g(4, 11), ...c('hotel', 'hita')]],
+        carne: [g(5), [...merc, ...g(4), ...c('hotel', 'hita')]],
         embut: [c('exp'), [...merc, ...g(4, 11)]],
-        geral: [[...g(11), ...c('luz')], [...c('scop', 'constr', 'agro', 'luz', 'prod', 'exp'), ...g(10)]],
-        adubo: [c('rc', 'agro', 'prod'), g(2, 3, 6)],
+        geral: [[...g(11), ...c('luz')], [...c('scop', 'constr', 'agro', 'luz', 'prod', 'exp', 'cara', 'cper', 'aara', 'msea', 'mita'), ...g(10)]],
+        adubo: [c('rc', 'agro', 'prod', 'cara', 'aara'), g(2, 3, 6)],
         calc: [c('rc', 'prod'), g(2, 3)],
         matriz: [c('embrapa'), g(1)],
         festa: [c('exp'), g(3)],
