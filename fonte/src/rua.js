@@ -13,6 +13,7 @@ import { criaTrem } from './trem.js';
 import { criaLinhas, morro, REGIAO } from './linhas.js';
 import { DIANT, DIESEL, GIRO } from './dados.js';
 import { criaRegiao } from './regiao.js';
+import { criaCano } from './cano.js';
 // mapa novo (Concordia de verdade): quando ligado, manda no chao, na batida e no GPS
 let MR = null;
 const mola = [0, 0, 0, 0], // balanco da lombada: altura, velocidade, bico, velocidade do bico
@@ -2069,6 +2070,32 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       F.placa('INCUBAT\xD3RIO SADIA', 18, 1.5, -12, 4.2, 28.85, 0, '#c8281f', '#fff');
     },
     me = {
+      rv: [
+        F => {
+          let { B: P, T: I } = F;
+          F.chao('ci', -34, 34, 4.4, 46, -0.02);
+          // escritorio de vidro com cobertura vermelha
+          (P(20, 4.4, 9, '#efede4', 16, 2.2, 38), P(19.4, 2.7, 0.12, '#2c3f4a', 16, 1.8, 33.46), P(24, 0.5, 14, '#b3261e', 16, 4.7, 36.4), P(24.1, 0.16, 14.1, '#f4f1e6', 16, 4.42, 36.4));
+          for (let w of [5.2, 26.8]) P(0.34, 4.4, 0.34, '#d9dde2', w, 2.2, 30);
+          for (let w = 0; w < 7; w++) P(0.1, 2.7, 0.16, '#d9dde2', 6.6 + w * 3.13, 1.8, 33.4);
+          // mureta na rua, com a entrada no meio
+          for (let l of [-1, 1]) (P(20, 0.7, 0.3, '#f4f1e6', l * 23.5, 0.35, 7.2), P(20, 0.12, 0.34, '#b3261e', l * 23.5, 0.76, 7.2));
+          // varal de bandeirinhas
+          for (let w = 0; w < 5; w++) I(0.06, 0.09, 6.5, '#c9ced0', -32 + w * 16, 3.25, w == 2 ? 45 : 8.4, 7);
+          for (let l of [-1, 1])
+            for (let w = 0; w < 14; w++) {
+              let t = (w + 0.5) / 14;
+              P(0.5, 0.62, 0.04, ['#c8281f', '#f2c21a', '#1f6b45', '#f4f1e6'][w % 4], l * (16 + t * 16), 6.2 - Math.sin(t * 3.14) * 0.9, 8.4);
+            }
+          // vagas pintadas e caminhoes a venda
+          for (let w = 0; w < 7; w++) P(0.14, 0.02, 13, '#e9e6da', -31 + w * 4.7, 0.01, 33);
+          for (let w = 0; w < 6; w++) re(F, -28.6 + w * 4.7, 33, k_ds / 2, ['toco', 'cacM', 'toco', 'cacF', 'toco', 'cacM'][w]);
+          (P(0.5, 11, 0.5, '#8b9397', -31, 5.5, 12), P(8, 3.4, 0.5, '#b3261e', -28, 10, 12));
+          (F.placa('REVENDA', 7.4, 1.5, -28, 10.7, 11.7, 0, '#b3261e', '#fff'), F.placa('CAMINH\xD5ES USADOS', 7.4, 1, -28, 9.3, 11.7, 0, '#b3261e', '#f5c518'));
+          (F.placa('REVENDA DE CAMINH\xD5ES', 18, 1, 16, 5.6, 29.4, 0, '#b3261e', '#fff'), F.placa('COMPRA, VENDE E TROCA', 11, 0.7, 16, 3.75, 33.3, 0, '#efede4', '#b3261e'));
+        },
+        'na frente da',
+      ],
       in: [IN, 'na frente do'],
       em: [EM, 'na frente da'],
       av: [S, 'na entrada do'],
@@ -2214,11 +2241,12 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     [1335, 1, 'co', 'Cop\xE9rdia'],
     [3615, 1, 'fg', 'Coopercarga'],
     [1190, -1, 'in', 'Incubat\xF3rio Sadia'],
+    [4640, 1, 'rv', 'Revenda de Caminh\xF5es'],
     [3810, 1, 'pg', 'Posto Roda Viva'],
   ]) {
     let J = T(F, P, w, `${me[I][1]} ${w}`, me[I][0], me[I][2] || 0),
       // onde carrega e descarrega: dentro do patio, do lado certo da estrada. [ao longo, fundo, raio]
-      c = { av: [0, 16, 10], su: [0, 16, 10], ra: [0, 32, 16], ma: [0, 18, 11], la: [0, 25, 15], me: [0, 21, 13], em: [0, 26, 15], vi: [0, 12, 7.5], co: [0, 34, 18], fg: [0, 32, 17], in: [0, 20, 12], pg: [0, 17, 11] }[I] || [0, 16, 10],
+      c = { av: [0, 16, 10], su: [0, 16, 10], ra: [0, 32, 16], ma: [0, 18, 11], la: [0, 25, 15], me: [0, 21, 13], em: [0, 26, 15], vi: [0, 12, 7.5], co: [0, 34, 18], fg: [0, 32, 17], in: [0, 20, 12], pg: [0, 17, 11], rv: [0, 15, 13] }[I] || [0, 16, 10],
       [x, z] = J(c[0], c[1]);
     Object.assign(A.find(q => q.nome == w), { px: x, pz: z, pr: c[2] });
   }
@@ -2497,12 +2525,12 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
       let j = document.createElement('div');
       ((j.id = 'gpsG'),
         (j.style.cssText =
-          'position:fixed;inset:0;z-index:40;background:#0d1a1de6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none'),
+          'position:fixed;inset:0;z-index:40;background:#16181ae6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none'),
         (y.style.cssText = 'border-radius:10px;box-shadow:0 0 0 2px #0a0f10'));
       let C = document.createElement('button');
       ((C.textContent = 'Fechar o mapa'),
         (C.className = 'l'),
-        (C.style.cssText = 'min-height:40px;padding:6px 18px'),
+        (C.style.cssText = 'min-height:48px;padding:10px 22px;color:#fff'),
         j.append(y, C),
         document.body.append(j),
         (v = y.getContext('2d')),
@@ -2590,11 +2618,11 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
           let ve = Me(oe.x, oe.z, 1);
           b(N, ve[0], ve[1], 13, oe.c, oe.n[0].toUpperCase());
         }
-      (g(N, O, O, 0, 13), N.beginPath(), N.arc(O, O, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#0d1a1d'), N.stroke());
+      (g(N, O, O, 0, 13), N.beginPath(), N.arc(O, O, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#16181a'), N.stroke());
       {
         let oe = O + Ae * (E - 13),
           ve = O - re * (E - 13);
-        (b(N, oe, ve, 10, '#0d1a1d'),
+        (b(N, oe, ve, 10, '#16181a'),
           (N.fillStyle = '#fff'),
           (N.font = '900 13px Arial'),
           (N.textAlign = 'center'),
@@ -2788,11 +2816,11 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       G && (G.sa = /p93t/.test(ve[0]) || /\*r|porc|racao/.test(ve[2] || '') ? 1 : 0);
       return G;
     },
-    x = A.map(pinta).filter(Boolean),
-    M = g.map(pinta).filter(Boolean),
-    y = b.map(pinta).filter(Boolean),
-    v = (u ? ['fria'] : ['fria', 'gran', 'side']).map(ve => _(null, null, ve)).filter(Boolean),
-    T = { cacM: _('m1113b', '#e3aa1c', '*c'), cacF: _('fnm180', '#e3aa1c', '*c') },
+    x = A.map(pinta).filter(Boolean).map(leveLonge),
+    M = g.map(pinta).filter(Boolean).map(leveLonge),
+    y = b.map(pinta).filter(Boolean).map(leveLonge),
+    v = (u ? ['fria'] : ['fria', 'gran', 'side']).map(ve => _(null, null, ve)).filter(Boolean).map(leveLonge),
+    T = { cacM: leveLonge(_('m1113b', '#e3aa1c', '*c')), cacF: leveLonge(_('fnm180', '#e3aa1c', '*c')) },
     S = new Uint8Array(i),
     E = new Float32Array(i);
   for (let ve = 0; ve < i; ve++) {
@@ -2925,6 +2953,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
     for (let I of X) {
       let w = k_b6(I.x - Z, I.z - F) < P;
       w != I.v && ((I.v = w), (I.g.visible = w));
+      w && trocaLonge(I.g, k_b6(I.x - Z, I.z - F));
     }
     for (let I of ne) {
       I.t -= me;
@@ -3053,6 +3082,7 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
       ((I.x = J), (I.z = de), (I.hx = Y), (I.hz = fe));
       let Te = k_b6(J - Z, de - F) < P;
       if ((Te != I.vis && ((I.vis = Te), (I.g.visible = Te)), !Te)) continue;
+      trocaLonge(I.g, k_b6(J - ve.position.x, de - ve.position.z));
       let ze = c(J, de),
         rt = w.L * 0.35;
       (I.g.position.set(J, s + ze, de),
@@ -3098,6 +3128,60 @@ let k_Zs = t => document.getElementById(t);
 let k_IL = PONTOS_ESTRADA;
 let k_Bv = 8;
 let k_zi = -0.11;
+/* caminhao do transito e estacionado: de longe usa um molde reduzido, com os pontos juntados
+   numa grade de 5 cm. De perto e o mesmo de sempre. */
+const feitoL = new WeakMap();
+function reduz(g) {
+  if (feitoL.has(g)) return feitoL.get(g);
+  const P = g.attributes.position,
+    Nn = g.attributes.normal,
+    ix = g.index,
+    n = ix ? ix.count : P.count,
+    q = 1 / 0.05,
+    vist = new Set(),
+    idx = [],
+    pega = k => {
+      const i = ix ? ix.getX(k) : k;
+      return [i, (Math.round(P.getX(i) * q) + 2048) * 16777216 + (Math.round(P.getY(i) * q) + 2048) * 4096 + Math.round(P.getZ(i) * q) + 2048];
+    };
+  for (let k = 0; k < n; k += 3) {
+    const [a, A] = pega(k),
+      [b, B] = pega(k + 1),
+      [c, C] = pega(k + 2);
+    if (A == B || B == C || A == C) continue;
+    const id = [A, B, C].sort((u, v) => u - v).join();
+    if (vist.has(id)) continue;
+    vist.add(id);
+    idx.push(a, b, c);
+  }
+  const f = new THREE.BufferGeometry();
+  // usa os mesmos pontos do original: so a lista de triangulos ocupa memoria
+  for (const nm in g.attributes) f.setAttribute(nm, g.attributes[nm]);
+  f.setIndex(new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
+  g.boundingSphere || g.computeBoundingSphere();
+  f.boundingSphere = g.boundingSphere.clone();
+  feitoL.set(g, f);
+  return f;
+}
+function leveLonge(m) {
+  if (!m || m.G.userData.lod) return m;
+  const L = [];
+  m.G.traverse(o => o.isMesh && !Array.isArray(o.material) && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.attributes.position.count > 24e3 && L.push(o));
+  for (const o of L) {
+    const f = new THREE.Mesh(reduz(o.geometry), o.material);
+    (f.position.copy(o.position), f.quaternion.copy(o.quaternion), f.scale.copy(o.scale));
+    ((f.visible = false), (f.userData.longe = 1), (o.userData.perto = 1), o.parent.add(f));
+  }
+  m.G.userData.lod = L.length ? 1 : 0;
+  return m;
+}
+function trocaLonge(g, d) {
+  if (!g.userData.lod) return;
+  const a = g.userData.lg ? d > 62 : d > 70;
+  if (a == !!g.userData.lg) return;
+  g.userData.lg = a;
+  g.traverse(o => (o.userData.longe ? (o.visible = a) : o.userData.perto && (o.visible = !a)));
+}
 function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let i = new THREE.Group();
   t.add(i);
@@ -4183,15 +4267,32 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     tFr = 0,
     vAv = {},
     vMk = null,
+    vDc = '',
     vTi = null,
     vEl = null,
     vTx = '',
     vCr = null,
+    // rumo que sai da estrada para o fundo do terreno
+    foraDe = q => {
+      let a = q.px - s[q.k].x,
+        b = q.pz - s[q.k].z,
+        l = Math.hypot(a, b) || 1;
+      return { nx: a / l, nz: b / l };
+    },
+    CN = criaCano({
+      cena: i,
+      alto: (a, b) => k_zi + k_Sa(a, b),
+      ef: (n, o) => oe && oe.ef(n, o),
+      rumo: () => (oe && oe.carreta ? Qe : $),
+      perde: () => estraga(0.12, 'Caiu ra\xE7\xE3o no ch\xE3o.'),
+    }),
+    // racao e farelo na granja saem pelo cano, no silo
+    comCano = (o, d) => o && o.st && /^(racao|farelo)$/.test(o.c) && d && d.nx != null && !/^(Ra\xE7|Cop|Coop)/.test(d.n) && ((oe.carreta || oe.car).userData.lg ? oe.carreta || oe.car : null),
     ponto = Ce => {
       Ce = { 'Cooperativa Alto Uruguai': 'Cop\xE9rdia', 'Ra\xE7\xF5es Planalto': 'Ra\xE7\xF5es Sadia' }[Ce] || Ce;
       if (Ce == 'sadia') return { x: PATIO.x, z: PATIO.z, r: 24, n: 'Sadia do centro' };
       let tt = LI.sit.find(Rt => Rt.id == Ce);
-      if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, terra: 1 };
+      if (tt) return { x: tt.x, z: tt.z, r: 21, n: tt.n, terra: 1, nx: tt.nx, nz: tt.nz, fs: 11 };
       // s: salao da comunidade, m: casas da vila. Ficam do outro lado da estrada, nao na granja
       if (/^[sm]:/.test(Ce)) {
         let q = LI.sit.find(Rt => Rt.id == Ce.slice(2));
@@ -4204,7 +4305,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       let Rt = h.find(St => St.n.endsWith(Ce)) || h[0],
         St = Math.sign(Rt.d || 1) * 7.5;
-      if (Rt.px != null) return { x: Rt.px, z: Rt.pz, r: Rt.pr, n: Ce, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
+      if (Rt.px != null) return { x: Rt.px, z: Rt.pz, r: Rt.pr, n: Ce, ...foraDe(Rt), fs: 6, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
       return { x: s[Rt.k].x + u[Rt.k].x * St, z: s[Rt.k].z + u[Rt.k].z * St, r: 15, n: Ce, falta: Rt.n.endsWith(Ce) ? 0 : 1 };
     },
     pesoMais = (Ce, tt) => (oe.vida.cav ? 6500 : 0) + (tt ? Ce.t * 1e3 : 0),
@@ -4222,6 +4323,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     descarrega = sai => {
       if (!oe) return;
+      CN.desmonta();
       ((oe.k.m = oe.k.m0), J && J.peso());
       oe.vida && !(sai && oe.vida.fr && oe.vida.fr.st) && caixas(0);
       if (vCr) {
@@ -4286,7 +4388,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           Lt = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 4), rn);
         ((Lt.rotation.x = k_vi), (Lt.position.y = 5.6), vMk.add(Lt), i.add(vMk));
       }
-      let Nt = alvoV();
+      let Nt = alvoV(),
+        cV = comCano(Rt, Nt),
+        cS = cV ? CN.monta(Nt, cV) : (CN.S && CN.desmonta(), null);
+      cS && (Nt = { ...Nt, x: cS.vx, z: cS.vz, r: 16 });
       vMk.visible = !!Nt;
       if (Nt) {
         (vMk.position.set(Nt.x, k_zi + k_Sa(Nt.x, Nt.z) + Math.sin(Ne * 3) * 0.3, Nt.z), (vMk.rotation.y += Ce * 2));
@@ -4294,7 +4399,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         // carreta frangueira vai vazia buscar a carga
         Rt.c == 'frango' && ft.cav && !vCr && carrega(Rt, Rt.st ? 1 : 0);
         let rn = x(ve - Nt.x, G - Nt.z) < Nt.r;
-        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(Rt.st ? 'Chegou. Pare e toque em Descarregar.' : 'Chegou. Pare e toque em Carregar.', 5));
+        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(cS ? 'Chegou. Pare ao lado do silo, com a traseira perto dele.' : Rt.st ? 'Chegou. Pare e toque em Descarregar.' : 'Chegou. Pare e toque em Carregar.', 5));
         if (vz > 0) {
           St = 8;
           if (Math.abs(me) > 0.8 || !rn) ((vz = 0), /^(frango|pinto|ovos)$/.test(Rt.c) && caixas(Rt.st ? 1 : 0), oe.diz('Fique parado durante a carga.', 3));
@@ -4307,11 +4412,22 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             (carrega(Rt), (Rt.st = 1), (Rt.dano = 0), ft.carregou(Rt));
             St = 0;
           } else /^(frango|pinto|ovos)$/.test(Rt.c) && caixas(Rt.st ? vz / 5 : 1 - vz / 5);
+        } else if (cS) {
+          vDc = '';
+          if (rn) {
+            let o = CN.alcance(cV);
+            (vDc = o.d > o.max ? `Traseira a ${o.d.toFixed(1).replace('.', ',')} m do silo: chegue at\xE9 ${Math.floor(o.max * 2) / 2} m`.replace('.', ',') : o.d < o.min ? 'Perto demais do silo: afaste um pouco' : 'Traseira no lugar certo'), o.d <= o.max && o.d >= o.min && Math.abs(me) < 0.5 && !Pe && (St = 10);
+          }
         } else rn && Math.abs(me) < 0.7 && !Pe && (St = 7);
         if (Rt.st) {
-          let Lt = Math.abs(Z * me);
-          Lt > 3.6 && estraga(Ce * 0.05 * (Lt - 2.6), 'Curva muito r\xE1pida: a carga est\xE1 sofrendo.');
-          terra && Math.abs(me) > 13.5 && estraga(Ce * 0.02, 'R\xE1pido demais para estrada de ch\xE3o.');
+          // carga comum aguenta curva; so os pintinhos sentem, e com aviso antes
+          if (Rt.c == 'pinto') {
+            let Lt = Math.abs(Z * me);
+            vAv.cv = Math.max(0, (vAv.cv || 0) - Ce);
+            Lt > 4.4 && !vAv.cv && ((vAv.cv = 5), oe.diz('Curva forte! Alivie, os pintinhos est\xE3o se amontoando.', 3));
+            vAv.ct = Lt > 5.6 ? (vAv.ct || 0) + Ce : 0;
+            vAv.ct > 0.9 && estraga(Ce * 0.03 * (Lt - 4.4), 'Curva forte demais: os pintinhos se machucaram.');
+          }
         }
         Rt.prazo && Rt.tempo > Rt.prazo && !vAv.p && ((vAv.p = 1), oe.diz('Passou do prazo. O pagamento cai um pouco.', 4));
       }
@@ -4319,7 +4435,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       if (!vEl) {
         ((vEl = document.createElement('button')),
           (vEl.id = 'frt'),
-          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 212px);min-height:44px;padding:5px 11px;border-radius:12px;background:#0d1a1dd0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
+          (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 212px);min-height:44px;padding:5px 11px;border-radius:12px;background:#16181ad0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
           document.body.append(vEl),
           (vEl.onclick = () => {
             Math.abs(me) < 1.2 ? ft.abre() : oe.diz('Pare o caminh\xE3o para ver os fretes.', 3);
@@ -4329,7 +4445,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Lt = Rt
           ? `<b style="font-size:15px">${Rt.st ? 'Entregar' : 'Carregar'}: ${Nt.n}</b><br>${ft.cg(Rt).n}, ${String(Rt.t).replace('.', ',')} t${Rt.prazo ? `, ${(rn / 60) | 0}:${String(Math.floor(rn % 60)).padStart(2, '0')}` : ''}${Rt.st && Rt.dano > 0.04 ? `, carga ${Math.round((1 - Rt.dano) * 100)}%` : ''}`
           : '<b style="font-size:15px">Sem carga</b><br>Pare e toque para ver fretes';
-      (oe.es && oe.es.av && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${oe.es.av}</b>`),
+      (cS && vDc && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${vDc}</b>`), oe.es && oe.es.av && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${oe.es.av}</b>`),
         tFr > 0.55 && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ff8a5a">Freio quente: ${oe.es && oe.es.fm ? 'reduza a marcha' : 'use o freio motor'}</b>`),
         Lt != vTx && ((vTx = Lt), (vEl.innerHTML = Lt)));
       return St;
@@ -4422,6 +4538,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     repesa(f) {
       oe && ((oe.k.m = oe.k.m0 + pesoMais(f, 1)), J && J.peso());
     },
+    get cano() {
+      return CN.on ? CN : null;
+    },
+    CN,
     get pausa() {
       return pausa;
     },
@@ -4585,6 +4705,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     passo(Ce, tt) {
       if (pausa) {
+        CN.on && (vMk && (vMk.visible = !1), CN.passo(Ce, tt));
+        if (!oe) return;
         ((oe.eng.acel = 0), (oe.eng.rpmImposta = null), J && (J.mar = 0), (me = 0));
         return;
       }
@@ -4744,6 +4866,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             break;
           }
         }
+        if (CN.S)
+          for (let [ct, yt] of Xe) {
+            let a = ct - CN.S.x,
+              b = yt - CN.S.z,
+              l = Math.hypot(a, b) || 1;
+            l < De + 1.4 && ((lt = (a / l) * (De + 1.4 - l)), (vt = (b / l) * (De + 1.4 - l)));
+          }
         for (let [ct, yt] of Xe)
           for (let Mt of Je) {
             let xt = k_Pr(ct, Mt[0], Mt[1]),
@@ -4910,6 +5039,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             })
           : null;
         if (pausa || !oe) return;
+        !eS && !vS && !Mt && !Pe && oe.vida && oe.vida.porta && Math.abs(me) < 0.7 && (eS = oe.vida.porta(ve, G));
         ft.fmt = fmF > 0 ? k_Pr(fmF / (Rt.m * 0.6), 0.35, 1) : 0;
         eS && !Pe && ((gn = 9), xt && xt._r != eS.t && ((xt._r = eS.t), (_e = -1)));
         oe.vida && poeira(Ce, rn.length);
@@ -4920,12 +5050,24 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             ((_e = gn),
             xt.classList.toggle('hide', !gn),
             gn == 1
-              ? ((xt.textContent = z && z.f ? 'Soltar o caminh\xE3o na oficina' + (k_Fa ? '' : ' (T)') : oe.vida && oe.vida.sem ? 'Mec\xE2nica \xE0 venda: ver' : 'Guardar na oficina'),
+              ? ((xt.textContent = z && z.f ? 'Soltar o caminh\xE3o na oficina' + (k_Fa ? '' : ' (T)') : oe.vida && oe.vida.sem ? 'Entrar na mec\xE2nica' : 'Guardar na oficina'),
                 (xt.onclick = () => Ze()))
               : gn == 7
                 ? ((xt.textContent = `${oe.vida.fr.st ? 'Descarregar' : 'Carregar'} ${oe.vida.cg(oe.vida.fr).n.toLowerCase()}`),
                   (xt.onclick = () => {
                     ((vz = 5), (_e = -1), oe.ef('encaixa'));
+                  }))
+              : gn == 10
+                ? ((xt.textContent = 'Usar o cano no silo'),
+                  (xt.onclick = () => {
+                    let o = oe.vida,
+                      f = o.fr;
+                    if (!f || CN.on) return;
+                    ((_e = -1), oe.ef('encaixa'), o.pausar(1));
+                    CN.abre(oe.carreta || oe.car, ok => {
+                      o.pausar(0);
+                      ok && (descarrega(), (vAv = {}), o.chegou());
+                    });
                   }))
               : gn == 8
                 ? (xt.onclick = null)
@@ -5052,7 +5194,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         L = Ye._w,
         se = oe.c.comb;
       (Cn.clearRect(0, 0, L, 64),
-        (Cn.fillStyle = '#0d1a1dd0'),
+        (Cn.fillStyle = '#16181ad0'),
         Cn.beginPath(),
         Cn.roundRect(0, 4, L, 56, 10),
         Cn.fill(),
@@ -5088,6 +5230,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             ? { k: z.k, x: z.x, z: z.z, n: 'Chamado de ' + z.cli }
             : oe.vida && oe.vida.fr
               ? { k: K, ...alvoV() }
+            : oe.vida && oe.vida.ir
+              ? { k: K, ...ponto(oe.vida.ir) }
             : ie
               ? { k: ie.p.k, x: ie.p.cx, z: ie.p.cz, n: oe.destino.nome }
               : oe.patio

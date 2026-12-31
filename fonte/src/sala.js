@@ -265,7 +265,7 @@ export function criaSala(X) {
       const k = c.getContext('2d');
       ((k.font = '700 40px "Barlow Condensed","Arial Narrow",Arial'), (k.textAlign = 'center'), (k.textBaseline = 'middle'));
       const w = Math.min(250, k.measureText(i.n).width + 34);
-      ((k.fillStyle = '#0b1c1ed8'), k.fillRect(128 - w / 2, 4, w, 52), (k.fillStyle = g.cor), k.fillRect(128 - w / 2, 52, w, 6), (k.fillStyle = '#fff'), k.fillText(i.n, 128, 30, 236));
+      ((k.fillStyle = '#16181ad8'), k.fillRect(128 - w / 2, 4, w, 52), (k.fillStyle = g.cor), k.fillRect(128 - w / 2, 52, w, 6), (k.fillStyle = '#fff'), k.fillText(i.n, 128, 30, 236));
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       g.et = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: !0, depthWrite: !1, fog: !1 }));
@@ -363,7 +363,7 @@ export function criaSala(X) {
       pn.id = 'sal';
       pn.style.cssText = `position:fixed;z-index:3;left:calc(10px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 232 : 294}px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none`;
       pn.innerHTML =
-        '<div id="slL" style="background:#0b1c1ed0;color:#fff;border-radius:6px;padding:5px 9px;font:600 14px/1.35 Barlow,Arial"></div>';
+        '<div id="slL" style="background:#16181ad0;color:#fff;border-radius:6px;padding:5px 9px;font:600 14px/1.35 Barlow,Arial"></div>';
       document.body.append(pn);
       pn.t = 0;
     }

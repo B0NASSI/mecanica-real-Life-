@@ -1922,7 +1922,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     cx = cv.getContext('2d');
     tel = document.createElement('div');
     tel.id = 'gpsG';
-    tel.style.cssText = 'position:fixed;inset:0;z-index:40;background:#0d1a1df2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top,0) 8px env(safe-area-inset-bottom,0);box-sizing:border-box';
+    tel.style.cssText = 'position:fixed;inset:0;z-index:40;background:#16181af2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top,0) 8px env(safe-area-inset-bottom,0);box-sizing:border-box';
     tel.innerHTML = '<canvas style="border-radius:10px"></canvas><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px"></div><button class="l" style="min-height:42px;padding:6px 18px">Fechar o mapa</button><small style="opacity:.6;font-size:11px">© colaboradores do OpenStreetMap</small>';
     document.body.append(tel);
     cg2 = tel.firstChild;
@@ -2017,7 +2017,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     ((N.fillStyle = '#ff7a3c'), N.fillRect(-60, -40, 70, 54));
     if (rot.length > 1) for (const [c, w] of [['#0a0f10', 12], ['#f5c518', 7.5]]) ((N.strokeStyle = c), (N.lineWidth = w), N.beginPath(), rot.forEach((p, i) => (i ? N.lineTo(...p) : N.moveTo(...p))), N.stroke());
     N.restore();
-    (seta(N, E, E, 0, 13), N.beginPath(), N.arc(E, E, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#0d1a1d'), N.stroke());
+    (seta(N, E, E, 0, 13), N.beginPath(), N.arc(E, E, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#16181a'), N.stroke());
     const q = olha(C.X, C.Z, 1);
     q.b && q.u < 4 && q.b.r.n && (nome = q.b.r.n);
     if (nome) {
