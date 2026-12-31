@@ -3,6 +3,7 @@ import { criaMalha } from './gente.js';
 import { k_WS, k_v0 } from './chao.js';
 import { placa as placaE } from './placas.js';
 import { sadia } from './pesados2.js';
+import { fabrica, LOTE_F, BATE_F } from './coperdia.js';
 
 /* Mapa novo: Concórdia no traçado de verdade e a região em volta.
    Ruas, construções e rios: © colaboradores do OpenStreetMap (ODbL), via Overture Maps.
@@ -39,10 +40,16 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=2',
+    const v = '?v=4',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
-    monta(a, new Int16Array(b));
     D = a;
+    try {
+      monta(a, new Int16Array(b));
+      a.fab && paredes();
+    } catch (e) {
+      D = null;
+      throw e;
+    }
   }
   function monta(a, d) {
     H = new Float32Array(d.length);
@@ -78,8 +85,31 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       b.c = Math.cos(b.a);
       b.s = Math.sin(b.a);
       b.r = hy(b.w, b.p) / 2;
+      if (noF(b.x, b.z) < 2) continue;
       poe(pre, Math.floor(b.x / CE) * 4096 + Math.floor(b.z / CE), b);
       L(Math.floor(b.x / T) + ',' + Math.floor(b.z / T)).b.push(b);
+    }
+  }
+  // terreno da fabrica: [distancia para fora do lote]
+  const noF = (x, z) => {
+      const f = D && D.fab;
+      if (!f) return 99;
+      const dx = x - f[0],
+        dz = z - f[1];
+      if (dx * dx + dz * dz > 19600) return 99;
+      const a = dx * f[2] + dz * f[3],
+        b = -dx * f[3] + dz * f[2];
+      return hy(Math.max(LOTE_F[0] - a, 0, a - LOTE_F[1]), Math.max(LOTE_F[2] - b, 0, b - LOTE_F[3]));
+    },
+    emF = (x, z) => {
+      const f = D.fab;
+      return [f[0] + x * f[2] - z * f[3], f[1] + x * f[3] + z * f[2]];
+    };
+  function paredes() {
+    for (const [x, z, w, p] of BATE_F) {
+      const [X, Z] = emF(x, z),
+        b = { x: X, z: Z, w, p, c: D.fab[2], s: -D.fab[3], r: hy(w, p) / 2 };
+      for (let i = Math.floor((X - b.r) / CE); i <= Math.floor((X + b.r) / CE); i++) for (let j = Math.floor((Z - b.r) / CE); j <= Math.floor((Z + b.r) / CE); j++) { const k = i * 4096 + j; (pre.get(k) || pre.set(k, []).get(k)).push(b); }
     }
   }
   const nat = (x, z) => {
@@ -138,6 +168,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       const c = q.b.r.k > 0 && cidade(x, z) ? 2.4 : 1.6;
       n = q.u <= c ? q.h : q.h + (n - q.h) * sv((q.u - c) / Math.min(44, 11 + Math.abs(n - q.h) * 2.2));
     }
+    const m = noF(x, z);
+    if (m < 16) n += (D.fab[4] - n) * sv(1 - m / 16) * (q.b ? sv((q.u - 1) / 5) : 1);
     const l = lote(x, z);
     return l < 42 && x < 17 ? n * sv(l / 42) : n;
   }
@@ -280,7 +312,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
   function corChao(x, z, u, inc) {
     if (D.sadia && hy(x - D.sadia[0], z - D.sadia[1]) < 270) return CALC;
     const c = hy(x - D.c[0], z - D.c[1]);
-    if (lote(x, z) < 4) return CALC;
+    if (lote(x, z) < 4 || noF(x, z) < 4) return CALC;
     if (c < 520 && u < 30) return CALC;
     if (c < 1500 && u < 60) return LOT_;
     if (inc > 0.42 || mato(x, z)) return MATO;
@@ -458,6 +490,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
             nz = nat(x, z - e) - nat(x, z + e),
             l = hy(nx, 8, nz);
           S.b && us < C + 2 && (y = Math.min(y, hr) - 0.45);
+          noF(x, z) < 1 && (y = D.fab[4] - 0.3);
           x > LOTE[0] + 3 && x < 12 && z > -44 && z < 16 && (y = -1.6);
           h[b * (N + 1) + a] = y;
           (v.push(x, y + CH - 0.05, z), u.push(x / 7, z / 7), n.push(nx / l, 8 / l, nz / l), c.push(...corChao(x, z, us, hy(nx, nz) / 8)));
@@ -519,7 +552,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       const x = x0 + R0() * T,
         z = z0 + R0() * T,
         y = chao(x, z);
-      if (S.u < 7 || lote(x, z) < 8 || y < D.agua + 1 || dentro(x, z, 3)) continue;
+      if (S.u < 7 || lote(x, z) < 8 || noF(x, z) < 3 || y < D.agua + 1 || dentro(x, z, 3)) continue;
       const m = mato(x, z);
       if (!m && R0() > (cid ? 0.35 : 0.3)) continue;
       m && R0() < 0.22 ? arauc(d, x, y + CH, z, 0.8 + R0() * 0.6, R0) : av.push([x, z, (m ? 1.1 : 0.8) + R0() * 0.8, y]);
@@ -898,7 +931,8 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
   const vivoP = new Map(),
     vivoL = new Map();
   let obra = null,
-    tel0 = null;
+    tel0 = null,
+    fab = null;
   const some = g => {
       G.remove(g);
       g.traverse(m => {
@@ -1111,8 +1145,12 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
   function destinos() {
     if (DES) return DES;
     DES = [{ n: 'Mecânica Real', x: 17.4, z: 0 }];
+    if (D.fab) {
+      const [x, z] = emF(40, 1);
+      DES.push({ n: 'Rações Copérdia', x, z });
+    }
     D.sadia && DES.push({ n: 'Sadia', x: D.sadia[0], z: D.sadia[1] });
-    for (const [n, r] of [['Prefeitura', /^Prefeitura/], ['Igreja Matriz', /^Igreja Nossa/], ['Hospital', /^Hospital/], ['Rodoviária', /^Terminal Rod/], ['Copérdia', /^Super Copérdia/], ['Shopping', /^Concórdia Shopping/], ['Posto', /^Posto Lamonato/]]) {
+    for (const [n, r] of [['Prefeitura', /^Prefeitura/], ['Igreja Matriz', /^Igreja Nossa/], ['Hospital', /^Hospital/], ['Rodoviária', /^Terminal Rod/], ['Shopping', /^Concórdia Shopping/], ['Posto', /^Posto Lamonato/]]) {
       const b = acha(r);
       b && DES.push({ n, x: b.x, z: b.z });
     }
@@ -1277,7 +1315,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
       return q.b ? { d: q.d, u: q.u, t: q.b.r.t, w: q.b.r.w, n: q.b.r.n, p: q.b.p } : { d: 1e9, u: 1e9 };
     },
     cid: (x, z) => cidade(x, z),
-    noLote: (x, z) => lote(x, z) < 1,
+    noLote: (x, z) => lote(x, z) < 1 || noF(x, z) < 1,
     // volta para a estrada mais perto, na mao de quem vai
     beira(x, z, psi) {
       const i = no(x, z);
@@ -1292,6 +1330,10 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     },
     liga() {
       materiais();
+      if (D.fab && !fab) {
+        fab = fabrica(tex);
+        (fab.position.set(D.fab[0], D.fab[4] + CH + 0.02, D.fab[1]), (fab.rotation.y = Math.atan2(-D.fab[3], D.fab[2])), G.add(fab));
+      }
       if (!tel0) {
         // a oficina nao tinha telhado para quem olha de fora
         const B = buf(),
@@ -1322,6 +1364,7 @@ export function criaRegiao({ cena, tex, CH, LEVE }) {
     },
     passo(x, z, y) {
       yv = y;
+      fab && (fab.visible = hy(x - D.fab[0], z - D.fab[1]) < 900);
       monta1(x, z, LEVE ? 3 : 4);
     },
     desliga() {
