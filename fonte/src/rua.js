@@ -9,6 +9,7 @@ import { criaMalha, k_gl } from './gente.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pontosLuz } from './luzes.js';
 import { ABERTA, cargaAberta } from './carga.js';
+import { medePorta, adesivo } from './empresa.js';
 import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
@@ -2689,7 +2690,43 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
     },
   };
 }
-let OUTROS = null;
+let OUTROS = null,
+  FROTA = null;
+/* modelo leve de um caminhao da frota, com a carreta da viagem */
+const mFR = new Map();
+function moldeFrota(c, cr, cg, tex) {
+  const cav = /^(fnm210|p93c|jacare|s113)$/.test(c.mod),
+    k = [c.id, c.mod, c.gr || 0, c.corNova || c.cor, cav ? cr : cg, JSON.stringify(c.vis || 0)].join();
+  if (mFR.has(k)) return mFR.get(k);
+  mFR.size > 5 && mFR.delete(mFR.keys().next().value);
+  let M = null;
+  try {
+    const me = cav ? k_x1(c.mod, c.corNova || c.cor) : k_J2(c.mod, c.corNova || c.cor),
+      F = me.userData;
+    !cav && (c.gr || c.mod == 'p93t') && k__1(me, tex, 0, c.gr || 0);
+    !cav && cg && ABERTA[c.mod] && cargaAberta(me, c.mod, cg, 1, tex);
+    medePorta(me);
+    const luz = pontosLuz(me), I = [];
+    let L = F.length, cx = 0, u = me;
+    if (cav && cr) {
+      const U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0 }),
+        V = { s113: 1.95, p93c: 1.88 }[c.mod] || 1.72;
+      ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0));
+      ((u = new THREE.Group()), u.add(me, U), (L = F.length / 2 + V + 13.2), (cx = (F.length / 2 - (V + 13.2)) / 2), (luz.r = null));
+    } else if (c.mod == 'p93t') ((L = 9.45), (cx = -1.35));
+    u.updateMatrixWorld(!0);
+    u.traverse(q => q.isInstancedMesh && I.push(q));
+    const G = juntaPorMaterial([u]);
+    for (const q of I) (q.matrixWorld.decompose(q.position, q.quaternion, q.scale), G.add(q));
+    const ad = adesivo(c.mod);
+    ad && G.add(ad);
+    M = leveLonge({ luz, G, L, W: cr && cav ? 2.6 : F.width, cx, v: 15, tipo: cav && cr ? 2 : 1 });
+  } catch (e) {
+    console.warn('frota', e);
+  }
+  mFR.set(k, M);
+  return M;
+}
 let k_b6 = Math.hypot;
 let k_Ov = (t, e, n) => (t < e ? e : t > n ? n : t);
 let k_FL = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.55, metalness: 0.2 });
@@ -4172,7 +4209,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   function re(Ce) {
     if (!MR.ativo) return;
     if (MR.ativo) {
-      b2 || (b2 = criaTransito2({ W: MR.G, MR, MOD: moldes({ tex: e, LEVE: k_Fa }), alto: (x, z) => k_zi + k_Sa(x, z), LEVE: k_Fa, longe: trocaLonge }));
+      b2 || (b2 = criaTransito2({ W: MR.G, MR, MOD: moldes({ tex: e, LEVE: k_Fa }), alto: (x, z) => k_zi + k_Sa(x, z), LEVE: k_Fa, longe: trocaLonge, frota: () => (FROTA ? FROTA() : []), molde: (c, cr, cg) => moldeFrota(c, cr, cg, e) }));
       return void b2.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length + (oe.carreta ? 10 : 0), ef: oe.ef } : null);
     }
     (b ||
@@ -4705,6 +4742,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     cambio(man, ped) {
       if (!oe || !J) return;
       ((J.ped = ped ? 1 : 0), (J.man = man || ped ? 1 : 0), be());
+    },
+    set frota(f) {
+      FROTA = f;
     },
     set outros(f) {
       OUTROS = f;

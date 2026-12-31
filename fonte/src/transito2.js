@@ -5,7 +5,7 @@ const hy = Math.hypot,
   lim = (v, a, b) => (v < a ? a : v > b ? b : v),
   pick = l => l[(R() * l.length) | 0];
 
-export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
+export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [], molde = () => null }) {
   const V = [],
     N = LEVE ? 5 : 9,
     LONGE = LEVE ? 330 : 430;
@@ -100,6 +100,50 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
     }
     return [x, z];
   }
+  /* caminhoes da frota do jogador: perto dele, andam aqui no meio do transito, pelo caminho da viagem */
+  const tiraF = k => {
+    const e = V[k];
+    (W.remove(e.g), V.splice(k, 1));
+  };
+  function poeFrota(J) {
+    const L = frota();
+    for (let k = V.length - 1; k >= 0; k--) {
+      const e = V[k];
+      if (!e.f) continue;
+      const q = L.find(q => q.f == e.f && q.r == e.rt);
+      if (!q || !e.p || hy(e.x - J.X, e.z - J.Z) > LONGE + 40) { tiraF(k); continue; }
+      // a viagem acompanha o caminhao de verdade
+      const n = e.p.length - 1,
+        i = e.rt.L.length - n;
+      e.f.vi = 1;
+      e.f.v.s = n < 2 ? e.rt.S : Math.max(0, e.rt.s[i] - hy(e.p[1][0] - e.x, e.p[1][1] - e.z));
+      n < 2 && tiraF(k);
+    }
+    for (const { f, r, vel: vm, cr, cg } of L) {
+      if (V.some(e => e.f == f) || r.L.length < 4) continue;
+      let i = 1;
+      while (i < r.s.length - 1 && r.s[i] < f.v.s) i++;
+      if (i > r.L.length - 3) continue;
+      const d = hy(r.L[i][0] - J.X, r.L[i][1] - J.Z);
+      if (d > LONGE * 0.85 || d < 24 || V.some(o => o.p && hy(o.x - r.L[i - 1][0], o.z - r.L[i - 1][1]) < 18)) continue;
+      const M = molde(f.c, cr, cg);
+      if (!M) continue;
+      const g = M.G.clone();
+      ((g.rotation.order = 'YXZ'), (g.visible = false), W.add(g));
+      const p = [];
+      for (let k = i - 1; k < r.L.length; k++) {
+        const a = r.L[Math.max(0, k - 1)], b = r.L[Math.min(r.L.length - 1, k + 1)], q = r.L[k],
+          l = hy(b[0] - a[0], b[1] - a[1]) || 1,
+          w = q[3] || { w: 3.3, k: 4, t: 1 },
+          o = w.mu ? w.w * 0.16 : larg(w);
+        p.push([q[0] - ((b[1] - a[1]) / l) * o, q[1] + ((b[0] - a[0]) / l) * o, w]);
+      }
+      const l = hy(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1,
+        u = lim((f.v.s - r.s[i - 1]) / (r.s[i] - r.s[i - 1] || 1), 0, 0.98);
+      V.push({ g, M, f, rt: r, p, x: p[0][0] + (p[1][0] - p[0][0]) * u, z: p[0][1] + (p[1][1] - p[0][1]) * u, hx: (p[1][0] - p[0][0]) / l, hz: (p[1][1] - p[0][1]) / l, v: 6, vis: 0, c: 0, bz: 0, pre: 0, vm });
+      return; // um por quadro: montar o modelo pesa
+    }
+  }
   // J: jogador {X, Z, v, hx, hz, L}
   function passo(cam, J) {
     const n = performance.now() / 1e3,
@@ -109,18 +153,21 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
     t0 += dt;
     const ini = !V.length;
     while (V.length < N) nasce();
+    poeFrota(J);
     fila = (fila + 1) % N;
     for (let q = 0; q < V.length; q++) {
       const e = V[q];
+      if (e.f && !e.p) continue;
       if (!e.p) {
         if (!ini && q != fila) continue;
         if (!poe(e, J.X, J.Z, ini)) continue;
       }
-      if (hy(e.x - J.X, e.z - J.Z) > LONGE + 60) {
+      if (!e.f && hy(e.x - J.X, e.z - J.Z) > LONGE + 60) {
         ((e.p = null), (e.vis = 0), (e.g.visible = false), (e.x = 1e6));
         continue;
       }
-      for (let k = 0; k < 9 && e.p.length < 7; k++) if (!segue(e)) break;
+      if (e.f && e.p.length < 3) continue;
+      for (let k = 0; k < 9 && !e.f && e.p.length < 7; k++) if (!segue(e)) break;
       if (e.p.length < 3) {
         // rua sem saida: some se estiver longe, senao faz a volta
         if (hy(e.x - J.X, e.z - J.Z) > 170) { ((e.p = null), (e.g.visible = false), (e.vis = 0), (e.x = 1e6)); continue; }

@@ -82,7 +82,9 @@ const CG = {
 export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
 
 import { EMP } from './empresa.js';
+import { criaFrota } from './frota.js';
 export function criaVida(X) {
+  let vez = null;
   const { folha, topo, ev, diz, din, nb, ef, cria, rua } = X,
     ton = v => nb(v, v % 1 ? 1 : 0) + ' t',
     LU = () => rua().LU,
@@ -94,7 +96,7 @@ export function criaVida(X) {
     // granja aparece com a empresa dela
     quem = (id, li) => pt(id).n + (li && pt(id).li ? ', ' + pt(id).li : '') + (dono(id) ? (dono(id) == 'S' ? ' (Sadia)' : ' (Cop\xE9rdia)') : ''),
     cam = () => {
-      const c = X.C;
+      const c = vez || X.C; // vez: escolhendo carga para um caminhao da frota
       return c && c.dono == 'meu' && T[c.mod] ? T[c.mod] : null;
     },
     novo = () => ({ mec: 0, div: 3e4, parc: 3e3, ate: 4, n: 0, est: 0, ganho: 0, of: [], at: null, mapa: 1 }),
@@ -187,6 +189,16 @@ export function criaVida(X) {
     gasto = c => Object.values(c.p).reduce((a, v) => a + Math.max(0, 0.95 - v), 0) + Object.values(c.off).filter(Boolean).length * 1.6,
     saude = c => { const v = Object.entries(c.p).map(([q, x]) => (c.off[q] ? 0 : x)); return v.reduce((a, x) => a + x, 0) / v.length; },
     conserto = c => Math.round((350 + gasto(c) * 420 * Math.sqrt(T[c.mod].p / 42e3)) / 10) * 10,
+    // motor, cambio e mangueiras em ordem; o resto fica como estava
+    revisado = c => {
+      const n = cria(c.mod, { q: 0.95, rust: c.rust });
+      for (const q in n.p) n.p[q] = Math.max(0.9, n.p[q]);
+      for (const q of ['id', 'nome', 'dono', 'cor', 'corNova', 'placa', 'gr', 'comb', 'rust', 'km', 'lata', 'seed', 'gasto', 'gv']) c[q] !== undefined ? (n[q] = c[q]) : delete n[q];
+      ((n.rl = c.rl), (n.fl = c.fl), (n.ch = c.ch), (n.este = c.este), (n.mg = 1));
+      n.qp = Object.fromEntries(Object.entries(c.qp || {}).filter(([q]) => !(q in n.p)));
+      n.qo = { ...c.qo };
+      return n;
+    },
     // na aba do caminhao
     mecanico = na => {
       if (na || !sem()) return '';
@@ -216,13 +228,8 @@ export function criaVida(X) {
       vr() {
         const S = X.S, c = X.C, v = conserto(c), pg = Math.min(S.m, v);
         if (saude(c) > 0.93 && !X.impede(c)) return diz('O motor est\xE1 em ordem. Guarde o dinheiro.', 4);
-        const n = cria(c.mod, { q: 0.95, rust: c.rust });
-        for (const q in n.p) n.p[q] = Math.max(0.9, n.p[q]);
-        for (const q of ['id', 'nome', 'dono', 'cor', 'corNova', 'placa', 'gr', 'comb', 'rust', 'km', 'lata', 'seed', 'gasto', 'gv']) c[q] !== undefined ? (n[q] = c[q]) : delete n[q];
+        const n = revisado(c);
         ((S.m -= pg), (S.vida.div += v - pg));
-        ((n.rl = c.rl), (n.fl = c.fl), (n.ch = c.ch), (n.este = c.este), (n.mg = 1));
-        n.qp = Object.fromEntries(Object.entries(c.qp || {}).filter(([q]) => !(q in n.p)));
-        n.qo = { ...c.qo };
         (S.carros.splice(S.carros.indexOf(c), 1, n), X.poe(n), X.guarda(), ef('torque'), tela(`<p><b>Caminh\xE3o revisado.</b> ${v > pg ? `${din(v - pg)} foram para a d\xEDvida.` : ''}</p>`));
       },
     };
@@ -267,9 +274,10 @@ export function criaVida(X) {
       cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : V.n ? 'quitada' : 'nenhuma'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
       camb = X.cambio(),
       tCam = `<div class="sec">${c.nome}</div><button class="it" id="vrv"><div><b>Revis\xE3o</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button>${mecanico(na)}<button class="it" id="vcb"><div><b>C\xE2mbio ${['autom\xE1tico', 'manual', 'manual com embreagem'][camb]}</b><small>${['As marchas passam sozinhas. Toque para mudar', 'Voc\xEA passa as marchas. No teclado: Shift sobe, Z desce', 'Voc\xEA passa as marchas e pisa na embreagem. No teclado ela \xE9 autom\xE1tica'][camb]}</small></div></button>${na ? '<p>Para trocar de caminh\xE3o, de carroceria ou chamar o mec\xE2nico, pare e saia do caminh\xE3o.</p>' : !V.at ? `<button class="it" id="vl"><div><b>Trocar de caminh\xE3o</b><small>Vai at\xE9 a revenda</small></div></button>${k.cav || k.b ? '' : `<div class="sec">Trocar a carroceria</div>${CARR.map((q, i) => (i == (c.gr || 0) ? '' : `<button class="it" id="vc${i}"><div><b>${q.t}</b><small>${q.d}</small></div><b>${din(TROCA)}</b></button>`)).join('')}`}` : ''}`,
-      tEmp = `<div class="sec">${esc(EMP.n)}</div>${cab}${V.div > 0 ? `<button class="it" id="vq"><div><b>Adiantar uma parcela</b></div><b>${din(Math.min(V.parc, V.div))}</b></button>` : ''}<button class="it" id="vem"><div><b>Nome e logo</b><small>Personalize a sua transportadora</small></div></button>${compra(na)}`,
+      tEmp = `<div class="sec">${esc(EMP.n)}</div>${cab}${V.div > 0 ? `<button class="it" id="vq"><div><b>Adiantar uma parcela</b></div><b>${din(Math.min(V.parc, V.div))}</b></button>` : ''}<button class="it" id="vem"><div><b>Nome e logo</b><small>Personalize a sua transportadora</small></div></button>${FR.html(na)}${compra(na)}`,
       comum = {
         ...evA,
+        ...FR.ev(),
         ...(na || !sem() ? {} : evR),
         vf: () => ((aba = 0), na ? fechaRua() : X.dirigir()),
         vi: () => ((aba = 0), na ? fechaRua() : X.dirigir()),
@@ -278,7 +286,7 @@ export function criaVida(X) {
         vrv: () => X.estrada.revisao(() => tela()),
         vem: () => X.empresa(() => tela()),
         vcb: () => (X.trocaCambio(), tela()),
-        vl: vaRevenda,
+        vl: () => ((V.mais = 0), vaRevenda()),
         vq() {
           const v = Math.min(V.parc, V.div);
           if (S.m < v) return diz(`Falta dinheiro. A parcela \xE9 de ${din(v)}.`, 3);
@@ -320,6 +328,54 @@ export function criaVida(X) {
     });
     ev(h);
   }
+  /* ---------- frota ---------- */
+  const FR = criaFrota({
+    folha, topo, ev, diz, din, nb, ef, rua, pt, CG, T, saude, conserto,
+    esc: t => esc(t),
+    get S() { return X.S; },
+    naRua: () => X.naRua(),
+    guarda: () => X.guarda(),
+    grana: () => X.grana(),
+    livre: () => X.naRua() && !X.calado(),
+    barra: X.barra,
+    tela: a => tela(a),
+    get estrada() { return X.estrada; },
+    vale: c => vale(c),
+    vaRevenda: () => { X.S.vida.mais = 1; vaRevenda(); },
+    sede() {
+      const b = rua().base() || {};
+      return { x: b.px ?? 17, z: b.pz ?? 0 };
+    },
+    arruma(c) {
+      const n = revisado(c);
+      for (const k in c) k in n || delete c[k];
+      Object.assign(c, n);
+    },
+    // a melhor de tres cargas para este caminhao
+    cargaPara(c, p) {
+      vez = c;
+      try {
+        const k = T[c.mod],
+          L = Object.keys(CG).filter(q => q != 'mud' && q != 'festa' && serve(q, c, k) && listas(q)[0].length && listas(q)[1].length),
+          O = [];
+        for (let i = 0; i < 12 && O.length < 2 && L.length; i++) { const o = oferta(pick(L), p); o && O.push({ ...o, vz: dist(p, pt(o.a)) / 1e3 }); }
+        return O.sort((a, b) => b.pay / (b.km + b.vz + 1.5) - a.pay / (a.km + a.vz + 1.5))[0] || null;
+      } finally {
+        vez = null;
+      }
+    },
+    // troca: o jogador passa a dirigir este, e o dele vai para a frota
+    assume(f) {
+      const S = X.S, eu = X.C, L = S.vida.fr;
+      if (S.vida.at) return;
+      const i = S.carros.indexOf(eu);
+      eu._l && (eu.lata = X.empacota(eu)), delete eu._l, delete eu._map;
+      S.carros.splice(i, 1, f.c);
+      const nc = f.c;
+      ((f.c = eu), (f.v = null), (f.av = 0), (f.id = 'f' + Date.now().toString(36)));
+      (delete S.vida.posR, (S.ativo = i), (S.vida.of = []), X.poe(nc), X.guarda(), ef('porta'), tela(`<p><b>Agora você dirige o ${nc.nome}.</b></p>`));
+    },
+  });
   /* ---------- mesmo frete com os amigos da sala ---------- */
   const esc = t => String(t).replace(/[&<>"']/g, q => '&#' + q.charCodeAt(0) + ';'),
     junto = {
@@ -491,9 +547,11 @@ export function criaVida(X) {
     L.forEach((c, i) => (h['rv' + i] = () => ficha(c, meu)));
     ev(h);
   }
-  function ficha(c, meu, aviso = '') {
+  function ficha(c, meu0, aviso = '') {
     X.calaMsg();
-    const S = X.S,
+    const mais = !!meu0 && !!X.S.vida.mais, // comprar mais um, sem dar o seu na troca
+      meu = mais ? null : meu0,
+      S = X.S,
       V = S.vida,
       q = T[c.mod],
       e = X.estrada.estado(c),
@@ -505,7 +563,7 @@ export function criaVida(X) {
     X.C !== c && X.poe(c);
     topo(c.nome.replace(/ \(\d+\)/, ''), `${c.ano}, ${Math.round(c.km / 1e3)} mil km`, () => revenda());
     folha(
-      `${aviso || `<p>\u201C${fala(saude(c))}\u201D</p>`}<p>${q.d} At\xE9 <b>${ton(q.t)}</b>.</p><div class="cd"><div>${X.barra('Motor', X.notaMotor(c))}</div><div>${X.barra('Lataria', X.notaLata(c))}</div><div>${X.barra('Pneus', e[0])}</div><div>${X.barra('Freio', e[1])}</div></div><div class="ln"><span>Pre\xE7o</span><b>${din(c.pr)}</b></div>${meu ? `<div class="ln"><span>Seu ${meu.nome} na troca</span><b style="white-space:nowrap">-\u00a0${din(tr).replace(' ', '\u00a0')}</b></div>` : ''}${meu ? `<div class="ln"><span>${c.pr >= tr ? 'Diferen\xE7a' : 'Voc\xEA recebe'}</span><b>${din(Math.abs(c.pr - tr))}</b></div>` : `<div class="ln"><span>Sobra no bolso</span><b>${din(Math.max(0, S.m - c.pr))}</b></div>`}${c.pr > tr && fin ? `<div class="ln"><span>Financiado: fica devendo</span><b>${din(V.div + falta - ent)}</b></div><div class="ln"><span>Nova parcela</span><b>${din(Math.max(3e3, Math.ceil((V.div + falta - ent) / 12 / 500) * 500))}</b></div>` : ''}<div class="g2" style="margin:10px 0"><button id="fr" class="l">Ligar o motor</button><button id="fo" class="l"${c.pi > 1 ? ' disabled' : ''}>${c.pi > 1 ? 'Pre\xE7o fechado' : 'Fazer proposta'}</button></div><div class="pe${V.esc || pr ? '' : ' g2'}"><button id="fv" class="p big${V.esc || pr ? ' w' : ''}"${pr ? ' disabled' : ''}>${pr ? `Libera com ${q.n} fretes. Voc\xEA fez ${V.n}` : V.esc ? 'Comprar' : c.pr > tr ? '\xC0 vista' : 'Trocar'}</button>${c.pr > tr && !V.esc && !pr ? `<button id="ff" class="big"${fin ? '' : ' disabled'}>${fin ? `Entrada ${din(ent)}` : `Financia com ${q.n} fretes`}</button>` : ''}</div>`,
+      `${aviso || `<p>\u201C${fala(saude(c))}\u201D</p>`}${meu0 && FR.F().length < FR.MAXF ? `<div class="op" style="margin-bottom:12px"><button class="it${mais ? '' : ' on'}" id="tc0"><div><b>Trocar pelo meu</b></div></button><button class="it${mais ? ' on' : ''}" id="tc1"><div><b>Comprar mais um</b></div></button></div>` : ''}<p>${q.d} At\xE9 <b>${ton(q.t)}</b>.</p><div class="cd"><div>${X.barra('Motor', X.notaMotor(c))}</div><div>${X.barra('Lataria', X.notaLata(c))}</div><div>${X.barra('Pneus', e[0])}</div><div>${X.barra('Freio', e[1])}</div></div><div class="ln"><span>Pre\xE7o</span><b>${din(c.pr)}</b></div>${meu ? `<div class="ln"><span>Seu ${meu.nome} na troca</span><b style="white-space:nowrap">-\u00a0${din(tr).replace(' ', '\u00a0')}</b></div>` : ''}${meu ? `<div class="ln"><span>${c.pr >= tr ? 'Diferen\xE7a' : 'Voc\xEA recebe'}</span><b>${din(Math.abs(c.pr - tr))}</b></div>` : `<div class="ln"><span>Sobra no bolso</span><b>${din(Math.max(0, S.m - c.pr))}</b></div>`}${c.pr > tr && fin ? `<div class="ln"><span>Financiado: fica devendo</span><b>${din(V.div + falta - ent)}</b></div><div class="ln"><span>Nova parcela</span><b>${din(Math.max(3e3, Math.ceil((V.div + falta - ent) / 12 / 500) * 500))}</b></div>` : ''}<div class="g2" style="margin:10px 0"><button id="fr" class="l">Ligar o motor</button><button id="fo" class="l"${c.pi > 1 ? ' disabled' : ''}>${c.pi > 1 ? 'Pre\xE7o fechado' : 'Fazer proposta'}</button></div><div class="pe${V.esc || pr ? '' : ' g2'}"><button id="fv" class="p big${V.esc || pr ? ' w' : ''}"${pr ? ' disabled' : ''}>${pr ? `Libera com ${q.n} fretes. Voc\xEA fez ${V.n}` : V.esc ? 'Comprar' : c.pr > tr ? '\xC0 vista' : 'Trocar'}</button>${c.pr > tr && !V.esc && !pr ? `<button id="ff" class="big"${fin ? '' : ' disabled'}>${fin ? `Entrada ${din(ent)}` : `Financia com ${q.n} fretes`}</button>` : ''}</div>`,
     );
     let s = '';
     const fecha = (k, pg, div) => b => {
@@ -520,6 +578,12 @@ export function criaVida(X) {
       V.lj.c.splice(V.lj.c.indexOf(c), 1);
       const pri = V.esc;
       pri && (delete V.esc, (V.lj = null));
+      if (mais) {
+        c._l && (c.lata = X.empacota(c)), delete c._l, delete c._map;
+        const f = FR.entra(c);
+        ((V.mais = 0), X.poe(meu0), X.guarda(), X.grana(), ef('vitoria'));
+        return FR.ficha(f, `<p><b>Negócio fechado.</b> O ${c.nome} está na sede, esperando um motorista.${div > 0 ? ` Ficaram ${din(div)} para pagar em parcelas.` : ''}</p>`);
+      }
       const i = meu ? S.carros.indexOf(meu) : -1;
       i >= 0 ? S.carros.splice(i, 1, c) : S.carros.unshift(c);
       ((S.ativo = S.carros.indexOf(c)), (V.of = []), X.poe(c), X.guarda(), X.grana(), ef('vitoria'));
@@ -527,7 +591,9 @@ export function criaVida(X) {
     };
     ev({
       fr: () => X.ronco(),
-      fo: () => proposta(c, meu),
+      fo: () => proposta(c, meu0),
+      tc0: () => ((V.mais = 0), ficha(c, meu0)),
+      tc1: () => ((V.mais = 1), ficha(c, meu0)),
       fv: fecha('v', c.pr - tr, 0),
       ff: fecha('f', ent, falta - ent),
     });
@@ -578,6 +644,7 @@ export function criaVida(X) {
     novo,
     revenda,
     junto,
+    frota: FR,
     sem,
     voltarRua: fechaRua,
     pausar: v => X.pausa(v),

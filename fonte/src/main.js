@@ -72,7 +72,7 @@ let k_AT = () => ({
   carros: S.carros.map(pacote),
   pat: S.pat && S.pat.vg ? { ...S.pat, vg: S.pat.vg.map(t => (t && t.c ? { ...t, c: pacote(t.c) } : t)) } : S.pat,
   // caminhoes da revenda tambem vao compactados: a lataria aberta enche o espaco de salvar
-  vida: S.vida && S.vida.lj ? { ...S.vida, lj: { ...S.vida.lj, c: S.vida.lj.c.map(pacote) } } : S.vida,
+  vida: S.vida ? { ...S.vida, ...(S.vida.lj ? { lj: { ...S.vida.lj, c: S.vida.lj.c.map(pacote) } } : {}), ...(S.vida.fr ? { fr: S.vida.fr.map(f => ({ ...f, c: pacote(f.c) })) } : {}) } : S.vida,
 });
 function guarda() {
   if (!S) return;
@@ -5032,6 +5032,7 @@ function quadro(n) {
       ((cam.fov = r ? 66 : 50),
       cam.setViewOffset(a, i, 0, r ? $('pd').offsetHeight * 0.3 : i * 0.05, a, i),
       k_Oc.passo(dt, cam),
+      S && S.vida && !k_Oc.pausa && VIDA.frota.passo(dt),
       mode != 'rua' || SALA.passo(dt, cam))
     )
       return;
@@ -5348,6 +5349,8 @@ let VIDA = criaVida({
   modo(m) { ((mode = m), k_k6 && (k_Io = 0)); },
   poe(c) { (tiraCarro(), (C = null), poe(c), vistaCarro()); },
   impede: c => impede(c) || '',
+  empacota: c => L.empacota(c._l),
+  calado: () => msgT > 0,
   ajustes: () => RE.escolha(() => telaBox(), telaBox, () => COPIA.salvar(telaBox)),
   comprou() {
     (foraCena(0), telaBox(), diz('A mec\xE2nica \xE9 sua! Fale com quem espera no banco ou conserte o seu caminh\xE3o.', 8));
@@ -5428,7 +5431,8 @@ const VIDA_dirigir = () => {
   let i = impede(C);
   i ? (telaBox(), diz(i, 5)) : mapaNovo(telaBox);
 };
-k_Oc.outros = SALA.pontos;
+k_Oc.outros = () => [...SALA.pontos(), ...VIDA.frota.pontos()];
+k_Oc.frota = () => VIDA.frota.naEstrada();
 const COPIA = criaCopia({
   folha: folha,
   topo: topo,

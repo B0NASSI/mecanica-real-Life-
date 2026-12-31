@@ -118,6 +118,22 @@ export function criaLugares(MR) {
     ponto: id => (monta() && L.get(id == 'r:rev' ? (G[9] || [])[0] : id)) || { x: 17, z: 0, r: 15, n: 'Lugar desconhecido', falta: 1 },
     // rapido, para escolher; e o de verdade, pela estrada
     perto: (a, b) => hy(a.x - b.x, a.z - b.z) * 1.35,
+    // pontos da estrada de a ate b: [x, z, 1 se for de chao]
+    caminho(a, b) {
+      const c = campo(b),
+        o = [];
+      let i = MR.no(a.x, a.z);
+      for (let n = 0; i >= 0 && n < 9999; i = c.nx[i], n++) {
+        const [x, z] = MR.pt(i);
+        o.push([x, z, 0]);
+      }
+      for (let k = 1; k < o.length; k++) {
+        const q = MR.olha((o[k][0] + o[k - 1][0]) / 2, (o[k][1] + o[k - 1][1]) / 2, 1);
+        ((o[k][3] = q.b && q.b.r), (o[k][2] = q.b && q.b.r.t ? 1 : 0));
+      }
+      o[1] && ((o[0][3] = o[1][3]), (o[0][2] = o[1][2]));
+      return o;
+    },
     metros(a, b) {
       const c = campo(b),
         i = MR.no(a.x, a.z);

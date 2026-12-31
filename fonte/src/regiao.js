@@ -2781,6 +2781,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     },
     // para os fretes e o transito
     no,
+    olha,
     pt: i => [P[i * 3], P[i * 3 + 1]],
     mede,
     tang,

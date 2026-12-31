@@ -886,6 +886,22 @@ export function criaEstrada(X) {
     m,
     poeEstado: (c, a, b) => ((rl(c).sus.pneu = a), (ch(c).lona = b), (fl(c).oleo.q = b)),
     estado: c => [pega.pneu(c), pega.lona(c), pega.oleo(c)],
+    // caminhao da frota: gasto por viagem, precos e revisao
+    roda(c, km, k = 1) {
+      poe.pneu(c, Math.max(0.04, pega.pneu(c) - (km / 420) * k));
+      const l = Math.max(0.04, pega.lona(c) - (km / 380) * k);
+      poe.lona(c, l);
+      fl(c).oleo.q = Math.max(0.05, fl(c).oleo.q - km / 420);
+      for (const q in c.p) c.p[q] = Math.max(0.2, c.p[q] - (km / 900) * k);
+    },
+    custoPneu: c => Math.round(tab(c).pneu[0] / 60) * 10,
+    custoRevisao(c) {
+      const t = tab(c);
+      return (pega.pneu(c) < 0.6 ? t.pneu[0] : 0) + (pega.lona(c) < 0.6 ? t.lona[0] : 0) + (pega.oleo(c) < 0.6 ? t.oleo[0] : 0);
+    },
+    renova(c) {
+      for (const q of ['pneu', 'lona', 'oleo']) pega[q](c) < 0.6 && poe[q](c, 1);
+    },
     revisao,
     fechaFrete,
     garantia,
