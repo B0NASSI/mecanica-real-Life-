@@ -1,7 +1,7 @@
 import { raleia, indexa } from './raleia.js';
 import * as THREE from 'three';
 import { placa as placaE, setaPara, dist as distE } from './placas.js';
-import { cabeSadia } from './marcas.js';
+import { cabeSadia, cabeCop } from './marcas.js';
 import { criaSadia, PATIO } from './sadia.js';
 import { k_Fc } from './radio.js';
 import { k_Fa, sujaMaterial, k_v0, k_WS } from './chao.js';
@@ -1662,7 +1662,9 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       y[F + P] ||
       (y[F + P] = new THREE.MeshStandardMaterial({
         roughness: 0.6,
-        map: t(512, 96, (w, U, V) => {
+        // '@C' e a marca da Coperdia no lugar do letreiro
+        map: t(512, F == '@C' ? 236 : 96, (w, U, V) => {
+          if (F == '@C') return ((w.fillStyle = P), w.fillRect(0, 0, U, V), cabeCop(w, U / 2, V / 2, U * 0.9, V * 0.9));
           ((w.fillStyle = P),
             w.fillRect(0, 0, U, V),
             (w.fillStyle = I),
@@ -2070,7 +2072,53 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
       totem(F, ['INCUBA', 'T\xD3RIO'], -15, '#c8281f', '#fff');
       F.placa('INCUBAT\xD3RIO SADIA', 18, 1.5, -12, 4.2, 28.85, 0, '#c8281f', '#fff');
     },
+    // frigorifico de suinos da Coperdia: curral coberto com rampa, abate, docas e tratamento
+    FC = F => {
+      let { B: P, T: I } = F,
+        V = '#17703f',
+        BR = '#f3f3ee';
+      F.chao('ci', -48, 48, 10, 74);
+      F.chao('ci', -6.5, 6.5, 3.7, 25, 0.005);
+      // predio principal e a ala fria
+      (P(50, 9, 26, BR, 14, 4.5, 56), P(50.2, 1.3, 26.2, V, 14, 7.6, 56), P(50.2, 0.9, 26.2, '#9a9c98', 14, 0.45, 56), F.tel('zi', -11, 39, 43, 69, 9, 1.8, 0.4));
+      (P(22, 12, 18, BR, 24, 6, 60), P(22.2, 1, 18.2, V, 24, 11.2, 60));
+      for (let w = 0; w < 4; w++) (P(3.6, 1.7, 2.4, '#8b9397', 16.6 + w * 5, 12.8, 60), I(0.9, 0.9, 0.4, '#3d484b', 16.6 + w * 5, 13.8, 60, 12));
+      // docas com cobertura
+      for (let w = 0; w < 5; w++) (P(3.3, 3.6, 0.16, '#3b4245', 12 + w * 5.4, 2.9, 42.92), P(4, 0.3, 0.5, '#e2b52a', 12 + w * 5.4, 1.05, 42.7));
+      (P(28, 0.35, 4.4, '#8b9397', 22.8, 5.4, 40.8), P(26, 1.1, 1.4, '#8f8c84', 22.8, 0.55, 42.2));
+      for (let w = 0; w < 5; w++) P(1.9, 1.2, 0.08, '#39525e', -8.6 + w * 3.4, 2.1, 42.94);
+      // curral de espera: baias, telhado e rampa de descarga
+      P(26, 0.2, 24, '#8f8c84', -31, 0.1, 54);
+      for (let U = 0; U <= 4; U++) P(26, 1.1, 0.16, '#b9b4a8', -31, 0.65, 42 + U * 6);
+      for (let w = 0; w <= 5; w++) (P(0.16, 1.1, 24, '#b9b4a8', -44 + w * 5.2, 0.65, 54), P(0.24, 3.6, 0.24, '#8b9397', -44 + w * 5.2, 1.8, 42), P(0.24, 3.6, 0.24, '#8b9397', -44 + w * 5.2, 1.8, 66));
+      F.tel('zi', -44, -18, 42, 66, 3.6, 2.2, 0.9);
+      (P(3, 0.55, 3, '#8f8c84', -31, 0.3, 40.2), P(3, 1.1, 2.4, '#8f8c84', -31, 0.55, 37.6));
+      for (let l of [-1.5, 1.5]) P(0.1, 1.2, 5.2, V, -31 + l, 1.5, 38.8);
+      // caldeira, caixa d'agua e tanques
+      (I(0.8, 1.1, 21, '#c9cdd3', -10, 10.5, 71, 14), I(0.86, 0.9, 1.6, V, -10, 18.5, 71, 14));
+      for (let w of [-2, 2]) for (let U of [-2, 2]) P(0.32, 13, 0.32, '#8b9397', 43 + w, 6.5, 66 + U);
+      (I(3, 3, 4.6, BR, 43, 15.2, 66, 18), I(3.05, 3.05, 0.5, V, 43, 13.4, 66, 18), I(0.4, 3.1, 1.4, V, 43, 18.2, 66, 18));
+      for (let w = 0; w < 2; w++) F.I(1.6, 1.6, 7, 43, 3.5, 46 + w * 4.4, 16);
+      // cerca da frente, portao no meio e guarita
+      for (let l of [-1, 1]) {
+        P(39, 0.6, 0.24, BR, l * 28, 0.3, 11);
+        for (let w = 0; w < 14; w++) P(0.09, 1.7, 0.09, '#8b9397', l * (8.8 + w * 2.95), 1.4, 11);
+        for (let y of [1.3, 2.2]) P(38.6, 0.05, 0.05, '#8b9397', l * 28, y, 11);
+        P(0.7, 3, 0.7, V, l * 8.2, 1.5, 11);
+      }
+      (P(3.4, 2.8, 3.4, BR, 11.6, 1.4, 14.6), P(4.2, 0.22, 4.2, V, 11.6, 2.9, 14.6), P(1.7, 1, 0.08, '#39525e', 11.6, 1.7, 12.88), P(0.08, 1, 2, '#39525e', 9.88, 1.7, 14.6));
+      // marca na parede e no totem, lida dos dois lados
+      F.placa('@C', 11.4, 5.25, 1.2, 5.9, 42.78, 0, BR);
+      F.placa('FRIGOR\xCDFICO', 9, 1.7, 24, 11.1, 50.8, 0, V, '#fff');
+      (P(0.34, 6.2, 5.6, BR, -15, 3.1, 15.6), P(0.4, 0.5, 6, V, -15, 0.25, 15.6));
+      const o = F.w(0, 0),
+        i = F.w(1, 0),
+        j = F.w(0, 1),
+        m = (i[0] - o[0]) * (j[1] - o[1]) - (i[1] - o[1]) * (j[0] - o[0]) > 0 ? -1 : 1;
+      for (let d of [1, -1]) F.placa('@C', 5.2, 2.4, -15 + d * 0.2, 4.6, 15.6, (d * m * Math.PI) / 2, BR), F.placa('FRIGOR\xCDFICO', 5.2, 0.98, -15 + d * 0.2, 2.6, 15.6, (d * m * Math.PI) / 2, V, '#fff');
+    },
     me = {
+      fc: [FC, 'na portaria do'],
       rv: [
         F => {
           let { B: P, T: I } = F;
@@ -2244,10 +2292,12 @@ function criaCampo({ tex: t, CH: e, P: n, tg: a, nr: i, N: r, ds: o, i0: s, bloc
     [1190, -1, 'in', 'Incubat\xF3rio Sadia'],
     [4640, 1, 'rv', 'Revenda de Caminh\xF5es'],
     [3810, 1, 'pg', 'Posto Roda Viva'],
+    // fica por ultimo: a busca pelo nome acha a Coperdia primeiro
+    [1730, 1, 'fc', 'Frigor\xEDfico Cop\xE9rdia'],
   ]) {
     let J = T(F, P, w, `${me[I][1]} ${w}`, me[I][0], me[I][2] || 0),
       // onde carrega e descarrega: dentro do patio, do lado certo da estrada. [ao longo, fundo, raio]
-      c = { av: [0, 16, 10], su: [0, 16, 10], ra: [0, 32, 16], ma: [0, 18, 11], la: [0, 25, 15], me: [0, 21, 13], em: [0, 26, 15], vi: [0, 12, 7.5], co: [0, 34, 18], fg: [0, 32, 17], in: [0, 20, 12], pg: [0, 17, 11], rv: [0, 15, 13] }[I] || [0, 16, 10],
+      c = { av: [0, 16, 10], su: [0, 16, 10], ra: [0, 32, 16], ma: [0, 18, 11], la: [0, 25, 15], me: [0, 21, 13], em: [0, 26, 15], vi: [0, 12, 7.5], co: [0, 34, 18], fg: [0, 32, 17], in: [0, 20, 12], fc: [0, 25, 14], pg: [0, 17, 11], rv: [0, 15, 13] }[I] || [0, 16, 10],
       [x, z] = J(c[0], c[1]);
     Object.assign(A.find(q => q.nome == w), { px: x, pz: z, pr: c[2] });
   }
@@ -3969,6 +4019,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     for (let ae of S) for (let je of [1, -1]) ke(ae.m - 270 * je, [['POSTO', '250 m'], [ae.estrada ? 'DIESEL  RESTAURANTE' : 'GASOLINA  DIESEL']], je);
     for (let [ae, je] of [
       [1335, ['COP\xC9RDIA']],
+      [1730, ['FRIGOR\xCDFICO', 'COP\xC9RDIA']],
       [4300, ['RA\xC7\xD5ES SADIA']],
       [3615, ['COOPERCARGA']],
       [4480, ['EMBRAPA', 'SU\xCDNOS E AVES']],

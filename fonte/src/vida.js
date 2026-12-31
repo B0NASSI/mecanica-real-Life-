@@ -16,14 +16,17 @@ const T = {
     ...{ 'Ra\xE7\xF5es Sadia': 'S', 'Cop\xE9rdia': 'C' },
   },
   // racao e farelo so vao para granja da mesma empresa que fornece
-  combina = (c, a, b) => !/^(racao|saco|farelo)$/.test(c) || !INTEG[b] || RA.includes(b) || INTEG[a] == INTEG[b],
+  // porco vai para o frigorifico da empresa da granja, e a farinha volta para a fabrica dela
+  FRI = { frig: 'S', 'Frigor\xEDfico Cop\xE9rdia': 'C' },
+  combina = (c, a, b) =>
+    c == 'suino' ? INTEG[a] == FRI[b] : c == 'farinha' ? FRI[a] == INTEG[b] : !/^(racao|saco|farelo)$/.test(c) || !INTEG[b] || RA.includes(b) || INTEG[a] == INTEG[b],
   RA = ['Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'];
 // Graneleiro inteiro e caminhao de racao: so grao, farelo e racao. Adubo, maravalha e farinha de osso contaminam.
 // b: carroceria do caminhao inteiro (g graneleiro, f bau); cr: carreta do cavalo; fr: fragilidade; m: multiplicador
 const CG = {
     racao: { n: 'Ra\xE7\xE3o a granel', b: 'g', cr: 'racao', de: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'], pa: [...AV, ...GR], m: 1, fr: 0.3 },
     soja: { n: 'Soja em gr\xE3o', b: 'g', cr: 'gran', de: ['catarina'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.12, fr: 0.3 },
-    farinha: { n: 'Farinha de carne e osso', cr: 'gran', de: ['frig'], pa: RA, m: 1.15, fr: 0.3 },
+    farinha: { n: 'Farinha de carne e osso', cr: 'gran', de: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], pa: RA, m: 1.15, fr: 0.3 },
     marav: { n: 'Maravalha para avi\xE1rio', b: 'm', cr: 'gran', de: ['suruvi', 'Madeireira Arauc\xE1ria'], pa: AV, m: 1.2, fr: 0.3 },
     cama: { n: 'Adubo de avi\xE1rio', b: 'm', de: AV, pa: ['guarani', 'sluiz', 'catarina'], m: 1.1, fr: 0.3 },
     trigo: { n: 'Trigo em gr\xE3o', b: 'g', cr: 'gran', de: ['guarani'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.14, fr: 0.3 },
@@ -31,6 +34,7 @@ const CG = {
     milho: { n: 'Milho a granel', b: 'g', cr: 'gran', de: ['catarina', 'Coopercarga'], pa: RA, m: 1.12, fr: 0.3 },
     farelo: { n: 'Farelo de soja', b: 'g', cr: 'gran', de: ['Cop\xE9rdia', 'Coopercarga'], pa: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', ...GR], m: 1.05, fr: 0.3 },
     cong: { n: 'Frango congelado', b: 'f', cr: 'fria', de: ['frig', 'sadia'], pa: ['Vila Oper\xE1ria', 'Posto Roda Viva', 'Coopercarga'], m: 1.25, fr: 0.5, pz: 1 },
+    carne: { n: 'Carne su\xEDna', b: 'f', cr: 'fria', de: ['Frigor\xEDfico Cop\xE9rdia'], pa: ['Vila Oper\xE1ria', 'Posto Roda Viva', 'Coopercarga'], m: 1.3, fr: 0.5, pz: 1 },
     embut: { n: 'Presunto e salame', b: 'f', cr: 'fria', de: ['sadia'], pa: ['Coopercarga', 'Vila Oper\xE1ria', 'Posto Roda Viva'], m: 1.35, fr: 0.5, pz: 1 },
     geral: { n: 'Carga fechada', b: 'f', cr: 'fria', de: ['Coopercarga'], pa: ['sadia', 'Cop\xE9rdia', 'Metal\xFArgica Oeste'], m: 1.1, fr: 0.5 },
     adubo: { n: 'Adubo e semente', b: 'm', cr: 'gran', de: ['Cop\xE9rdia'], pa: ['carav', 'guarani', 'catarina', 'sluiz', 'tverm', 'sbras'], m: 1.15, fr: 0.3 },
@@ -41,7 +45,7 @@ const CG = {
     saco: { n: 'Ra\xE7\xE3o ensacada', b: 'm', de: RA, pa: [...GR, 'guarani', 'sluiz'], m: 1.1, fr: 0.3 },
     mud: { n: 'Mudan\xE7a', b: 'm', de: ['Vila Oper\xE1ria', 'm:pinhal', 'm:suruvi'], pa: ['m:guarani', 'm:carav', 'm:catarina', 'Vila Oper\xE1ria'], m: 2.2, fr: 1.4, min: 0, max: 3.5 },
     frango: { n: 'Frango vivo', b: 'v', cr: 'frango', de: AV, pa: ['frig', 'frig', 'sadia'], m: 1.4, fr: 1.1, pz: 1 },
-    suino: { n: 'Su\xEDnos vivos', cr: 'porc', de: GR, pa: ['frig'], m: 1.3, fr: 1.2, pz: 1 },
+    suino: { n: 'Su\xEDnos vivos', cr: 'porc', de: GR, pa: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], m: 1.3, fr: 1.2, pz: 1 },
     leite: { n: 'Leite cru', cr: 'tanq', de: ['guarani', 'sluiz'], pa: ['Latic\xEDnio Serrano'], m: 1.35, fr: 0.8, pz: 1 },
     tora: { n: 'Madeira serrada', b: 'm', cr: 'gran', de: ['suruvi'], pa: ['Madeireira Arauc\xE1ria'], m: 1.1, fr: 0.3 },
   },
@@ -56,7 +60,7 @@ const CG = {
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
     { b: 'p', n: 'climatizado', t: 'Ba\xFA climatizado', d: 'Pintinhos de um dia e ovos f\xE9rteis. Carga delicada.' },
   ],
-  tag = c => c.id + CARR[c.gr || 0].b + 6,
+  tag = c => c.id + CARR[c.gr || 0].b + 7,
   MECA = 5e4;
 export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`);
 
