@@ -24,7 +24,7 @@ const HW = [5.2, 5, 4.6, 3.9, 3.6],
   },
   LOTE = [-70, 16, -52, 48];
 
-export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
+export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () => [] }) {
   let D = null,
     H,
     P,
@@ -2274,6 +2274,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     cx = null,
     tel = null,
     cg2 = null,
+    cg3 = null, // por cima do mapa: destino, amigos e o proprio caminhao
+    gest = 0,
+    T3 = 0,
     T0 = 0,
     ult = null,
     rot = [],
@@ -2295,7 +2298,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     tel.innerHTML = `<style>
 #gpsG button{border-radius:8px;font-family:inherit}
 #gpsM{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#27322c;cursor:grab}
-#gpsM canvas{display:block}
+#gpsM canvas{display:block}#gpsM .mv{position:absolute;left:0;top:0;pointer-events:none}
 #gpsG .mb{position:absolute;right:10px;width:46px;height:46px;min-height:46px;padding:0;font-size:22px;line-height:1;background:#143b3f;color:#efe6d0;border:1px solid #efe6d055;font-weight:700}
 #gpsD{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));max-width:calc(100% - 86px);background:#0b1c1ee6;border-left:4px solid #f5c518;border-radius:8px;padding:7px 12px;color:#efe6d0;font-size:14px;line-height:1.25}
 #gpsD b{display:block;font-size:17px}
@@ -2315,7 +2318,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 #gpsL em{font-style:normal;font-weight:600;font-size:14px;opacity:.85;white-space:nowrap}
 #gpsG .cr{flex:none;text-align:center;opacity:.5;font-size:10px;padding-bottom:4px;color:#dfe4e8}
 @media (max-height:480px){#gpsL{right:auto;width:min(360px,60%);top:0;max-height:none}#gpsC{padding:6px 10px}#gpsC button{min-height:40px}}
-</style><div id="gpsM"><canvas></canvas><div id="gpsR"><span><i style="background:#ffb347"></i>BR-153</span><span><i style="background:#e6e2d2"></i>Asfalto</span><span><i style="background:#b57a4c"></i>Estrada de chão</span></div><div id="gpsD"></div><button id="gpsI" class="a"></button><div id="gpsL"></div></div><div id="gpsC"></div><div class="cr">© colaboradores do OpenStreetMap</div>`;
+</style><div id="gpsM"><canvas></canvas><canvas class="mv"></canvas><div id="gpsR"><span><i style="background:#ffb347"></i>BR-153</span><span><i style="background:#e6e2d2"></i>Asfalto</span><span><i style="background:#b57a4c"></i>Estrada de chão</span></div><div id="gpsD"></div><button id="gpsI" class="a"></button><div id="gpsL"></div></div><div id="gpsC"></div><div class="cr">© colaboradores do OpenStreetMap</div>`;
     document.body.append(tel);
     const mo = tel.querySelector('#gpsM'),
       bir = tel.querySelector('#gpsI'),
@@ -2325,6 +2328,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       some = () => (tel.style.display = 'none'),
       vai = d => (vaiPara(d), (tR = 0), some());
     cg2 = mo.firstChild;
+    cg3 = cg2.nextSibling;
     const ded = dedos(mo, p => ((bir.style.display = p ? '' : 'none'), p ? (bir.textContent = 'Ir para ' + p.n) : 0, lista(-1)));
     bir.onclick = () => pino && vai(pino);
     [['\u2715', 'Fechar o mapa', some], ['+', 'Aproximar', () => ded.zoom(1.8)], ['\u2212', 'Afastar', () => ded.zoom(1 / 1.8)], ['\u25CE', 'Onde eu estou', () => ded.eu()]].forEach(([t, n, f], i) => {
@@ -2394,7 +2398,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     ];
   function fecha() {
     for (const i of ['gps', 'gpsG']) document.getElementById(i)?.remove();
-    ((cv = cx = tel = cg2 = null), (nome = ''));
+    ((cv = cx = tel = cg2 = cg3 = null), (nome = ''));
   }
   // norte de verdade para cima
   const NV = () => D.norte;
@@ -2450,6 +2454,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       ve = (p, m = 0) => p[0] > -m && p[0] < W + m && p[1] > -m && p[1] < Hh + m;
     (cg2.width != W * 2 || cg2.height != Math.round(Hh * 2)) && ((cg2.width = W * 2), (cg2.height = Math.round(Hh * 2)), (cg2.style.width = W + 'px'), (cg2.style.height = Hh + 'px'));
     cg2.style.transform = '';
+    gest = 0;
     g.setTransform(2, 0, 0, 2, 0, 0);
     ((g.fillStyle = '#27322c'), g.fillRect(0, 0, W, Hh), (g.lineCap = g.lineJoin = 'round'));
     // agua
@@ -2508,7 +2513,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     for (const d of DG) bola(d.cx ?? d.x, d.cz ?? d.z, 5, EG[1]);
     // Concordia tem lugar garantido, antes ate do destino
     for (const [n, x, z] of D.l) n == 'Concórdia' && tx(n, x, z, '#fff');
-    if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
+    if (alvo) (tx(alvo.n, alvo.x, alvo.z, '#f5c518', 18, 0), alvo && ve(q(alvo.x, alvo.z)) && oc.push([...((p) => [p[0], p[1] - 18])(q(alvo.x, alvo.z)), 14]));
     if (DG.length && VZ.z > 1.5) for (const d of DG) tx(d.n, d.cx ?? d.x, d.cz ?? d.z, EG[1], -10, 0);
     const pes = n => (n == 'Concórdia' ? 1e9 : (D.t || []).find(t => t[3] == n)?.[2] || 0),
       ba = nossaB();
@@ -2538,7 +2543,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       const p = q(pino.x, pino.z);
       ((g.fillStyle = '#ff5a35'), (g.strokeStyle = '#fff'), (g.lineWidth = 2), g.beginPath(), g.moveTo(p[0], p[1]), g.arc(p[0], p[1] - 15, 7, Math.PI * 0.82, Math.PI * 2.18), g.closePath(), g.fill(), g.stroke());
     }
-    if (ult) { const p = q(ult.X, ult.Z), u = pr(Math.cos(ult.psi), -Math.sin(ult.psi)); seta(g, p[0], p[1], Math.atan2(u[0], -u[1]), 8); }
+    moveis();
   }
   /* Dedo no mapa: um arrasta, dois abrem e fecham, toque duplo aproxima e toque simples marca um
      lugar. Durante o gesto a figura pronta so estica; o desenho nitido vem quando o dedo para. */
@@ -2555,8 +2560,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
         prende();
         const s = VZ.z / v0.z,
           k = MD.k0 * VZ.z;
-        cg2.style.transformOrigin = '0 0';
-        cg2.style.transform = `translate(${MD.W / 2 + (v0.cx - VZ.cx) * k - (MD.W / 2) * s}px,${MD.Hh / 2 + (v0.cy - VZ.cy) * k - (MD.Hh / 2) * s}px) scale(${s})`;
+        gest = 1;
+        cg2.style.transformOrigin = cg3.style.transformOrigin = '0 0';
+        cg3.style.transform = cg2.style.transform = `translate(${MD.W / 2 + (v0.cx - VZ.cx) * k - (MD.W / 2) * s}px,${MD.Hh / 2 + (v0.cy - VZ.cy) * k - (MD.Hh / 2) * s}px) scale(${s})`;
         (clearTimeout(tm), (tm = setTimeout(nitido, 140)));
       },
       nitido = () => (clearTimeout(tm), (v0 = null), tel && tel.style.display != 'none' && grande()),
@@ -2623,12 +2629,58 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     mo.onwheel = e => (e.preventDefault(), zoom(Math.exp(-lim(e.deltaY, -120, 120) * 0.004), pos(e)));
     return { zoom: f => zoom(f, [MD.W / 2, MD.Hh / 2]), eu: () => ult && (([VZ.cx, VZ.cy] = MD.pr(ult.X, ult.Z)), (VZ.z = Math.max(VZ.z, 7)), nitido()) };
   }
-  function seta(j, x, y, a, n) {
+  // seta grande de destino, com a ponta no lugar certo
+  function alfinete(g, x, y, n, c) {
+    (g.beginPath(), g.moveTo(x, y), g.lineTo(x + n * 0.62, y - n * 0.72), g.lineTo(x + n * 0.26, y - n * 0.72), g.lineTo(x + n * 0.26, y - n * 1.45), g.lineTo(x - n * 0.26, y - n * 1.45), g.lineTo(x - n * 0.26, y - n * 0.72), g.lineTo(x - n * 0.62, y - n * 0.72), g.closePath());
+    ((g.lineJoin = 'round'), (g.lineWidth = n * 0.24), (g.strokeStyle = '#0a0f10'), g.stroke(), (g.fillStyle = c), g.fill());
+  }
+  /* O que anda por cima do mapa grande. E leve: redesenha sozinho com o mapa aberto.
+     Quem esta fora da tela vira uma ponta na beirada, apontando para o lado dele. */
+  function moveis() {
+    if (!cg3 || !MD) return;
+    const { W, Hh, pr } = MD,
+      g = cg3.getContext('2d'),
+      k = MD.k0 * VZ.z,
+      q = (x, z) => { const p = pr(x, z); return [(p[0] - VZ.cx) * k + W / 2, (p[1] - VZ.cy) * k + Hh / 2]; },
+      giro = a => { const u = pr(Math.cos(a), -Math.sin(a)); return Math.atan2(u[0], -u[1]); },
+      escr = (t, x, y, c) => {
+        const l = g.measureText(t).width / 2 + 4;
+        ((x = lim(x, l, W - l)), (g.lineWidth = 4), (g.lineJoin = 'round'), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c), g.strokeText(t, x, y), g.fillText(t, x, y));
+      },
+      // moldura util: fora dela esta tapado pelos botoes
+      [e, d, c, b] = [16, W - 72, 20, Hh - 34],
+      fora = (p, cor, t) => {
+        if (p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < Hh) return 0;
+        const mx = (e + d) / 2,
+          my = (c + b) / 2,
+          dx = p[0] - mx,
+          dy = p[1] - my,
+          f = Math.min((d - e) / 2 / Math.max(1e-6, Math.abs(dx)), (b - c) / 2 / Math.max(1e-6, Math.abs(dy))),
+          x = mx + dx * f,
+          y = my + dy * f;
+        seta(g, x, y, Math.atan2(dx, -dy), 12, cor);
+        escr(t, x + (x < e + 30 ? 40 : x > d - 30 ? -34 : 0), y + (y > my ? -18 : 28), cor);
+        return 1;
+      };
+    (cg3.width != cg2.width || cg3.height != cg2.height) && ((cg3.width = cg2.width), (cg3.height = cg2.height), (cg3.style.width = W + 'px'), (cg3.style.height = Hh + 'px'));
+    ((cg3.style.transform = ''), g.setTransform(2, 0, 0, 2, 0, 0), g.clearRect(0, 0, W, Hh), (g.textAlign = 'center'), (g.font = FO(800, 16)));
+    if (alvo) {
+      const p = q(alvo.x, alvo.z);
+      fora(p, '#f5c518', 'Destino') || alfinete(g, p[0], p[1], 22, '#f5c518');
+    }
+    if (ult) { const p = q(ult.X, ult.Z); fora(p, '#ffffff', 'Voc\u00ea') || seta(g, p[0], p[1], giro(ult.psi), 11); }
+    for (const a of amigos()) {
+      const p = q(a.x, a.z);
+      fora(p, a.c, a.n) || (seta(g, p[0], p[1], giro(a.a), 11, a.c), escr(a.n, p[0], p[1] - 15, a.c));
+    }
+  }
+  function seta(j, x, y, a, n, cor = '#fff') {
     (j.save(), j.translate(x, y), j.rotate(a), j.beginPath(), j.moveTo(0, -n), j.lineTo(n * 0.72, n * 0.8), j.lineTo(0, n * 0.42), j.lineTo(-n * 0.72, n * 0.8), j.closePath());
-    ((j.fillStyle = '#fff'), (j.strokeStyle = '#0a0f10'), (j.lineWidth = n * 0.22), j.stroke(), j.fill(), j.restore());
+    ((j.fillStyle = cor), (j.lineJoin = 'round'), (j.strokeStyle = '#0a0f10'), (j.lineWidth = n * 0.3), j.stroke(), j.fill(), j.restore());
   }
   function hud(dt, C) {
     ult = C;
+    if (tel && tel.style.display != 'none' && (T3 -= dt) < 0) ((T3 = 0.25), gest || moveis());
     if (!cx || (T0 -= dt) > 0) return;
     T0 = LEVE ? 0.1 : 0.06;
     if (tel.style.display != 'none') return;
@@ -2653,6 +2705,18 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     ((N.fillStyle = '#ff7a3c'), N.fillRect(-60, -40, 70, 54));
     if (rot.length > 1) for (const [c, w] of [['#0a0f10', 12], ['#f5c518', 7.5]]) ((N.strokeStyle = c), (N.lineWidth = w), N.beginPath(), rot.forEach((p, i) => (i ? N.lineTo(...p) : N.moveTo(...p))), N.stroke());
     N.restore();
+    // destino e amigos so quando estao perto, dentro do mapinha
+    {
+      const co = Math.cos(X), se = Math.sin(X),
+        pe = (x, z) => [((x - C.X) * co - (z - C.Z) * se) * Q, ((x - C.X) * se + (z - C.Z) * co) * Q],
+        R1 = E - 20,
+        poe = (x, z, f) => {
+          const p = pe(x, z);
+          hy(p[0], p[1]) < R1 && f(E + p[0], E + p[1]);
+        };
+      alvo && poe(alvo.x, alvo.z, (x, y) => alfinete(N, x, y, 30, '#f5c518'));
+      for (const a of amigos()) poe(a.x, a.z, (x, y) => seta(N, x, y, X - a.a + Math.PI / 2, 14, a.c));
+    }
     (seta(N, E, E, 0, 13), N.beginPath(), N.arc(E, E, E - 3, 0, 7), (N.lineWidth = 5), (N.strokeStyle = '#0b1c1e'), N.stroke());
     const q = olha(C.X, C.Z, 1);
     q.b && q.u < 4 && q.b.r.n && (nome = q.b.r.n);

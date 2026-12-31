@@ -3248,7 +3248,7 @@ function trocaLonge(g, d) {
 function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let i = new THREE.Group();
   t.add(i);
-  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa, noite: () => (window.oficina && oficina.NOITE ? oficina.NOITE.k : 0) });
+  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa, noite: () => (window.oficina && oficina.NOITE ? oficina.NOITE.k : 0), amigos: () => (OUTROS ? OUTROS() : []) });
   let guard = null,
     LU = criaLugares(MR),
     b2 = null,
@@ -4262,12 +4262,21 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         () => tt(1),
         () => tt(0),
       );
+  // passar marcha na mao. 
+  function troca(d) {
+    if (!oe || !J || !J.man || pausa) return;
+    const v = Math.max(0, me);
+    rt && ((rt = 0), (Ee = 0));
+    J.marcha(d, v);
+  }
+  let ctl = 0; // ultima vez que o Ctrl foi apertado
   function be() {
     let Ce = oe.pd;
     Ce.className = 'ci sm';
-    let tt = !J.auto;
-    (tt && (Ce.className = 'ci'),
-      (Ce.innerHTML = `<button id="q9" class="a cn hide">Guardar na oficina</button><div id="cv1">${tt ? '<button id="q5"><i></i><span>Embreagem</span></button>' : ''}<div id="vo"><b></b><span>\u25C0 Arraste \u25B6</span></div></div><div id="cv2">${tt ? '<button id="q4"><b>\u25BC</b></button><button id="q2"><b>\u25B2</b></button>' : ''}<button id="q1">Freio</button><button id="q3" class="p">Acelerar</button></div>`));
+    let tt = J.ped;
+    J.auto = tt ? 0 : 1;
+    (J.man && (Ce.className = 'ci'),
+      (Ce.innerHTML = `<button id="q9" class="a cn hide">Guardar na oficina</button><div id="cv1">${tt ? '<button id="q5"><i></i><span>Embreagem</span></button>' : ''}<div id="vo"><b></b><span>\u25C0 Arraste \u25B6</span></div></div><div id="cv2">${J.man ? '<button id="q4"><b>\u25BC</b></button><button id="q2"><b>\u25B2</b></button>' : ''}<button id="q1">Freio</button><button id="q3" class="p">Acelerar</button></div>`));
     let ft = 0,
       Rt = 62;
     if (
@@ -4288,7 +4297,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ),
       ye(k_Zs('q1'), St => (U = St)),
       ye(k_Zs('q3'), St => (w = St)),
-      tt)
+      J.man)
     ) {
       for (let [rn, Lt] of [
         ['q2', 1],
@@ -4297,12 +4306,12 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         let Bn = k_Zs(rn);
         (semToque(Bn),
           (Bn.onpointerdown = En => {
-            (En.preventDefault(), J.marcha(Lt, Math.max(0, me)));
+            (En.preventDefault(), troca(Lt));
           }));
       }
       let St = k_Zs('q5'),
         Nt = 0;
-      prende(
+      St && prende(
         St,
         rn => {
           ((Nt = rn.clientY), (q = 1), (V = 1));
@@ -4330,12 +4339,28 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       (z && z.f ? ne() : Q(), Ce.preventDefault());
       return;
     }
-    !oe || !Fe[Ce.code] || ((te[Fe[Ce.code]] = 1), oe.pd.classList.add('tc'), Ce.preventDefault());
+    if (oe && !pausa && !ue && J && J.man && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
+      const d = /^Shift/.test(Ce.code) ? 1 : /^Control/.test(Ce.code) || (Ce.code == 'KeyQ' && !Ce.metaKey) ? -1 : 0;
+      if (d) {
+        /^Control/.test(Ce.code) && (ctl = 1);
+        // no teclado nao tem pedal de embreagem: ela trabalha sozinha
+        (oe.pd.classList.add('tc'), (J.auto = 1), Ce.preventDefault());
+        Ce.repeat || troca(d);
+        return;
+      }
+    }
+    if (!oe || !Fe[Ce.code]) return;
+    ((te[Fe[Ce.code]] = 1), oe.pd.classList.add('tc'), (J.auto = 1), Ce.preventDefault());
   }),
     addEventListener('keyup', Ce => {
       delete te[Fe[Ce.code]];
+      /^Control/.test(Ce.code) && (ctl = 0);
     }),
-    addEventListener('blur', () => (te = {})));
+    addEventListener('blur', () => ((te = {}), (ctl = 0))),
+    // Ctrl + W fecha a aba e a pagina nao consegue impedir: pelo menos pergunta antes
+    addEventListener('beforeunload', Ce => {
+      oe && ctl && (Ce.preventDefault(), (Ce.returnValue = ''));
+    }));
   // ---- Vida na Estrada: carga, freio quente, poeira
   let pausa = 0,
     vq = 0,
@@ -4638,6 +4663,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     get dentroDaRua() {
       return !!oe;
     },
+    // muda o cambio com o caminhao na rua
+    cambio(man, ped) {
+      if (!oe || !J) return;
+      ((J.ped = ped ? 1 : 0), (J.man = man || ped ? 1 : 0), be());
+    },
     set outros(f) {
       OUTROS = f;
     },
@@ -4692,6 +4722,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (vTx = vMr = ''),
         (J = criaTrem(oe)),
         (J.auto = Ce.auto ? 1 : 0),
+        (J.ped = J.auto ? 0 : 1),
+        (J.man = J.ped || Ce.manual ? 1 : 0),
         n.fora(!0),
         Ce.patio
           ? ((ve = Ce.patio[0]), (G = Ce.patio[1]), ($ = Ce.patio[2]), (ze = 0), (et = 10.05), (Qe = $))
@@ -4790,7 +4822,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           : ie
             ? `Leve o conjunto at\xE9 o ${Ce.destino.nome}, ${Ce.destino.txt}. ${Ce.destino.cli} espera no p\xE1tio.`
             : J.auto
-              ? 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. Parado, o freio engata a r\xE9.'
+              ? J.man ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Ctrl desce.' : 'Segure Acelerar, arraste no volante e saia pelo port\xE3o. Parado, o freio engata a r\xE9.'
               : 'Embreagem, \u25B2 1\xAA, acelere e solte devagar. Saia pelo port\xE3o.',
         ie || z ? 9 : 6,
       );
@@ -4860,7 +4892,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         let De = ft.rpm,
           $e = Rt.g,
           Xe = J.mar;
-        Xe
+        J.man ? 0 : Xe
           ? De > En * (ot > 0.5 ? 0.86 : 0.7) && ot && Xe < $e.length && me > (Wn ? 0.4 : 3)
             ? (J.marcha(1, me), (pe = 0.7))
             : Xe > J.sai && De < En * 0.46 && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.82
@@ -4868,7 +4900,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               : oe.es && oe.es.fm && !ot && Xe > 2 && me > 6.5 && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.9
                 ? (J.marcha(-1, me), (pe = 0.55))
               : me < 0.3 && !ot && (J.mar = 0)
-          : ot && ((J.mar = J.sai - 1), J.marcha(1, Math.max(0, me)), (pe = 0.7));
+          : ot && !J.man && ((J.mar = J.sai - 1), J.marcha(1, Math.max(0, me)), (pe = 0.7));
       }
       let Ht = Math.cos($),
         dt = Math.sin($),

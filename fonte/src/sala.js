@@ -500,7 +500,7 @@ export function criaSala(X) {
     mesmos,
     farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, lz: g.luz, o: g.o, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
     // pontos no mapa
-    pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, c: g.cor, n: g.i.n })),
+    pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, c: g.cor, n: g.i.n })),
     // lugar na fila de saida, para nao nascer um dentro do outro
     get vez() {
       return con ? [...gente.keys(), id].sort().indexOf(id) : 0;

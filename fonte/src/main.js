@@ -4476,6 +4476,7 @@ function ruaJa(t, e) {
             pneu: 1,
           },
     auto: !S.embP,
+    manual: !!S.mm,
     ...(d ? { k: d.k, grip: d.grip * u.grip } : { grip: 1 }),
     pd: $('pd'),
     pn: $('pn'),
@@ -4524,7 +4525,7 @@ function ruaJa(t, e) {
       p = ps || (ba && !SALA.vez ? [ba.x, ba.z, ba.psi] : ba ? be(ba.px, ba.pz, 0) : be(17.4, 40, 0));
     S.vida.bs = 0;
     ps || !SALA.vez || (p = be(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez, p[2]));
-    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
+    (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : S.mm ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Ctrl desce.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
   }
 }
 function ondeAndar() {
@@ -5219,6 +5220,12 @@ for (let [t, e] of [
 }
 addEventListener('keydown', t => {
   if (!/INPUT|TEXTAREA/.test(t.target.tagName)) {
+    // C troca a camera
+    if (t.code == 'KeyC' && !t.repeat && !t.ctrlKey && !t.metaKey && !k_Oc.cano && !k_Oc.pausa) {
+      const b = $('cvw');
+      b.offsetWidth && b.style.visibility != 'hidden' && b.click();
+      return;
+    }
     if (t.code == 'Escape' && volta && mode != 'capa' && !$('bk').classList.contains('hide')) {
       $('bk').click();
       return;
@@ -5350,6 +5357,12 @@ let VIDA = criaVida({
       localStorage.removeItem('mrlife-vida');
     } catch {}
     (folha(''), $('ui').classList.add('hide'), $('capa').classList.remove('hide'), (mode = 'capa'), capa(1));
+  },
+  // cambio: 0 automatico, 1 manual, 2 manual com a embreagem no pe
+  cambio: () => (S.embP ? 2 : S.mm ? 1 : 0),
+  trocaCambio() {
+    const n = (S.embP ? 3 : S.mm ? 2 : 1) % 3;
+    ((S.mm = n == 1 ? 1 : 0), (S.embP = n == 2 ? 1 : 0), guarda(), k_Oc.cambio(n > 0, n == 2));
   },
   // para o caminhao e entra num lugar da estrada
   sairPara(f) { (ruaTela.fim(null), f()); },
