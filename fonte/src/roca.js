@@ -506,7 +506,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     // telha ondulada, duas aguas
     for (const s of [-1, 1]) {
       const n = 22;
-      for (let i = 0; i < n; i++) d.cil(0.095, 0.095, 1.12, i % 2 ? t1 : t2, -L / 2 + ((i + 0.5) * L) / n, 3.56, s * 0.47, s * 1.06, 0, 0, 6);
+      for (let i = 0; i < n; i++) d.cil(0.095, 0.095, 1.12, i % 2 ? t1 : t2, -L / 2 + ((i + 0.5) * L) / n, 3.56, s * 0.47, -s * 1.06, 0, 0, 6);
     }
     d.cil(0.12, 0.12, L + 0.06, cu, 0, 3.84, 0, 0, 0, Math.PI / 2, 8);
     for (const s of [-1, 1]) d.cx(0.03, 0.4, 0.03, '#3a3d3e', s * 1.1, 3.08, 0);
