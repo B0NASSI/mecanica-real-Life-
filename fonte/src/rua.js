@@ -4916,6 +4916,13 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             ex = oe.vida && oe.vida.fr && oe.vida.fr.st ? (oe.vida.fr.ex || 0) * 1e3 : 0;
           return (fmF = (Rt.m - ex) * (0.35 + 0.75 * r) * k_Pr(me / 5, 0, 1));
         };
+      /* o eixo de tras so rola, nao anda de lado: o caminhao gira em volta dele e quem abre e a
+         frente. eT = distancia do meio do caminhao ate esse eixo (no truck, o meio dos dois) */
+      const xR = Math.min(...rn.wheels.map(De => De.position.x)),
+        lR = rn.wheels.filter(De => De.position.x < xR + 2).map(De => De.position.x),
+        eT = -lR.reduce((a, b) => a + b, 0) / lR.length,
+        // pesado nao faz curva no limite do pneu
+        lC = Wn && Rt.m > 3500 ? 0.62 : 1.28;
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
@@ -4926,7 +4933,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           lt = Je * Ua,
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
           vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
-          ct = Math.min(0.6, Math.atan((Lt * 1.28 * lt) / Math.max(me * me, 1))),
+          ct = Math.min(0.6, Math.atan((Lt * lC * lt) / Math.max(me * me, 1))),
           yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
           ((me += k_Pr((gt ? -2.4 : 0) - me, -Dn * 1.1, Dn * 3)),
@@ -4953,7 +4960,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             tFr = oe.vida ? k_Pr(tFr + (cal - tFr * (0.012 + me * 0.0009)) * Dn, 0, 1.1) : 0;
           }
         }
-        if ((($ -= Z * Dn), (ve += Math.cos($) * me * Dn), (G -= Math.sin($) * me * Dn), oe.carreta)) {
+        ((ve -= Math.cos($) * eT), (G += Math.sin($) * eT));
+        if ((($ -= Z * Dn), (ve += Math.cos($) * eT), (G -= Math.sin($) * eT), (ve += Math.cos($) * me * Dn), (G -= Math.sin($) * me * Dn), oe.carreta)) {
           let Mt = $ - Qe;
           for (; Mt > k_vi;) Mt -= 2 * k_vi;
           for (; Mt < -k_vi;) Mt += 2 * k_vi;
@@ -5280,7 +5288,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let Ie = Math.max(...rn.wheels.map(De => De.position.x));
       for (let De of rn.wheels)
         ((De.rotation.z -= (me / (De.userData.R || rn.wheelR)) * Ce),
-          De.position.x > Ie - 0.3 && (De.rotation.y = -(I * Math.min(0.5, 0.12 + 3 / Math.max(Math.abs(me), 4)))));
+          De.position.x > Ie - 0.3 && (De.rotation.y = -I * k_Pr(Math.atan((Lt * lC * J.mu * Ua) / Math.max(me * me, 1)) * 1.1, 0.05, 0.6)));
       ge += ((ve > 13.4 || ve < -70 || G > 15 || G < -45 ? k_zi : 0) - ge) * Math.min(1, Ce * 7);
       let at = oe.car,
         bt = Math.cos($),

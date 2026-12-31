@@ -184,6 +184,8 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       e.solto > 0 && (e.solto -= dt);
       e.v = Math.max(0, e.v + lim((k - e.v) * 1.6, -6.5, M.tipo == 2 ? 0.8 : M.tipo ? 1.1 : 1.9) * dt);
       // anda na linha
+      const x0 = e.x,
+        z0 = e.z;
       let s = e.v * dt;
       while (s > 0 && e.p.length > 2) {
         const [a, b] = e.p[1],
@@ -191,13 +193,20 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
         if (l > s) { ((e.x += ((a - e.x) * s) / l), (e.z += ((b - e.z) * s) / l)); s = 0; }
         else ((e.x = a), (e.z = b), (s -= l), e.p.shift());
       }
-      // o nariz aponta para um pouco a frente: vira macio
-      const [fx, fz] = frente(e, 4 + M.L * 0.28),
-        l = hy(fx - e.x, fz - e.z) || 1,
-        m = Math.min(1, dt * (1.2 + e.v * 0.5));
-      let hx = e.hx + ((fx - e.x) / l - e.hx) * m,
-        hz = e.hz + ((fz - e.z) / l - e.hz) * m,
-        h = hy(hx, hz) || 1;
+      // as rodas de tras seguem as da frente sem andar de lado; parado, nao gira
+      const mx = e.x - x0,
+        mz = e.z - z0,
+        an = hy(mx, mz);
+      let hx = e.hx,
+        hz = e.hz;
+      if (an > 1e-4 && an < 4) {
+        const eT = Math.max(1.2, M.L * 0.3 - (M.cx || 0)),
+          cr = (e.hx * mz - e.hz * mx) / an,
+          fr = (e.hx * mx + e.hz * mz) / an,
+          g = lim((fr < 0 ? (cr < 0 ? -1 : 1) : cr) * (an / eT), -0.3, 0.3);
+        ((hx = e.hx - e.hz * g), (hz = e.hz + e.hx * g));
+      }
+      const h = hy(hx, hz) || 1;
       ((e.hx = hx / h), (e.hz = hz / h));
       const dj = hy(e.x - cam.position.x, e.z - cam.position.z),
         vis = dj < LONGE;
