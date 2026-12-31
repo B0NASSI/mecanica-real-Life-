@@ -22,12 +22,15 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
     V.push({ g, M, x: 1e6, z: 1e6, hx: 1, hz: 0, v: 0, vis: 0, p: null, c: 0, bz: 0, pre: 0, vm: 0.88 + R() * 0.2 });
   }
   const larg = r => r.w * 0.47,
+    // rua de mao unica so no sentido dela
+    pode = b => !b.r.mu || b.d > 0,
+    anel = r => r.mu && /^Rótula/.test(r.n || ''),
     // poe na linha do carro os pontos da rua r, do ponto i em diante no sentido d
     trilha = (e, r, i, d, ate) => {
       for (let k = i, n = 0; k >= 0 && k < r.ids.length && n < ate; k += d, n++) {
         const [tx, tz] = MR.tang(r, k),
           [x, z] = MR.pt(r.ids[k]),
-          o = larg(r) * d;
+          o = r.mu ? r.w * 0.16 : larg(r) * d;
         // perto do cruzamento a curva e feita pela ligacao dos pontos
         e.p.push([x - tz * o, z + tx * o, r]);
         ((e.r = r), (e.i = k), (e.d = d));
@@ -40,7 +43,7 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       // cruzamento no meio da rua: as vezes vira
       const n = e.pulo == e.i ? null : MR.cruz(r.ids[e.i]);
       if (n && R() < 0.3) {
-        const o = n.b.filter(b => b.r != r && b.r.ids[b.m + b.d] != null && !b.r.t && !(b.r.k > 3 && R() < 0.6));
+        const o = n.b.filter(b => b.r != r && pode(b) && b.r.ids[b.m + b.d] != null && !b.r.t && !(b.r.k > 3 && R() < 0.6));
         if (o.length) {
           const b = pick(o);
           (e.p.pop(), trilha(e, b.r, b.m + b.d, b.d, 5));
@@ -52,7 +55,7 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       return 1;
     }
     const n = MR.cruz(r.ids[e.i]),
-      o = n ? n.b.filter(b => b.r.ids[b.m + b.d] != null && !(b.r == r && b.d == -e.d)) : [];
+      o = n ? n.b.filter(b => pode(b) && b.r.ids[b.m + b.d] != null && !(b.r == r && b.d == -e.d)) : [];
     if (!o.length) return 0;
     // segue na rua de mesma importancia quase sempre
     const w = o.map(b => (b.r.t ? 0.05 : 1) * (b.r.k > 3 ? 0.35 : 1) * (b.r.n && b.r.n == r.n ? 4 : 1) * (b.r.k <= r.k ? 1.6 : 1));
@@ -72,7 +75,7 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       if (e.M.tipo == 2 && s.r.k > 2) continue;
       const dd = hy(s.x - X, s.z - Z);
       if (dd < (ini ? 45 : LONGE * 0.6) || dd > LONGE || V.some(o => o != e && o.p && hy(o.x - s.x, o.z - s.z) < 32)) continue;
-      const D = R() < 0.5 ? 1 : -1;
+      const D = s.r.mu || R() < 0.5 ? 1 : -1;
       ((e.p = []), (e.c = 0), (e.bz = e.pre = e.solto = 0));
       trilha(e, s.r, D > 0 ? s.i : s.i + 1, D, 5);
       for (let k = 0; k < 9 && e.p.length < 5; k++) if (!segue(e)) break;
@@ -122,7 +125,8 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
         // rua sem saida: some se estiver longe, senao faz a volta
         if (hy(e.x - J.X, e.z - J.Z) > 170) { ((e.p = null), (e.g.visible = false), (e.vis = 0), (e.x = 1e6)); continue; }
         const r = e.r;
-        trilha(e, r, lim(e.i, 1, r.ids.length - 2), -e.d, 5);
+        r.mu ? ((e.p = null), (e.g.visible = false), (e.vis = 0), (e.x = 1e6)) : trilha(e, r, lim(e.i, 1, r.ids.length - 2), -e.d, 5);
+        if (!e.p) continue;
       }
       const M = e.M,
         meia = M.L / 2 + (M.cx || 0);
@@ -165,6 +169,19 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe }) {
       if (Math.abs(J.X - e.x) < 60 && Math.abs(J.Z - e.z) < 60)
         for (const o of J.L > 13 ? [0, -0.33, -0.7] : [0.2, -0.2]) ve(J.X + J.hx * J.L * o, J.Z + J.hz * J.L * o, 3.2, Math.max(0, J.v * (J.hx * e.hx + J.hz * e.hz)), 1);
       e.tras = gap < 9 ? ej : null;
+      // chegando na rotula: quem ja esta girando passa primeiro
+      if (!anel(e.p[0][2])) {
+        const w = e.p.findIndex((q, k) => k && k < 6 && anel(q[2]));
+        let es = 0;
+        if (w > 0) {
+          const [a, b] = e.p[w],
+            dd = hy(a - e.x, b - e.z) - meia,
+            vem = (x, z, hx, hz, v) => { const X = a - x, Z = b - z, l = hy(X, Z); return l < 17 && v > 0.8 && X * hx + Z * hz > l * 0.35; };
+          if (dd > -1 && dd < 9) es = V.some(o => o != e && o.p && anel(o.p[0][2]) && vem(o.x, o.z, o.hx, o.hz, o.v)) || (MR.naAnel(J.X, J.Z) && vem(J.X, J.Z, J.hx, J.hz, J.v));
+        }
+        e.esp = es ? (e.esp || 0) + dt : 0;
+        es && e.esp < 9 && (k = Math.min(k, 0));
+      }
       if (gap < 1e8) {
         k = Math.min(k, Math.max(0, kv + (gap - 3 - e.v * 1.1) * 0.55));
         gap < 1.2 && (k = 0);

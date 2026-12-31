@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { k_WS, k_v0 } from './chao.js';
 import { placa as placaE } from './placas.js';
+import { rotula } from './rotula.js';
 import { cabeSadia } from './marcas.js';
 import { planta, naPlanta, naRotula, matoS, lagoS, beiraL, BATE_C, chaoS, BATE_S, BATE_R, emS } from './planta.js';
 import { torres } from './marcos.js';
@@ -119,7 +120,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
           p.push((X(i) + (X(j) - X(i)) * c + u[0] * h1 + v[0] * h2) * 10, (Z(i) + (Z(j) - Z(i)) * c + u[1] * h1 + v[1] * h2) * 10, p[i * 3 + 2] + (p[j * 3 + 2] - p[i * 3 + 2]) * t_);
         }
       });
-      return [kk, nm, t, I, S_];
+      return [kk, nm, t, I, S_, a.e[k][5]];
     });
     return { ...a, p, e: E };
   }
@@ -133,12 +134,12 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     const poe = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v),
       L = k => lad.get(k) || lad.set(k, { s: [], b: [], j: [] }).get(k),
       grau = new Map();
-    for (const [k, nm, t, ids, br] of a.e) {
+    for (const [k, nm, t, ids, br, mu] of a.e) {
       const b = new Uint8Array(ids.length);
       for (const i of br) b[i] = 1;
       const c = new Float32Array(ids.length);
       for (let i = 1; i < ids.length; i++) c[i] = c[i - 1] + hy(P[ids[i] * 3] - P[ids[i - 1] * 3], P[ids[i] * 3 + 1] - P[ids[i - 1] * 3 + 1]);
-      const r = { k, n: a.n[nm], t, ids, b, c, w: t ? 3.3 : HW[k], i: R.length, no: [] };
+      const r = { k, n: a.n[nm], t, ids, b, c, w: t ? 3.3 : HW[k], i: R.length, no: [], mu: mu || 0 }; // mu: mao unica, no sentido dos pontos
       r.w0 = r.w1 = r.w;
       R.push(r);
       ids.forEach((i, m) => poe(grau, i, [r, m]));
@@ -1069,6 +1070,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     }
     for (const f of RO.F) if (Math.floor(f.cx / T) == i && Math.floor(f.cz / T) == j) (RO.faz(f, g, av, chao), yield);
     for (const l of RO.V) if (Math.floor(l.cx / T) == i && Math.floor(l.cz / T) == j) (RO.planta(l, g, chao), yield);
+    for (const r of R) if (eAnel(r) && Math.floor(P[r.ids[0] * 3] / T) == i && Math.floor(P[r.ids[0] * 3 + 1] / T) == j) (pintaAnel(r, B, g), yield);
     av.length && g.add(k_WS(av, CH));
     yield;
     if (!d.vazio) {
@@ -1294,6 +1296,36 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     BRA = cor('#dedacd'),
     AMA = cor('#d9ab24'),
     PRE = cor('#1d1d1e');
+  // flechas, linhas e placas da rotula r (a rua do anel)
+  const eAnel = r => /^Rótula/.test(r.n || '') && r.ids.length > 9;
+  function pintaAnel(r, B, g) {
+    const xs = [...new Set(r.ids)].map(i => [P[i * 3], P[i * 3 + 1]]),
+      x = (Math.min(...xs.map(q => q[0])) + Math.max(...xs.map(q => q[0]))) / 2,
+      z = (Math.min(...xs.map(q => q[1])) + Math.max(...xs.map(q => q[1]))) / 2,
+      rad = xs.reduce((s, q) => s + hy(q[0] - x, q[1] - z), 0) / xs.length,
+      sad = r.n == 'Rótula da Sadia',
+      entra = [],
+      meio = [];
+    for (const n of nos)
+      if (r.ids.includes(n.i))
+        for (const b of n.b) {
+          if (b.r == r || /^Rótula/.test(b.r.n || '') || b.r.t) continue;
+          const mu = b.r.mu,
+            L = b.d > 0 ? b.r.c[b.r.c.length - 1] - b.c : b.c;
+          if (L < 9) continue;
+          // anda pelo braco ate sair do anel
+          let s = 1;
+          while (s < L - 1 && hy(naRua(b.r, b.c + b.d * s)[0] - x, naRua(b.r, b.c + b.d * s)[1] - z) < rad + r.w + 0.7) s += 0.5;
+          const q = naRua(b.r, b.c + b.d * s);
+          (!mu || b.d < 0) && entra.push([q[0], q[1], -q[2] * b.d, -q[3] * b.d, b.r.w - 0.2, mu ? 0 : 1]);
+          if (mu && L > 25) { const m = naRua(b.r, b.c + b.d * Math.min(L * 0.62, s + 9)); meio.push([m[0], m[1], m[2], m[3]]); }
+        }
+    if (!entra.length) return;
+    rotula({ tex, chao: (x, z) => chao(x, z) + CH, g, o: { x, z, rad, w: r.w }, entra, meio, sadia: sad, tri: (a, b, c, d, k) => {
+      const n = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+      n < 0 ? quad(B.faixa, a, d, c, b, BRA) : quad(B.faixa, a, b, c, d, BRA);
+    } });
+  }
   // tinta no chao: retangulo de c0 a c1 na rua, de o0 a o1 para o lado
   function tinta(B, r, c0, c1, o0, o1, k) {
     const a = naRua(r, c0),
@@ -2121,16 +2153,17 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     if (gv) return gv;
     const n = P.length / 3,
       E = Array.from({ length: n }, () => []),
-      li = (a, b, k) => {
+      li = (a, b, k, u) => {
         const d = hy(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1]);
-        (E[a].push(b, d, d * k), E[b].push(a, d, d * k));
+        // o campo e medido do destino para tras: na mao unica so vale de a para b
+        (u || E[a].push(b, d, d * k), E[b].push(a, d, d * k));
       };
     const lig = new Set(nos.filter(n => !n.fim).map(n => n.i)),
       cg = new Map(),
       dono = new Int32Array(n);
     for (const r of R) {
       const k = r.t ? 1.7 : [0.8, 0.9, 1, 1.1, 1.3][r.k];
-      for (let i = 1; i < r.ids.length; i++) li(r.ids[i - 1], r.ids[i], k);
+      for (let i = 1; i < r.ids.length; i++) li(r.ids[i - 1], r.ids[i], k, r.mu);
       for (const i of r.ids) {
         dono[i] = r.i;
         const c = Math.floor(P[i * 3] / 20) * 8192 + Math.floor(P[i * 3 + 1] / 20);
@@ -2752,6 +2785,17 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     mede,
     tang,
     trechos: (x, z) => cel.get(Math.floor(x / CE) * 4096 + Math.floor(z / CE)),
+    // dentro do anel de uma rotula; e quem esta na contramao dele
+    naAnel(x, z) {
+      const q = olha(x, z, 1);
+      return !!q.b && q.b.r.mu && q.u < 1 && /^Rótula/.test(q.b.r.n || '');
+    },
+    contra(x, z, psi) {
+      const q = olha(x, z, 1),
+        s = q.b;
+      if (!s || !s.r.mu || q.u > 0) return 0;
+      return ((s.X - s.x) * Math.cos(psi) - (s.Z - s.z) * Math.sin(psi)) / (hy(s.X - s.x, s.Z - s.z) || 1) < -0.6 ? 1 : 0;
+    },
     cruz: i => (cz ||= new Map(nos.filter(n => n.b.length > 1).map(n => [n.i, n]))).get(i),
     predio: n => achaN(b => b.n == n)[0],
     predios: re => achaN(b => re.test(b.n)),

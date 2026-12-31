@@ -4356,6 +4356,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     addEventListener('blur', () => (te = {})));
   // ---- Vida na Estrada: carga, freio quente, poeira
   let pausa = 0,
+    cMt = 0,
     vq = 0,
     vz = 0,
     terra = 0,
@@ -4970,6 +4971,12 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ((de += Math.abs(me) * Dn), (xe += Math.abs(me) * Dn), (Re += gt * Math.abs(me) * Dn), (Ne += Dn), ft.passo(Dn));
       }
       ((Te = Math.max(Te, me)), xe > 200 && qe());
+      // rotula no sentido errado: avisa uma vez por passagem
+      if (rg && me > 1.5) {
+        cMt = MR.contra(ve, G, $) ? cMt + Ce : Math.max(0, cMt - Ce * 0.3);
+        cMt > 0.8 && cMt < 50 && ((cMt = 60), oe.diz('Contram\xE3o! A r\xF3tula \xE9 s\xF3 para um lado: entre pela direita.', 4));
+        cMt > 50 && cMt < 58 && (cMt = 0);
+      }
       if (!rg) {
         let De = 1e9,
           $e = K;
