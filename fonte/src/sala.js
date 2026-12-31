@@ -5,6 +5,7 @@ import { NUVEM } from './nuvem.js';
 import { pontosLuz } from './luzes.js';
 import { criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
 import { juntaPorMaterial } from './rua.js';
+import { ABERTA, cargaAberta } from './carga.js';
 const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
   MAX = 4,
   ATR = 0.25,
@@ -246,7 +247,7 @@ export function criaSala(X) {
               return;
             }
   }, 300);
-  const ENG = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 };
+  const ENG = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 };
   function monta(g) {
     const i = g.i,
       ch = [i.m, i.g, i.c, i.t].join();
@@ -256,6 +257,7 @@ export function criaSala(X) {
       try {
         const [a, b] = pecas(i).map(q => usa(q));
         ((g.o = a.o), (g.f = a.frg), (g.h = a.h), (g.len = a.len), (g.luz = a.luz));
+        !b && ABERTA[i.m] && (g.f = q => cargaAberta(a.o, i.m, X.carga(g.i.f), q ? 1 : 0, X.tex));
         if (b) ((g.r = b.o), (g.f = b.frg || g.f));
       } catch {
         ((g.o = new THREE.Group()), (g.h = 3), (g.len = 7));

@@ -6,7 +6,7 @@ const T = {
     m1113: { t: 8, p: 5e4, n: 2, b: 'm', d: 'Carroceria de madeira. Leva sacaria, madeira, maravalha, adubo e mudan\xE7a.' },
     fnm: { t: 9, p: 56e3, n: 3, b: 'm', d: 'O Fenem\xEA antigo, de carroceria de madeira. Forte e lento.' },
     fnm180: { t: 10, p: 68e3, n: 4, d: 'Leva 3 toneladas a mais. Troca de carroceria igual ao 1113.' },
-    p93: { t: 11, p: 9e4, n: 8, b: 'c', d: 'Ca\xE7amba. Leva gr\xE3o, adubo e maravalha.' },
+    p93: { t: 11, p: 9e4, n: 8, b: 'c', d: 'Ca\xE7amba para servi\xE7o sujo: adubo, calc\xE1rio, cama de avi\xE1rio, animais mortos e ossos.' },
     p93t: { t: 12, p: 98e3, n: 10, d: 'Truck Scania. O maior dos inteiros, e troca de carroceria.' },
     fnm210: { t: 22, p: 115e3, n: 10, cav: 1, d: 'Primeiro cavalo. Puxa carreta de qualquer tipo.' },
     p93c: { t: 25, p: 135e3, n: 20, cav: 1, d: 'Scania mais novo e econ\xF4mico, com defletor no teto.' },
@@ -25,25 +25,28 @@ const T = {
   // porco vai para o frigorifico da empresa da granja, e a farinha volta para a fabrica dela
   FRI = { frig: 'S', 'Frigor\xEDfico Cop\xE9rdia': 'C' },
   combina = (c, a, b) =>
-    c == 'suino' ? INTEG[a] == FRI[b] : c == 'farinha' ? FRI[a] == INTEG[b] : !/^(racao|saco|farelo)$/.test(c) || !INTEG[b] || RA.includes(b) || INTEG[a] == INTEG[b],
+    c == 'suino' || c == 'morto' ? INTEG[a] == FRI[b] : c == 'farinha' ? FRI[a] == INTEG[b] : !/^(racao|saco|farelo)$/.test(c) || !INTEG[b] || RA.includes(b) || INTEG[a] == INTEG[b],
   RA = ['Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'];
 // Graneleiro inteiro e caminhao de racao: so grao, farelo e racao. Adubo, maravalha e farinha de osso contaminam.
 // b: carroceria do caminhao inteiro (g graneleiro, f bau); cr: carreta do cavalo; fr: fragilidade; m: multiplicador
 const CG = {
     racao: { n: 'Ra\xE7\xE3o a granel', b: 'g', cr: 'racao', de: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', 'Cop\xE9rdia'], pa: [...AV, ...GR], m: 1, fr: 0.3 },
-    soja: { n: 'Soja em gr\xE3o', b: 'gc', cr: 'gran', de: ['catarina'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.12, fr: 0.3 },
+    soja: { n: 'Soja em gr\xE3o', b: 'g', cr: 'gran', de: ['catarina'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.12, fr: 0.3 },
     farinha: { n: 'Farinha de carne e osso', cr: 'gran', de: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], pa: RA, m: 1.15, fr: 0.3 },
-    marav: { n: 'Maravalha para avi\xE1rio', b: 'mc', cr: 'gran', de: ['suruvi', 'Madeireira Arauc\xE1ria'], pa: AV, m: 1.2, fr: 0.3 },
+    marav: { n: 'Maravalha para avi\xE1rio', b: 'm', cr: 'gran', de: ['suruvi', 'Madeireira Arauc\xE1ria'], pa: AV, m: 1.2, fr: 0.3 },
     cama: { n: 'Adubo de avi\xE1rio', b: 'mc', de: AV, pa: ['guarani', 'sluiz', 'catarina'], m: 1.1, fr: 0.3 },
-    trigo: { n: 'Trigo em gr\xE3o', b: 'gc', cr: 'gran', de: ['guarani'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.14, fr: 0.3 },
-    sorgo: { n: 'Sorgo em gr\xE3o', b: 'gc', cr: 'gran', de: ['sluiz'], pa: RA, m: 1.1, fr: 0.3 },
-    milho: { n: 'Milho a granel', b: 'gc', cr: 'gran', de: ['catarina', 'Coopercarga'], pa: RA, m: 1.12, fr: 0.3 },
+    trigo: { n: 'Trigo em gr\xE3o', b: 'g', cr: 'gran', de: ['guarani'], pa: ['Cop\xE9rdia', 'Coopercarga'], m: 1.14, fr: 0.3 },
+    sorgo: { n: 'Sorgo em gr\xE3o', b: 'g', cr: 'gran', de: ['sluiz'], pa: RA, m: 1.1, fr: 0.3 },
+    milho: { n: 'Milho a granel', b: 'g', cr: 'gran', de: ['catarina', 'Coopercarga'], pa: RA, m: 1.12, fr: 0.3 },
     farelo: { n: 'Farelo de soja', b: 'g', cr: 'gran', de: ['Cop\xE9rdia', 'Coopercarga'], pa: ['Ra\xE7\xF5es Sadia', 'Ra\xE7\xF5es Sadia', ...GR], m: 1.05, fr: 0.3 },
     cong: { n: 'Frango congelado', b: 'f', cr: 'fria', de: ['frig', 'sadia'], pa: ['Vila Oper\xE1ria', 'Posto Roda Viva', 'Coopercarga'], m: 1.25, fr: 0.5, pz: 1 },
     carne: { n: 'Carne su\xEDna', b: 'f', cr: 'fria', de: ['Frigor\xEDfico Cop\xE9rdia'], pa: ['Vila Oper\xE1ria', 'Posto Roda Viva', 'Coopercarga'], m: 1.3, fr: 0.5, pz: 1 },
     embut: { n: 'Presunto e salame', b: 'f', cr: 'fria', de: ['sadia'], pa: ['Coopercarga', 'Vila Oper\xE1ria', 'Posto Roda Viva'], m: 1.35, fr: 0.5, pz: 1 },
     geral: { n: 'Carga fechada', b: 'f', cr: 'fria', de: ['Coopercarga'], pa: ['sadia', 'Cop\xE9rdia', 'Metal\xFArgica Oeste'], m: 1.1, fr: 0.5 },
     adubo: { n: 'Adubo e semente', b: 'mc', cr: 'gran', de: ['Cop\xE9rdia'], pa: ['carav', 'guarani', 'catarina', 'sluiz', 'tverm', 'sbras'], m: 1.15, fr: 0.3 },
+    calc: { n: 'Calc\xE1rio', b: 'c', de: ['Cop\xE9rdia'], pa: ['guarani', 'catarina', 'sluiz', 'carav', 'tverm', 'sbras'], m: 1, fr: 0.2 },
+    morto: { n: 'Animais mortos', b: 'c', de: GR, pa: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], m: 1.35, fr: 0.2 },
+    osso: { n: 'Ossos e restos do abate', b: 'c', de: ['sadia'], pa: ['frig'], m: 1.25, fr: 0.2 },
     matriz: { n: 'Matrizes de su\xEDno', cr: 'porc', de: ['Embrapa Su\xEDnos e Aves'], pa: GR, m: 1.7, fr: 1.4, pz: 1 },
     festa: { n: 'Carne para a festa da linha', b: 'f', de: ['sadia'], pa: ['s:pinhal', 's:carav', 's:guarani', 's:catarina', 's:suruvi'], m: 1.45, fr: 0.6, pz: 1, min: 2, max: 7 },
     pinto: { n: 'Pintinhos de um dia', b: 'p', de: ['Incubat\xF3rio Sadia'], pa: ['Avi\xE1rio Biasi', 'pinhal', 'vitoria', 'outubro'], m: 2.4, fr: 1.6, pz: 1, max: 3 },
@@ -66,13 +69,12 @@ const CG = {
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
     { b: 'p', n: 'climatizado', t: 'Ba\xFA climatizado', d: 'Pintinhos de um dia e ovos f\xE9rteis. Carga delicada.' },
   ],
-  tag = c => c.id + CARR[c.gr || 0].b + 7,
+  tag = c => c.id + CARR[c.gr || 0].b + 8,
   MECA = 5e4,
   // jeitos de comecar
   INI = [
-    { n: 'Heran\xE7a do pai', d: '1113 bem cuidado, R$ 3 mil no bolso e nenhuma d\xEDvida', c: ['m1113b', 0.95, 0.1], m: 3e3, div: 0, f: 'O 1113 do seu pai agora \xE9 seu, bem cuidado e sem d\xEDvida.' },
-    { n: 'Financiado', d: 'FNM 180 revisado, R$ 5 mil no bolso e R$ 60 mil para pagar', c: ['fnm180', 0.95, 0.1], m: 5e3, div: 6e4, parc: 3500, f: 'O FNM 180 est\xE1 revisado e leva mais carga. Falta pagar <b>R$ 60 mil</b>.' },
-    { n: 'Na ra\xE7a', d: '1113 podre, R$ 1.500 no bolso e R$ 10 mil para pagar', c: ['m1113b', 0.74, 0.6], m: 1500, div: 1e4, parc: 2e3, f: 'Este 1113 cansado \xE9 seu, com <b>R$ 10 mil</b> de d\xEDvida.' },
+    { n: 'Heran\xE7a do pai', d: '1113 velho, R$ 1.500 no bolso e nenhuma d\xEDvida', c: ['m1113b', 0.76, 0.6], m: 1500, div: 0, f: 'O 1113 do seu pai agora \xE9 seu. Est\xE1 cansado, mas n\xE3o deve nada a ningu\xE9m.' },
+    { n: 'Financiado', d: 'FNM 180 revisado, R$ 3 mil no bolso e R$ 60 mil para pagar', c: ['fnm180', 0.95, 0.1], m: 3e3, div: 6e4, parc: 3500, f: 'O FNM 180 est\xE1 revisado e leva mais carga. Falta pagar <b>R$ 60 mil</b>.' },
     { n: 'Escolher na revenda', d: 'R$ 60 mil emprestados. O que sobrar fica no bolso', m: 6e4, div: 6e4, parc: 3500, esc: 1 },
   ],
   // patio do primeiro caminhao: so inteiros, do inteiro ao cansado
@@ -105,13 +107,13 @@ export function criaVida(X) {
     return nome(c);
   }
   // comeco escolhido na capa
-  function inicia(S, i = 2) {
+  function inicia(S, i = 0) {
     const o = INI[i];
     S.vida = { ...novo(), ini: i, div: o.div, parc: o.parc || 3e3, ...(o.esc ? { esc: 1 } : {}) };
     S.m = o.m;
     o.c && S.carros.push(caminhao(...o.c));
   }
-  const boas = () => `<p>${(INI[X.S.vida.ini] || INI[2]).f || ''} Pegue um frete e comece a trabalhar. A mec\xE2nica da estrada est\xE1 \xE0 venda por <b>R$ 50 mil</b>.</p>`;
+  const boas = () => `<p>${(INI[X.S.vida.ini] || INI[0]).f || ''} Pegue um frete e comece a trabalhar. A mec\xE2nica da estrada est\xE1 \xE0 venda por <b>R$ 50 mil</b>.</p>`;
   function oferta(key, onde) {
     const g = CG[key],
       k = cam();
@@ -203,7 +205,7 @@ export function criaVida(X) {
     (!V.at && (!V.of.length || V.ofc != tag(c))) && sorteia(ponto());
     const pct = i => Math.round(X.estrada.estado(c)[i] * 100) + '%';
     const nota = V.n ? nb(V.est / V.n) : 'novo',
-      cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : 'quitada'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
+      cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : V.n ? 'quitada' : 'nenhuma'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
       opc = `<div class="op">${na ? '' : `<button class="it" id="vmn"><div><b>Conc\xF3rdia de verdade</b><small>Passeio no mapa novo</small></div></button>`}<button class="it" id="vrv"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button></div>`;
     if (V.at) {
       const o = V.at,
