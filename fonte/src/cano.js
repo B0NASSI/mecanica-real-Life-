@@ -99,7 +99,7 @@ export function criaCano(X) {
     (ar.position.set(x, y + BOCA + 0.12, z), (ar.visible = false), g.add(ar), (S.ar = ar));
     // centro da vaga: é para lá que o GPS e a seta apontam
     ((S.vx = x - d.nx * LADO), (S.vz = z - d.nz * LADO));
-    X.cena.add(g);
+    ((g.userData.din = 1), X.cena.add(g));
     return S;
   }
   function desmonta() {
@@ -171,7 +171,7 @@ export function criaCano(X) {
       ((grao.frustumCulled = false), (grao.l = Array.from({ length: 60 }, () => [Math.random(), Math.random() - 0.5, Math.random() - 0.5])));
       fio = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }));
     }
-    (X.cena.add(grao, fio), (grao.visible = false));
+    ((grao.userData.din = fio.userData.din = 1), X.cena.add(grao, fio), (grao.visible = false));
     q = null;
   }
   function tecla(e) {

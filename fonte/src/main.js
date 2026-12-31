@@ -4216,7 +4216,6 @@ let irMapa = 0,
 async function mapaNovo(volta) {
   let i = impede(C);
   if (i) return diz(i, 5);
-  if (SALA.on) return diz('O mapa novo ainda n\xE3o funciona com amigos. Saia da sala para conhecer.', 5);
   if (irMapa) return;
   irMapa = 1;
   let q = document.createElement('div');
@@ -4266,7 +4265,7 @@ function ruaTela(t, e) {
     let perto = 0;
     if (vg && VIDA.sem()) {
       const p = k_Oc.pos;
-      ((perto = p.X < 22 && p.X > -60 && Math.abs(p.Z) < 45), (S.vida.pos = perto ? null : [Math.round(p.X * 10) / 10, Math.round(p.Z * 10) / 10, Math.round(p.psi * 100) / 100]), perto && (S.vida.pos = k_Oc.beira(30, 0)), (S.vida.box = perto ? 1 : 0));
+      ((perto = p.X < 22 && p.X > -60 && Math.abs(p.Z) < 45), (S.vida[mn ? 'posR' : 'pos'] = perto ? null : [Math.round(p.X * 10) / 10, Math.round(p.Z * 10) / 10, Math.round(p.psi * 100) / 100]), perto && (S.vida[mn ? 'posR' : 'pos'] = mn ? k_Oc.MR.beira(17.4, 40, 0) : k_Oc.beira(30, 0)), (S.vida.box = perto ? 1 : 0));
     }
     if ((r && (r.comb = o.comb), f && f.seco)) {
       let m = Math.min(25, Math.max(0, S.m));
@@ -4349,9 +4348,9 @@ function ruaTela(t, e) {
     (cam.near = 0.08));
   ruaTela.fim = l;
   let mn = irMapa ? 1 : 0,
-    vg = !r && !n && !mn && S.vida ? VIDA.viagem() : null;
+    vg = !r && !n && S.vida && !!mn == !!VIDA.mapa ? VIDA.viagem() : null;
   mn && topo('Conc\xF3rdia', C.nome, () => l(null));
-  vg && topo('Vida na Estrada', C.nome, () => l(null));
+  vg && topo(mn ? 'Conc\xF3rdia' : 'Vida na Estrada', C.nome, () => l(null));
   let d = r ? null : carga(C),
     u = n
       ? { fre: 1, puxa: 0, quica: 0.15, emb: 1 }
@@ -4405,7 +4404,7 @@ function ruaTela(t, e) {
     },
     destino: e || null,
     reg: mn,
-    es: (ESTR.entra(o, !mn && !r && !n && C.dono == 'meu'), ESTR),
+    es: (ESTR.entra(o, (!mn || !!vg) && !r && !n && C.dono == 'meu'), ESTR),
     vida: vg,
     patio: vg && vg.cav && vg.fr && (vg.fr.st || vg.fr.c == 'frango') ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
@@ -4430,13 +4429,14 @@ function ruaTela(t, e) {
   if (mn) {
     nevoa = [cena.fog.near, cena.fog.far];
     ((cena.fog.near = 220), (cena.fog.far = 880), (cam.far = 1400));
-    S.vida && VIDA.sem() && k_Oc.poe(...k_Oc.MR.beira(17.4, 40, 0));
-    diz('Mapa em constru\xE7\xE3o. Toque no GPS para escolher aonde ir.', 7);
+    if (!vg) (S.vida && VIDA.sem() && k_Oc.poe(...k_Oc.MR.beira(17.4, 40, 0)), diz('Toque no GPS para escolher aonde ir.', 7));
   }
   if (vg && VIDA.sem() && S.vida.box) S.vida.box = 0;
   else if (vg && VIDA.sem()) {
-    let p = S.vida.pos || k_Oc.beira(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z);
-    S.vida.pos || !SALA.vez || (p = k_Oc.beira(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez));
+    let be = mn ? k_Oc.MR.beira : k_Oc.beira,
+      ps = S.vida[mn ? 'posR' : 'pos'],
+      p = ps || (mn ? be(17.4, 40, 0) : be(k_Oc.ponto('posto0').x, k_Oc.ponto('posto0').z));
+    ps || !SALA.vez || (p = be(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez, p[2]));
     (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : 'Segure Acelerar e arraste no volante. Parado, o freio engata a r\xE9.', 6));
   }
 }
@@ -5272,7 +5272,7 @@ let VIDA = criaVida({
   },
   dirigir() {
     let i = impede(C);
-    i ? diz(i, 5) : ruaTela();
+    i ? diz(i, 5) : VIDA.mapa ? mapaNovo(() => VIDA.tela()) : ruaTela();
   },
   pausa: PAUSA,
   grana() { $('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`; },
@@ -5318,7 +5318,7 @@ const SALA = criaSala({
 });
 const VIDA_dirigir = () => {
   let i = impede(C);
-  i ? (telaBox(), diz(i, 5)) : ruaTela();
+  i ? (telaBox(), diz(i, 5)) : S.vida && VIDA.mapa && VIDA.cap ? mapaNovo(telaBox) : ruaTela();
 };
 k_Oc.outros = SALA.pontos;
 const COPIA = criaCopia({

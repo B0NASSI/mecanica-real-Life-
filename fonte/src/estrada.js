@@ -40,6 +40,7 @@ export function criaEstrada(X) {
     tB = 0,
     tM = 0,
     obras = null,
+    OB = [null, null], // balancas e base de cada mapa
     bl = null,
     po = null,
     av = '',
@@ -181,33 +182,37 @@ export function criaEstrada(X) {
   }
 
   /* ---------- na beira da estrada ---------- */
-  const W = (k, lat, ao = 0) => {
-      const r = X.rua(),
+  const nv = () => (X.rua().MR.ativo ? 1 : 0),
+    noMapa = () => (nv() ? X.rua().MR.G : X.rua().cena),
+    eixo = () => (nv() ? X.rua().MR.eixo : X.rua()),
+    W = (k, lat, ao = 0) => {
+      const r = eixo(),
         n = r.N,
         i = ((k % n) + n) % n,
         a = r.P[i],
         t = r.tg[i];
       return [a.x - t.z * lat + t.x * ao, a.z + t.x * lat + t.z * ao, t];
     },
-    passoK = () => X.rua().LT / X.rua().N,
-    BAL = [372, 1690],
+    passoK = () => eixo().LT / eixo().N,
+    ajusta = () => (nv() ? ((BAL = eixo().bal), (PRF = eixo().prf)) : ((BAL = [372, 1690]), (PRF = 122)));
+  let BAL = [372, 1690],
     PRF = 122;
   function finca(k, d, longe, lat, g) {
     const r = X.rua(),
       i = Math.round(k - (d * longe) / passoK()),
       [x, z, t] = W(i, lat * d);
-    (g.position.set(x, r.alto(x, z), z), (g.rotation.y = Math.atan2(-t.x * d, -t.z * d)), r.cena.add(g));
+    (g.position.set(x, r.alto(x, z), z), (g.rotation.y = Math.atan2(-t.x * d, -t.z * d)), noMapa().add(g));
     return g;
   }
   function monta() {
     const r = X.rua(),
       tex = X.tex,
       mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-    obras = { bal: [], blz: null, luz: [] };
+    obras = OB[nv()] = { bal: [], blz: null, luz: [] };
     const junta = (b, k) => {
       const [x, z, t] = W(k, 0),
         g = b.fim();
-      (g.material.dispose(), (g.material = mt), g.position.set(x, r.alto(x, z), z), (g.rotation.y = Math.atan2(-t.z, t.x)), r.cena.add(g));
+      (g.material.dispose(), (g.material = mt), g.position.set(x, r.alto(x, z), z), (g.rotation.y = Math.atan2(-t.z, t.x)), noMapa().add(g));
       return g;
     };
     for (const k of BAL) {
@@ -306,9 +311,9 @@ export function criaEstrada(X) {
       const pp = criaPessoa({ pele, cabelo: '#231a14', camisa: '#22355c', calca: '#1b2740', bone: '#14213f', colete: 1 }, 0);
       (pp.position.set(px, 0.05, pz), (pp.rotation.y = a), g.add(pp));
     }
-    (g.updateMatrixWorld(true), r.cena.add(g), (obras.blz = g));
+    (g.updateMatrixWorld(true), noMapa().add(g), (obras.blz = g));
     // batida: prédio, colunas da cobertura e viaturas
-    const col = r.cidade && r.cidade.col;
+    const col = nv() ? [] : r.cidade && r.cidade.col;
     if (col)
       for (const [a, c, w, l] of [
         [2, 21, 20, 8],
@@ -323,7 +328,8 @@ export function criaEstrada(X) {
           [a + w / 2, c + l / 2],
           [a - w / 2, c + l / 2],
         ].map(([ao, lat]) => W(PRF, lat, ao).slice(0, 2));
-        col.push({ p, b: [Math.min(...p.map(v => v[0])), Math.max(...p.map(v => v[0])), Math.min(...p.map(v => v[1])), Math.max(...p.map(v => v[1]))] });
+        if (nv()) { const [x, z] = W(PRF, c, a); r.MR.bloco(x, z, w, l, Math.atan2(-t.z, t.x)); }
+        else col.push({ p, b: [Math.min(...p.map(v => v[0])), Math.max(...p.map(v => v[0])), Math.min(...p.map(v => v[1])), Math.max(...p.map(v => v[1]))] });
       }
     for (const d of [1, -1]) finca(PRF, d, 190, 6.8, placa(tex, { w: 4.4, hr: 0.62, cor: 'b', linhas: [['POSTO DA PRF', '190 m'], [`VELOCIDADE MÁXIMA: ${LIMITE} km/h`]] }));
   }
@@ -368,7 +374,7 @@ export function criaEstrada(X) {
         (pp.position.set(px, 0.02, pz), (pp.rotation.y = a), g.add(pp));
       }
       mv = { g, L };
-      r.cena.add(g);
+      ((g.userData.din = 1), r.cena.add(g));
     }
     // o eixo x do grupo aponta para onde o jogador vai, e o z para a direita dele
     const [x, z, t] = W(k, 0);
@@ -380,9 +386,10 @@ export function criaEstrada(X) {
   function talvezBlitz(p) {
     andou += p.dist || 0;
     if (andou < prox || !po || po.mv || po.st || !p.naPista || q) return;
-    const n = X.rua().N,
-      i = X.rua().pos.ix,
-      t = X.rua().tg[i],
+    const n = eixo().N,
+      i = nv() ? eixo().perto(p.x, p.z) : X.rua().pos.ix;
+    if (i < 0) return;
+    const t = eixo().tg[i],
       d = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1,
       k = (((i + Math.round((d * 300) / passoK())) % n) + n) % n,
       longe = (a, m) => {
@@ -395,7 +402,8 @@ export function criaEstrada(X) {
         const w = W((((k + Math.round(m / passoK())) % n) + n) % n, 0)[2];
         return w.x * W(k, 0)[2].x + w.z * W(k, 0)[2].z > 0.985;
       });
-    if (!reto || !longe(PRF, 650) || BAL.some(a => !longe(a, 260)) || hy(x, z) < 200 || X.rua().LI.perto(x, z).d < 45 || Math.abs(X.rua().alto(...W(k, 9 * d).slice(0, 2)) - X.rua().alto(x, z)) > 0.6) return void (andou -= 60);
+    if (nv() && !eixo().serve(i, k)) return void (andou -= 60);
+    if (!reto || !longe(PRF, 650) || BAL.some(a => !longe(a, 260)) || hy(x, z) < 200 || (!nv() && X.rua().LI.perto(x, z).d < 45) || Math.abs(X.rua().alto(...W(k, 9 * d).slice(0, 2)) - X.rua().alto(x, z)) > 0.6) return void (andou -= 60);
     montaBlitz(k, d);
   }
   // cada passagem pela base sorteia de novo se mandam encostar
@@ -526,11 +534,16 @@ export function criaEstrada(X) {
   }
   const volta = () => (parou(), folha(''), X.pausa(0));
 
+  let nvE = -1;
   function beira(dt, p) {
     av = '';
+    if (nvE != nv()) {
+      ((nvE = nv()), ajusta());
+      for (const k of BAL) bl[k] = { on: R() < 0.6 ? 1 : 0, v: 0, a: 0 };
+    }
     if (!obras) {
-      if (!X.rua().transito) return;
-      (monta(), novaBlitz());
+      if (!X.rua().transito || !X.rua().transito.M) return;
+      (OB[nv()] ? (obras = OB[nv()]) : monta(), novaBlitz());
     }
     const pk = k => {
       const [x, z] = W(k, 0);
@@ -625,9 +638,9 @@ export function criaEstrada(X) {
         cobra(g, 'so');
         resolve(1);
         const r = X.rua(),
-          a = ['posto0', 'posto1'].map(r.ponto).sort((x, y) => hy(x.x - q0.x, x.z - q0.z) - hy(y.x - q0.x, y.z - q0.z))[0];
+          a = (nv() ? r.LU.postos.map(q => ({ ...q, x: q.px, z: q.pz })) : ['posto0', 'posto1'].map(r.ponto)).sort((x, y) => hy(x.x - q0.x, x.z - q0.z) - hy(y.x - q0.x, y.z - q0.z))[0];
         o.fr && (o.fr.tempo += 60);
-        (r.poe(...r.beira(a.x, a.z)), volta(), ef('moeda'), diz(`O guincho deixou você no ${a.n}, consertado.`, 6));
+        (r.poe(...(nv() ? r.MR.beira(a.x, a.z, 0) : r.beira(a.x, a.z))), volta(), ef('moeda'), diz(`O guincho deixou você no ${a.n}, consertado.`, 6));
       },
     });
   }
@@ -736,9 +749,8 @@ export function criaEstrada(X) {
   }
 
   /* ---------- revisão ---------- */
-  const perto = () => ['posto0', 'posto1'].some(i => {
-    const a = X.rua().ponto(i);
-    return hy(a.x - X.rua().pos.X, a.z - X.rua().pos.Z) < 32;
+  const perto = () => (nv() ? X.rua().LU.postos : ['posto0', 'posto1'].map(X.rua().ponto)).some(a => {
+    return hy(a.x - X.rua().pos.X, a.z - X.rua().pos.Z) < (nv() ? 44 : 32);
   });
   function revisao(sai, aviso = '') {
     const c = X.C,
@@ -897,8 +909,12 @@ export function criaEstrada(X) {
     get bl() {
       return bl;
     },
-    BAL,
-    PRF,
+    get BAL() {
+      return BAL;
+    },
+    get PRF() {
+      return PRF;
+    },
     W,
     novaBlitz,
     /* meu: veículo do jogador, com desgaste, quebra e fiscalização */
@@ -910,10 +926,9 @@ export function criaEstrada(X) {
       av = '';
       q0 = {};
       bl = {};
-      for (const k of BAL) bl[k] = { on: R() < 0.6 ? 1 : 0, v: 0, a: 0 };
+      ((obras = null), (nvE = -1));
       efeitos(0, { v: 0 });
       botao();
-      if (obras && meu) novaBlitz();
     },
     abordagem,
     montaBlitz,

@@ -45,7 +45,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
 
   async function carrega() {
     if (D) return;
-    const v = '?v=8',
+    const v = '?v=9',
       [a, b] = await Promise.all([fetch('regiao.json' + v).then(r => (r.ok ? r.json() : Promise.reject())), fetch('regiao.bin' + v).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))]);
     D = a;
     try {
@@ -1969,7 +1969,12 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     for (const l of lad.values()) for (const b of l.b) if (re.test(b.n)) return b;
     return null;
   };
-  let DES = null;
+  let DES = null,
+    cz = null,
+    ex_ = null,
+    fr_ = null,
+    bfr = null;
+  const achaN = f => [...lad.values()].flatMap(l => l.b.filter(f));
   function destinos() {
     if (DES) return DES;
     DES = [{ n: 'Mecânica Real', x: 17.4, z: 0 }];
@@ -2025,10 +2030,14 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       b.onclick = () => (vaiPara(d), (tR = 0), (tel.style.display = 'none'));
       ds.append(b);
     }
+    bfr = document.createElement('button');
+    ((bfr.textContent = 'Voltar para o frete'), (bfr.className = 'a'), (bfr.style.cssText = 'min-height:38px;padding:4px 11px;font-size:14px;font-weight:800;' + (fr_ ? '' : 'display:none')));
+    bfr.onclick = () => (vaiPara(fr_), (tR = 0), (tel.style.display = 'none'));
+    ds.prepend(bfr);
     // linhas e granjas numa lista so, que sao muitas para botao
     const se = document.createElement('select');
     ((se.id = 'gpsL'), (se.style.cssText = 'min-height:38px;padding:4px 10px;font:700 14px/1.2 inherit;font-family:inherit;color:#fff;background:#1a4a4e;border:1px solid #ffffff55;border-radius:6px;max-width:240px'));
-    se.innerHTML = '<option value="">Linhas e granjas…</option>' + [['Comunidades', 3], ['Aviários', 0], ['Suínos', 1], ['Leite', 2]].map(([t, k]) => `<optgroup label="${t}">` + RO.F.filter(f => f.t == k).sort((a, b) => a.n.localeCompare(b.n)).map(f => `<option value="${f.i}">${f.n}${f.li ? `, ${f.li}` : ''}</option>`).join('') + '</optgroup>').join('');
+    se.innerHTML = '<option value="">Linhas e granjas…</option>' + [['Postos e empresas', 4], ['Comunidades', 3], ['Aviários', 0], ['Suínos', 1], ['Leite', 2]].map(([t, k]) => `<optgroup label="${t}">` + RO.F.filter(f => (k == 4 ? f.t > 3 : f.t == k)).sort((a, b) => a.n.localeCompare(b.n)).map(f => `<option value="${f.i}">${f.n}${f.li ? `, ${f.li}` : ''}</option>`).join('') + '</optgroup>').join('');
     se.onchange = () => {
       const f = RO.F[se.value];
       if (!f || se.value === '') return;
@@ -2038,7 +2047,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     ds.prepend(se);
     // deitado: uma fileira que corre de lado, para sobrar altura para o mapa
     const vira = () => (ds.style.cssText = innerHeight < 480 ? 'display:flex;gap:6px;overflow-x:auto;max-width:100%;width:min(760px,96vw);-webkit-overflow-scrolling:touch;padding-bottom:4px' : 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px');
-    for (const b of ds.children) ((b.style.flex = '0 0 auto'), (b.style.whiteSpace = 'nowrap'));
+    for (const b of ds.children) ((b.style.flex = '0 0 auto'), (b.style.whiteSpace = 'nowrap'), fr_ || bfr != b || (b.style.display = 'none'));
     vira();
     tel.children[2].onclick = () => (tel.style.display = 'none');
     cv.onpointerdown = e => (e.preventDefault(), e.stopPropagation(), (tel.style.display = 'flex'), vira(), grande());
@@ -2088,7 +2097,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     }
     ((g.textAlign = 'center'), (g.font = '700 11px "Avenir Next",Arial'));
     const tx = (t, x, z, c_, dy = -7) => { const p = q(x, z); ((g.lineWidth = 3), (g.strokeStyle = '#0a0f10'), (g.fillStyle = c_), g.beginPath(), g.arc(p[0], p[1], 3, 0, 7), g.fill(), g.strokeText(t, p[0], p[1] + dy), g.fillText(t, p[0], p[1] + dy)); };
-    for (const f of RO.F) { const p = q(f.cx, f.cz); ((g.fillStyle = ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t]), g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2)); }
+    for (const f of RO.F) { const p = q(f.cx, f.cz); ((g.fillStyle = ['#ffffff', '#ff9d8a', '#8fd0ff', '#f5c518'][f.t] || '#ff7a3c'), g.fillRect(p[0] - 1.6, p[1] - 1.6, 3.2, 3.2)); }
     for (const [n, x, z] of D.l) /Seara|Peritiba/.test(n) || tx(n, x, z, '#fff');
     tx('Mecânica', 17, 0, '#ffb38a', 14);
     if (alvo) tx(alvo.n, alvo.x, alvo.z, '#f5c518', 14);
@@ -2153,6 +2162,104 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
     get alvo() {
       return alvo;
     },
+    // para os fretes e o transito
+    no,
+    pt: i => [P[i * 3], P[i * 3 + 1]],
+    mede,
+    tang,
+    trechos: (x, z) => cel.get(Math.floor(x / CE) * 4096 + Math.floor(z / CE)),
+    cruz: i => (cz ||= new Map(nos.filter(n => n.b.length > 1).map(n => [n.i, n]))).get(i),
+    predio: n => achaN(b => b.n == n)[0],
+    predios: re => achaN(b => re.test(b.n)),
+    // beira da rua mais perto, do lado do predio
+    margem(x, z) {
+      const [X, Z] = (i => [P[i * 3], P[i * 3 + 1]])(no(x, z)),
+        q = olha(X, Z, 1),
+        s = q.b,
+        l = hy(s.X - s.x, s.Z - s.z) || 1,
+        nx = -(s.Z - s.z) / l,
+        nz = (s.X - s.x) / l,
+        d = (x - X) * nx + (z - Z) * nz < 0 ? -1 : 1,
+        o = s.r.w * 0.62 * d;
+      return [X + nx * o, Z + nz * o];
+    },
+    // rodovias em fila, ponto a ponto: a blitz, a balanca e a PRF se apoiam aqui
+    get eixo() {
+      if (ex_) return ex_;
+      const Q = [],
+        T_ = [],
+        rr = [],
+        base = RO.F.find(f => f.t == 13),
+        bx = base && RO.mundo(base, 0, base.P / 2);
+      let prf = -1;
+      for (const r of R.filter(r => r.k < 2 && !r.t).sort((a, b) => a.k - b.k || b.c[b.c.length - 1] - a.c[a.c.length - 1])) {
+        const L = r.c[r.c.length - 1],
+          l = [];
+        if (L < 90) continue;
+        for (let c = 0; c < L; c += 4) l.push(naRua(r, c));
+        let m = 60,
+          mi = -1;
+        bx && r.k == 0 && l.forEach(([x, z], i) => { const d = hy(x - bx[0], z - bx[1]); d < m && ((m = d), (mi = i)); });
+        // a base da PRF fica do lado do recuo: se estiver do outro, a rua entra de tras para a frente
+        if (mi >= 0 && prf < 0) {
+          const [x, z, tx, tz] = l[mi];
+          (bx[0] - x) * -tz + (bx[1] - z) * tx < 0 && (l.reverse(), l.forEach(p => ((p[2] *= -1), (p[3] *= -1))), (mi = l.length - 1 - mi));
+          prf = Q.length + mi;
+        }
+        for (const [x, z, tx, tz] of l) (Q.push({ x, z }), T_.push({ x: tx, z: tz }), rr.push(r));
+      }
+      const N = Q.length,
+        cel2 = new Map();
+      Q.forEach((p, i) => { const k = Math.floor(p.x / 24) * 8192 + Math.floor(p.z / 24); (cel2.get(k) || cel2.set(k, []).get(k)).push(i); });
+      // trecho reto, plano dos lados, sem cruzamento, ponte, granja nem cidade
+      const bom = (i, m, lat) => {
+        const r = rr[i],
+          t = T_[i],
+          p = Q[i];
+        if (rr[i - m] != r || rr[i + m] != r || cidade(p.x, p.z)) return 0;
+        for (let k = -6; k <= 6; k++) if (T_[i + k].x * t.x + T_[i + k].z * t.z < 0.985) return 0;
+        const y = chao(p.x, p.z);
+        for (const a of [-12, 0, 12])
+          for (const s of [-1, 1]) {
+            const x = p.x - t.z * s * lat + t.x * a,
+              z = p.z + t.x * s * lat + t.z * a;
+            if (Math.abs(chao(x, z) - y) > 0.8 || RO.em(x, z) || RO.entrada(x, z, 3) || outra(x, z, r) < 8) return 0;
+          }
+        const q = olha(p.x, p.z, 1);
+        return q.b && !q.b.p && !q.b.l;
+      };
+      const bal = [];
+      for (const br of [1, 0])
+        for (let i = 40; i < N - 40 && bal.length < (br ? 1 : 2); i += 5)
+          if ((rr[i].k == 0) == !!br && bom(i, 34, 10) && [prf, ...bal].every(k => k < 0 || hy(Q[k].x - Q[i].x, Q[k].z - Q[i].z) > (br ? 900 : 1500)) && hy(Q[i].x, Q[i].z) < 6500) bal.push(i);
+      return (ex_ = {
+        P: Q,
+        tg: T_,
+        N,
+        LT: N * 4,
+        bal,
+        prf: Math.max(0, prf),
+        perto(x, z) {
+          let m = 14,
+            b = -1;
+          const a = Math.floor(x / 24),
+            c = Math.floor(z / 24);
+          for (let i = a - 1; i <= a + 1; i++) for (let j = c - 1; j <= c + 1; j++) for (const q of cel2.get(i * 8192 + j) || []) { const d = hy(Q[q].x - x, Q[q].z - z); d < m && ((m = d), (b = q)); }
+          return b;
+        },
+        serve: (i, k) => rr[i] == rr[k] && Math.abs(i - k) < 90 && bom(k, 8, 9),
+      });
+    },
+    // parede solta: posto da PRF e viaturas
+    bloco(x, z, w, p, a) {
+      const b = { x, z, w, p, a, c: Math.cos(a), s: Math.sin(a), r: hy(w, p) / 2 },
+        k = Math.floor(x / CE) * 4096 + Math.floor(z / CE);
+      (pre.get(k) || pre.set(k, []).get(k)).push(b);
+    },
+    set frete(v) {
+      fr_ = v;
+      bfr && (bfr.style.display = v ? '' : 'none');
+    },
     get vivos() {
       return [vivoP.size, vivoL.size];
     },
@@ -2161,7 +2268,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0 }) {
       const q = olha(x, z, 1);
       // patio e entrada da granja contam como linha de chao
       const f = (!q.b || q.u > 0.4) && (RO.em(x, z) || RO.entrada(x, z, 1));
-      return f ? { d: 1, u: 0, t: 1, w: 4, n: f.n, p: 0 } : q.b ? { d: q.d, u: q.u, t: q.b.r.t, w: q.b.r.w, n: q.b.r.n, p: q.b.p } : { d: 1e9, u: 1e9 };
+      // patio da Sadia
+      if ((!q.b || q.u > 0.4) && !f && chaoS(x, z) == 1) return { d: 1, u: 0, t: 0, w: 4, n: 'Sadia', p: 0 };
+      return f ? { d: 1, u: 0, t: f.t > 3 && f.t != 7 ? 0 : 1, w: 4, n: f.n, p: 0 } : q.b ? { d: q.d, u: q.u, t: q.b.r.t, w: q.b.r.w, n: q.b.r.n, p: q.b.p } : { d: 1e9, u: 1e9 };
     },
     // altura da lombada debaixo da roda
     lomba(x, z) {

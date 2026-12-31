@@ -310,8 +310,9 @@ gl_FragColor=vec4(o,1.);}`,
     document.body.classList.add('rr');
     ((X.SOL.parado = 1), (sol.shadow.intensity = spot.shadow.intensity = 0), (man.visible = true));
     base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, sdi: spot.distance, spn: spot.penumbra, sc: spot.color.clone() };
-    postes || plantaPostes(X.rua());
-    postes.g.visible = true;
+    const nv = X.rua().MR.ativo;
+    postes || nv || plantaPostes(X.rua());
+    postes && (postes.g.visible = !nv);
     monta();
   }
   function sai() {

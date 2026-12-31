@@ -123,6 +123,11 @@ export function criaSala(X) {
           const P = p.split(','),
             v = P.slice(0, 8).map(Number);
           if (v.length < 6 || !v.every(Number.isFinite)) return;
+          // z somado de 60 mil: esta no mapa de Concordia
+          const mp = v[1] > 3e4 ? 1 : 0;
+          mp && (v[1] -= 6e4);
+          mp != g.mp && (g.b = []);
+          g.mp = mp;
           const fora = !g.visto;
           g.visto = relo;
           (fora || (g.b.length && Math.hypot(v[0] - g.b.at(-1).x, v[1] - g.b.at(-1).z) > 60)) && (g.b = []);
@@ -287,7 +292,7 @@ export function criaSala(X) {
   };
   function move(g, eu, cam) {
     const b = g.b,
-      vis = g.i && b.length && relo - g.visto < 10;
+      vis = g.i && b.length && relo - g.visto < 10 && !!g.mp == !!rua().MR.ativo;
     if (!vis) {
       for (const o of [g.o, g.r, g.et]) o && (o.visible = !1);
       g.p = null;
@@ -343,7 +348,7 @@ export function criaSala(X) {
     if (tP > 0.125 || (tP > 0.04 && X.noite.bz != bzE)) {
       bzE = X.noite.bz;
       tP = 0;
-      const p = [e.X.toFixed(2), e.Z.toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), X.noite.bz, X.noite.farol].join(',');
+      const p = [e.X.toFixed(2), (e.Z + (rua().MR.ativo ? 6e4 : 0)).toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), X.noite.bz, X.noite.farol].join(',');
       const hr = c3(performance.now()) + X.noite.toques.map(c3).join('');
       if (online && (p != uP || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000) + ',' + hr), (uP = p), (parado = 0));
       const i = JSON.stringify(info());

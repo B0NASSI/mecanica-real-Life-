@@ -14,6 +14,8 @@ import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
 import { criaLinhas, morro, REGIAO } from './linhas.js';
 import { DIANT, DIESEL, GIRO } from './dados.js';
+import { criaLugares } from './lugares.js';
+import { criaTransito2 } from './transito2.js';
 import { criaRegiao } from './regiao.js';
 import { criaCano } from './cano.js';
 import { criaBasculante } from './basculante.js';
@@ -2764,7 +2766,9 @@ function juntaPorMaterial(t) {
   }
   return n;
 }
-function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL: c, naCidade: l, tex: d, LEVE: u, filas: f, parados: m }) {
+let moldesT = null;
+function moldes({ tex: d, LEVE: u }) {
+  if (moldesT) return moldesT;
   let h = Math.random,
     p = ve => ve[(h() * ve.length) | 0],
     A = u
@@ -2873,7 +2877,11 @@ function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL:
     M = g.map(pinta).filter(Boolean).map(leveLonge),
     y = b.map(pinta).filter(Boolean).map(leveLonge),
     v = (u ? ['fria'] : ['fria', 'gran', 'side']).map(ve => _(null, null, ve)).filter(Boolean).map(leveLonge),
-    T = { cacM: leveLonge(_('m1113b', '#e3aa1c', '*c')), cacF: leveLonge(_('fnm180', '#e3aa1c', '*c')) },
+    T = { cacM: leveLonge(_('m1113b', '#e3aa1c', '*c')), cacF: leveLonge(_('fnm180', '#e3aa1c', '*c')) };
+  return (moldesT = { h, p, x, M, y, v, T });
+}
+function criaTransito({ W: t, P: e, tg: n, nr: a, N: i, ds: r, LT: o, CH: s, AL: c, naCidade: l, tex: d, LEVE: u, filas: f, parados: m }) {
+  let { h, p, x, M, y, v, T } = moldes({ tex: d, LEVE: u }),
     S = new Uint8Array(i),
     E = new Float32Array(i);
   for (let ve = 0; ve < i; ve++) {
@@ -3239,12 +3247,16 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let i = new THREE.Group();
   t.add(i);
   MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa, noite: () => (window.oficina && oficina.NOITE ? oficina.NOITE.k : 0) });
-  let guard = null;
+  let guard = null,
+    LU = criaLugares(MR),
+    b2 = null,
+    vMr = '';
   // some com o mapa antigo, menos a oficina e o patio dela
   let trocaMapa = lig => {
     if (lig) {
       guard = [];
       for (let c of i.children) {
+        if (c.userData.din) continue; // seta, carreta, cano e blitz servem nos dois mapas
         // a calcada da frente da oficina continua
         if (c.userData.fica == null) {
           let b = new THREE.Box3().setFromObject(c);
@@ -3258,6 +3270,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     } else if (guard) {
       for (let [c, v] of guard) c.visible = v;
       guard = null;
+      b2 && b2.some();
       MR.desliga();
     }
   };
@@ -4152,7 +4165,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     [-9.3, -9, -8, 9],
   ];
   function re(Ce) {
-    if (MR.ativo) return;
+    if (MR.ativo) {
+      b2 || (b2 = criaTransito2({ W: MR.G, MR, MOD: moldes({ tex: e, LEVE: k_Fa }), alto: (x, z) => k_zi + k_Sa(x, z), LEVE: k_Fa, longe: trocaLonge }));
+      return void b2.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length + (oe.carreta ? 10 : 0), ef: oe.ef } : null);
+    }
     (b ||
       (b = criaTransito({
         W: i,
@@ -4349,8 +4365,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       perde: () => estraga(0.12, 'Caiu ra\xE7\xE3o no ch\xE3o.'),
     }),
     // racao e farelo na granja saem pelo cano, no silo
-    comCano = (o, d) => o && o.st && /^(racao|farelo)$/.test(o.c) && d && d.nx != null && !/^(Ra\xE7|Cop|Coop)/.test(d.n) && ((oe.carreta || oe.car).userData.lg ? oe.carreta || oe.car : null),
+    comCano = (o, d) => o && o.st && /^(racao|farelo)$/.test(o.c) && d && d.nx != null && (d.granja != null ? d.granja : !/^(Ra\xE7|Cop|Coop)/.test(d.n)) && ((oe.carreta || oe.car).userData.lg ? oe.carreta || oe.car : null),
     ponto = Ce => {
+      if (/^r:/.test(Ce)) return LU.ponto(Ce);
       Ce = { 'Cooperativa Alto Uruguai': 'Cop\xE9rdia', 'Ra\xE7\xF5es Planalto': 'Ra\xE7\xF5es Sadia', 'Avi\xE1rio Linha S\xE3o Paulo': 'Avi\xE1rio Biasi', 'Avi\xE1rio Boa Vista': 'Avi\xE1rio Engel', 'Avi\xE1rio Rio do Peixe': 'Avi\xE1rio Sartoretto', 'Granja Santa Rita': 'Granja Schuh', 'Granja Tr\xEAs Pinheiros': 'Granja Dal Bello', 'Granja Bela Vista': 'Granja Koch', 'S\xEDtio do Pinhal': 'S\xEDtio Finger' }[Ce] || Ce;
       if (Ce == 'sadia') return { x: PATIO.x, z: PATIO.z, r: 24, n: 'Sadia do centro' };
       let tt = LI.sit.find(Rt => Rt.id == Ce);
@@ -4388,7 +4405,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ((oe.k.m = oe.k.m0 + pesoMais(Ce, tt)), J && J.peso());
       oe.vida.cav || tiraCarreta();
       if (!oe.vida.cav || vCr) return aVista(Ce.c) && caixas(tt);
-      ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), i.add(vCr));
+      ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), (vCr.userData.din = 1), i.add(vCr));
       ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
       caixas(tt);
     },
@@ -4418,7 +4435,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ((Nt.colorSpace = THREE.SRGBColorSpace), (poe_ = { l: [], t: 0, i: 0 }));
         for (let rn = 0; rn < 14; rn++) {
           let Lt = new THREE.Sprite(new THREE.SpriteMaterial({ map: Nt, transparent: !0, depthWrite: !1, opacity: 0 }));
-          ((Lt.visible = !1), i.add(Lt), poe_.l.push({ s: Lt, v: 0 }));
+          ((Lt.visible = !1), (Lt.userData.din = 1), i.add(Lt), poe_.l.push({ s: Lt, v: 0 }));
         }
       }
       let ft = Math.abs(me);
@@ -4451,7 +4468,17 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         vMk = new THREE.Group();
         let rn = new THREE.MeshBasicMaterial({ color: '#f5c518' }),
           Lt = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 4), rn);
-        ((Lt.rotation.x = k_vi), (Lt.position.y = 5.6), vMk.add(Lt), i.add(vMk));
+        ((Lt.rotation.x = k_vi), (Lt.position.y = 5.6), vMk.add(Lt), (vMk.userData.din = 1), i.add(vMk));
+      }
+      if (MR.ativo) {
+        // o GPS do mapa de Concordia segue o frete; trocar de destino a mao vale ate a proxima etapa
+        let k = Rt ? (Rt.st ? Rt.b : Rt.a) + Rt.st : ft.ir ? 'ir' : '';
+        if (k != vMr) {
+          vMr = k;
+          let q = Rt ? alvoV() : ft.ir ? ponto(ft.ir) : null;
+          q = q && { n: q.n, x: q.px ?? q.x, z: q.pz ?? q.z };
+          ((MR.frete = q), MR.vaiPara(q));
+        }
       }
       let Nt = alvoV(),
         cV = comCano(Rt, Nt),
@@ -4557,7 +4584,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     MR,
     alt: k_Sa,
     get transito() {
-      return MR.ativo ? null : b;
+      return MR.ativo ? b2 : b;
     },
     comando(Ce) {
       ('s' in Ce && (P = Ce.s), 'a' in Ce && (w = Ce.a), 'f' in Ce && (U = Ce.f));
@@ -4598,6 +4625,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       return [s[ft].x + u[ft].x * 2, s[ft].z + u[ft].z * 2, Math.atan2(-d[ft].z, d[ft].x)];
     },
     ponto,
+    LU,
     distancia: (Ce, tt) => LI.dist(Ce.x, Ce.z, tt.x, tt.z),
     descarrega,
     repesa(f) {
@@ -4634,7 +4662,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (J = null),
         (tFr = vz = pausa = terra = 0),
         (vAv = {}),
-        (vTx = ''),
+        (vTx = vMr = ''),
         (J = criaTrem(oe)),
         (J.auto = Ce.auto ? 1 : 0),
         n.fora(!0),
@@ -4953,7 +4981,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               Math.abs(ln * Pi) + Math.abs(pn * Pi) > Math.abs(lt) + Math.abs(vt) && ((lt = ln * Pi), (vt = pn * Pi));
             }
           }
-        for (let ct of [...(z && !z.f ? [z] : []), ...(b && !rg ? b.perto(ve, G, 9) : [])])
+        for (let ct of [...(z && !z.f ? [z] : []), ...(rg ? (b2 ? b2.perto(ve, G, 9) : []) : b ? b.perto(ve, G, 9) : [])])
           for (let [yt, Mt] of Xe) {
             let xt = yt - ct.x,
               gn = Mt - ct.z,
@@ -5006,7 +5034,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         if (
           ((De.comb = Math.max(
             0,
-            De.comb - ((((((Math.abs(me) * Ce) / 1e3) * 9) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.004 : 0)) * (rg ? 0 : 1)) / $e,
+            De.comb - ((((((Math.abs(me) * Ce) / 1e3) * 9) / j(De.mod)) * (oe.vida ? 0.8 + (0.2 * Rt.m) / 8e3 : oe.carreta ? 1.6 : 1) + (ft.ligado ? Ce * 0.004 : 0)) * (rg ? (oe.vida ? 0.45 : 0) : 1)) / $e,
           )),
           oe.es && oe.es.diesel(Math.max(0, cb0 - De.comb) * $e * Xe),
           De.comb <= 0 && !D && ((D = 1), (Se = 3), ft.desliga(), oe.diz('Acabou o combust\xEDvel.', 4)),
@@ -5018,8 +5046,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         De.comb < 0.12 && !Oe.c && ((Oe.c = 1), oe.diz('Pouco combust\xEDvel. Procure um posto.', 5));
         let Je = rn.length / 2,
           lt =
-            !D && !rg &&
-            E.find(ln => [Je * 0.7, 0, -Je * 0.7].some(pn => Math.hypot(ve + Math.cos($) * pn - ln.x, G - Math.sin($) * pn - ln.z) < 4.7)),
+            !D && (!rg || oe.vida) &&
+            (rg ? LU.bombas : E).find(ln => [Je * 0.7, 0, -Je * 0.7].some(pn => Math.hypot(ve + Math.cos($) * pn - ln.x, G - Math.sin($) * pn - ln.z) < 4.7)),
           vt = () => {
             (Pe.L > 0.5 && (oe.ef('moeda'), oe.diz(`${Math.round(Pe.L)} litros de ${Wn ? 'diesel' : 'gasolina'}: ${N(Pe.v)}.`, 5)),
               (Pe = null),
@@ -5099,10 +5127,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
               hot: tFr,
               terra,
               sobe: yn,
-              naCid: k_zs(ve, G),
+              naCid: rg ? MR.cid(ve, G) : k_zs(ve, G),
               naPista: !terra && Math.abs(Ea) < 6,
               lado: Math.abs(Ea),
-              fora: terra || Gn || Me(ve, G) || Ae(ve, G),
+              fora: terra || Gn || (rg ? MR.noLote(ve, G) || !!MR.roca.em(ve, G) : Me(ve, G) || Ae(ve, G)),
               fr: !!(oe.vida && oe.vida.fr),
             })
           : null;
@@ -5337,7 +5365,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           34,
         ),
         (Cn.font = '600 11px "Barlow Condensed","Avenir Next",sans-serif'),
-        Cn.fillText(rg ? (MR.alvo ? 'destino' : 'oficina') : z && !z.f ? 'chamado' : oe.vida && oe.vida.fr ? (oe.vida.fr.st ? 'entrega' : 'carregar') : ie ? 'entrega' : 'oficina', L * 0.885, 52));
+        Cn.fillText(rg && !(oe.vida && oe.vida.fr) ? (MR.alvo ? 'destino' : 'oficina') : z && !z.f ? 'chamado' : oe.vida && oe.vida.fr ? (oe.vida.fr.st ? 'entrega' : 'carregar') : ie ? 'entrega' : 'oficina', L * 0.885, 52));
     },
   };
   function qe() {

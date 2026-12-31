@@ -27,7 +27,7 @@ export function criaBasculante(X) {
     const r = X.rumo(),
       x = v.position.x - Math.cos(r) * 4.75,
       z = v.position.z + Math.sin(r) * 4.75;
-    (M.G.position.set(x, X.alto(x, z) + 0.01, z), (M.G.rotation.y = r), M.cresce(0), X.cena.add(M.G, M.cai));
+    (M.G.position.set(x, X.alto(x, z) + 0.01, z), (M.G.rotation.y = r), M.cresce(0), (M.G.userData.din = M.cai.userData.din = 1), X.cena.add(M.G, M.cai));
     ui = document.createElement('div');
     ui.id = 'canoui';
     ui.innerHTML = '<p id="cndi" style="position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));width:max-content;max-width:calc(100vw - 32px);margin:0;padding:9px 16px;color:#f4ead2;text-align:center"></p>';

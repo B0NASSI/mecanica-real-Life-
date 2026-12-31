@@ -84,9 +84,16 @@ export const relo = s => ((s = Math.max(0, Math.round(s))), `${(s / 60) | 0}:${S
 export function criaVida(X) {
   const { folha, topo, ev, diz, din, nb, ef, cria, rua } = X,
     ton = v => nb(v, v % 1 ? 1 : 0) + ' t',
+    // mapa: 0 o interior de sempre, 1 Concordia de verdade
+    mapa = () => (X.S.vida && X.S.vida.mapa ? 1 : 0),
+    LU = () => rua().LU,
     pt = id => rua().ponto(id),
+    dist = (a, b) => (mapa() ? LU().metros(a, b) : rua().distancia(a, b)),
+    listas = c => (mapa() ? (LU().mesa() || {})[c] || [[], []] : [CG[c].de, CG[c].pa]),
+    casa_ = (c, a, b) => (mapa() ? LU().mesa().combina(c, a, b) : combina(c, a, b)),
+    dono = id => (mapa() ? (pt(id).granja ? pt(id).mc : '') : INTEG[id] && !RA.includes(id) ? INTEG[id] : ''),
     // granja aparece com a empresa dela
-    quem = (id, li) => pt(id).n + (li && pt(id).li ? ', ' + pt(id).li : '') + (INTEG[id] && !RA.includes(id) ? (INTEG[id] == 'S' ? ' (Sadia)' : ' (Cop\xE9rdia)') : ''),
+    quem = (id, li) => pt(id).n + (li && pt(id).li ? ', ' + pt(id).li : '') + (dono(id) ? (dono(id) == 'S' ? ' (Sadia)' : ' (Cop\xE9rdia)') : ''),
     cam = () => {
       const c = X.C;
       return c && c.dono == 'meu' && T[c.mod] ? T[c.mod] : null;
@@ -119,21 +126,29 @@ export function criaVida(X) {
       k = cam();
     let a, b;
     // sorteia de onde sai e depois um destino que combine, de preferencia a mais de 700 m
+    const [de, pa] = listas(key);
+    if (!de.length || !pa.length) return null;
+    const pt_ = mapa() ? de.filter(q => LU().perto(onde, pt(q)) < 7e3) : de,
+      dd = pt_.length ? pt_ : de;
     for (let i = 0; i < 20 && !b; i++) {
-      a = pick(g.de);
-      const L = g.pa.filter(q => q != a && combina(key, a, q)),
-        G = L.filter(q => rua().distancia(pt(a), pt(q)) >= 700);
-      G.length ? (b = pick(G)) : i > 8 && L.length && (b = pick(L));
+      a = pick(dd);
+      // no mapa grande, quase sempre a carga mais perto de tres
+      if (mapa() && R() < 0.75) for (let k = 0; k < 2; k++) { const q = pick(dd); LU().perto(onde, pt(q)) < LU().perto(onde, pt(a)) && (a = q); }
+      const L = pa.filter(q => q != a && casa_(key, a, q)),
+        G = L.filter(q => (mapa() ? LU().perto(pt(a), pt(q)) : dist(pt(a), pt(q))) >= 700),
+        N_ = mapa() ? G.filter(q => LU().perto(pt(a), pt(q)) < 9e3) : [];
+      N_.length ? (b = pick(N_)) : mapa() && i < 14 ? 0 : G.length ? (b = pick(G)) : i > 8 && L.length && (b = pick(L));
     }
+    if (!b) return null;
     const A = pt(a),
       B = pt(b),
-      km = rua().distancia(A, B) / 1e3,
-      vz = rua().distancia(onde, A) / 1e3,
+      km = dist(A, B) / 1e3,
+      vz = dist(onde, A) / 1e3,
       S = X.S.vida,
       t = Math.round(Math.min(k.t, g.max || 99) * (R() < 0.6 ? 1 : 0.75 + R() * 0.25) * 2) / 2,
       nota = S.n ? S.est / S.n : 4,
-      pay = Math.round((t * 240 * g.m * (0.55 + km * 0.22 + vz * 0.07) * (0.88 + nota * 0.03) * (0.94 + R() * 0.12)) / 10) * 10;
-    return { c: key, a, b, t, km, pay, prazo: g.pz ? Math.round(((km + vz) * 1e3) / 8.2 + 100) : 0 };
+      pay = Math.round((t * 240 * g.m * (0.55 + km * (mapa() ? 0.13 : 0.22) + vz * (mapa() ? 0.05 : 0.07)) * (0.88 + nota * 0.03) * (0.94 + R() * 0.12)) / 10) * 10;
+    return { c: key, a, b, t, km, pay, prazo: g.pz ? Math.round(((km + vz) * 1e3) / (mapa() ? 7.4 : 8.2) + (mapa() ? 130 : 100)) : 0 };
   }
   const serve = (key, c, k) => (k.cav ? !!CG[key].cr : (CG[key].b || '').includes(k.b || CARR[c.gr || 0].b));
   function sorteia(onde) {
@@ -141,12 +156,13 @@ export function criaVida(X) {
       c = X.C,
       k = cam();
     if (!k) return;
-    const L = Object.keys(CG).filter(q => serve(q, c, k) && V.n >= (CG[q].min || 0)),
+    const L = Object.keys(CG).filter(q => serve(q, c, k) && V.n >= (CG[q].min || 0) && listas(q)[0].length && listas(q)[1].length),
       o = [];
     let r = [];
-    for (let i = 0; i < 80 && o.length < 5; i++) {
+    for (let i = 0; i < 80 && o.length < 5 && L.length; i++) {
       r.length || (r = [...L]);
       const q = oferta(r.splice((R() * r.length) | 0, 1)[0], onde);
+      if (!q) continue;
       // cada frete sai de um lugar diferente, enquanto houver lugar
       o.some(v => (v.a == q.a && i < (L.length < 4 ? 8 : 30)) || (v.c == q.c && v.a == q.a && v.b == q.b)) || o.push(q);
     }
@@ -189,8 +205,32 @@ export function criaVida(X) {
       },
     };
 
+  // o mapa grande e baixado na primeira vez; ate la nao da para ler os nomes dos lugares
+  let abrindo = 0;
+  function espera(depois) {
+    if (abrindo) return;
+    abrindo = 1;
+    (X.modo('lista'), topo('Vida na Estrada', 'Abrindo o mapa de Conc\xF3rdia', null), folha('<p>Abrindo o mapa de Conc\xF3rdia\u2026</p>'));
+    LU_carrega().then(
+      () => ((abrindo = 0), depois()),
+      () => {
+        abrindo = 0;
+        folha(`<p><b>N\xE3o consegui abrir o mapa de Conc\xF3rdia.</b> Confira a internet.</p>${X.S.vida.at ? '<p>O seu frete est\xE1 guardado.</p>' : ''}<div class="pe g2">${X.S.vida.at ? '' : '<button id="mv0" class="l big">Usar o mapa do interior</button>'}<button id="mv1" class="p big">Tentar de novo</button></div>`);
+        ev({ mv0: () => ((X.S.vida.mapa = 0), (X.S.vida.of = []), X.guarda(), depois()), mv1: () => espera(depois) });
+      },
+    );
+  }
+  const LU_carrega = () => rua().MR.carrega().then(() => LU().monta());
+  function trocaMapa() {
+    const V = X.S.vida;
+    if (V.at) return diz('Entregue a carga antes de trocar de mapa.', 4);
+    ((V.mapa = V.mapa ? 0 : 1), (V.of = []), (V.ir = null), X.guarda(), ef('encaixa'));
+    tela();
+  }
   function tela(aviso = '') {
     if (X.S.vida.esc) return revenda();
+    if (mapa() && !rua().MR.D) return espera(() => tela(aviso));
+    mapa() && LU().monta();
     const S = X.S,
       V = S.vida,
       k = cam(),
@@ -206,7 +246,7 @@ export function criaVida(X) {
     const pct = i => Math.round(X.estrada.estado(c)[i] * 100) + '%';
     const nota = V.n ? nb(V.est / V.n) : 'novo',
       cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : V.n ? 'quitada' : 'nenhuma'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
-      opc = `<div class="op">${na ? '' : `<button class="it" id="vmn"><div><b>Conc\xF3rdia de verdade</b><small>Passeio no mapa novo</small></div></button>`}<button class="it" id="vrv"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button></div>`;
+      opc = `<div class="op">${na ? '' : `<button class="it" id="vmn"><div><b>${mapa() ? 'Mapa: Conc\xF3rdia' : 'Mapa: interior'}</b><small>${mapa() ? 'Toque para voltar ao mapa do interior' : 'Toque para trabalhar em Conc\xF3rdia de verdade'}</small></div></button>`}<button class="it" id="vrv"><div><b>Revis\xE3o e contas</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button></div>`;
     if (V.at) {
       const o = V.at,
         erra = !serve(o.c, c, k);
@@ -219,7 +259,7 @@ export function criaVida(X) {
         vi: () => (na ? fechaRua() : X.dirigir()),
         amg: () => X.sala.tela(() => tela()),
         vrv: () => X.estrada.revisao(() => tela()),
-        vmn: () => X.mapaNovo(),
+        vmn: trocaMapa,
         vd(e) {
           const multa = Math.round(o.pay * (o.st ? 0.3 : 0.1));
           if (!s) return ((s = 1), (e.textContent = `Multa de ${din(multa)}?`));
@@ -241,7 +281,7 @@ export function criaVida(X) {
       vf: fechaRua,
       amg: () => X.sala.tela(() => tela()),
       vrv: () => X.estrada.revisao(() => tela()),
-        vmn: () => X.mapaNovo(),
+        vmn: trocaMapa,
       vl: vaRevenda,
       vq() {
         const v = Math.min(V.parc, V.div);
@@ -431,12 +471,15 @@ export function criaVida(X) {
   function vaRevenda() {
     if (!cam()) return revenda();
     const V = X.S.vida;
-    V.ir = REV;
+    V.ir = mapa() ? 'r:rev' : REV;
     X.guarda();
     X.naRua() ? fechaRua() : X.dirigir();
     diz('A revenda est\xE1 marcada no GPS. Fica perto da mec\xE2nica.', 6);
   }
   return {
+    get mapa() {
+      return mapa();
+    },
     INI,
     inicia,
     boas,
@@ -474,7 +517,7 @@ export function criaVida(X) {
           return X.S.vida.at ? null : X.S.vida.ir;
         },
         porta(x, z) {
-          const p = pt(REV);
+          const p = pt(mapa() ? 'r:rev' : REV);
           if (Math.hypot(x - p.x, z - p.z) > p.r) return null;
           return { t: 'Entrar na revenda', f: () => (X.S.vida.at ? diz('Entregue a carga antes de negociar o caminh\xE3o.', 4) : X.sairPara(() => revenda())) };
         },

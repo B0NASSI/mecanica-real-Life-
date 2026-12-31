@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { placa as placaE } from './placas.js';
 import { marcaSadia, marcaCop } from './marcas.js';
+import { TAMF, FAZF, BATEF, LONGEF, pecasF, letreiros, placaFirma } from './firmas.js';
 
 /* A roca do mapa novo: aviarios, granjas de suinos, leiterias, comunidades e lavouras na beira das
    linhas de chao. O terreno de cada uma e plano (o relevo ja vem aberto no regiao.bin).
@@ -14,6 +15,7 @@ export const TAM = [
     [118, 66, -46],
     [118, 66, -46],
     [74, 46, 0],
+    ...TAMF,
   ],
   LARG = 4.2; // meia largura do acesso
 const hy = Math.hypot,
@@ -44,7 +46,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         e = Math.sin(a),
         f = { x, z, a, s, g, y, yr, t, W, P, ac, n: D.n[n], i, ux: c, uz: e, vx: -e * s, vz: c * s, va: D.g.slice(0, i).filter(q => q[7] == t).length % 3 };
       ((f.cx = x + (f.vx * P) / 2), (f.cz = z + (f.vz * P) / 2), (f.r = hy(W, P) / 2));
-      f.mc = t == 0 ? 'S' : t == 2 ? 'C' : D.g.slice(0, i).filter(q => q[7] == 1).length % 2 ? 'C' : 'S';
+      f.mc = t > 3 ? { 5: 'C', 6: 'C', 8: 'S' }[t] : t == 0 ? 'S' : t == 2 ? 'C' : D.g.slice(0, i).filter(q => q[7] == 1).length % 2 ? 'C' : 'S';
       if (t < 3) {
         // li: a linha onde fica, para achar no mapa
         f.li = (/Linha .*/.exec(f.n) || [''])[0];
@@ -229,7 +231,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       },
       // poste com luz e padrao
       poste = (u, v) => (cil(0.11, 0.16, 7, '#a9a79c', u, 3.5, v, 7), cx(1.3, 0.1, 0.1, '#6d5a44', u, 6.6, v), cx(0.35, 0.55, 0.25, '#c9ccc8', u, 1.6, v - 0.22), cx(0.5, 0.12, 0.25, '#e9e6da', u, 5.9, v - 0.35));
-    return { B, d, q, cx, cil, agua2, silo, lagoa, casa, terra, cerca, gramado, poste, m };
+    return { pisoG: (a, b, c, e) => pis.push([Math.min(m * a, m * c), b, Math.max(m * a, m * c), e]), arco, B, d, q, cx, cil, agua2, silo, lagoa, casa, terra, cerca, gramado, poste, m };
   }
 
   // arco de desinfeccao no portao: o caminhao passa por baixo
@@ -413,7 +415,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
   function caixas() {
     const o = [];
     for (const f of F)
-      for (const [u, v, w, p] of BATE[f.t]) {
+      for (const [u, v, w, p] of f.t > 3 ? BATEF[f.t - 4] : BATE[f.t]) {
         if (f.va == 1 && ((f.t == 0 && v > 41 && v < 51 && u > -40) || (f.t == 1 && v > 42 && v < 47 && u < 0 && u > -30))) continue;
         const [x, z] = mundo(f, u, v);
         o.push({ x, z, w, p, c: f.ux, s: -f.uz, r: hy(w, p) / 2 });
@@ -428,7 +430,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     if (pronto.has(k)) return pronto.get(k);
     const p = pecas(m);
     p.va = va;
-    FAZ[t](p);
+    t > 3 ? FAZF[t - 4](pecasF(p)) : FAZ[t](p);
     const L = [];
     for (const n in p.B) {
       const q = malha(p.B[n], M[n]);
@@ -550,6 +552,23 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
   }
   function letreiro(f) {
     const g = new THREE.Group();
+    if (f.t > 3) {
+      // totem de duas pernas na entrada, escrito dos dois lados
+      const w = 4.6,
+        h = 1.9,
+        d = criaMalha(),
+        mt = new THREE.MeshStandardMaterial({ map: tex(640, 264, placaFirma(f)), roughness: 0.55 });
+      for (const s of [-1, 1]) d.cx(0.22, 4.4, 0.22, '#8f999c', s * (w / 2 - 0.35), 2.2, 0);
+      d.cx(w + 0.16, h + 0.16, 0.14, '#dfe3e2', 0, 3.5, 0);
+      const e = d.fim();
+      (e.material.dispose(), (e.material = M.solo), (e.userData.fixo = 1), g.add(e));
+      for (const s of [1, -1]) {
+        const k = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt);
+        (k.position.set(0, 3.5, s * 0.08), (k.rotation.y = s > 0 ? 0 : Math.PI), (k.userData.lixo = 1), g.add(k));
+      }
+      g.rotation.y = Math.PI / 2;
+      return g;
+    }
     if (f.t < 3) {
       const a = new THREE.Mesh(armacao(f.mc), M.solo),
         t = new THREE.MeshStandardMaterial({ map: tabua(f), roughness: 0.55 });
@@ -589,8 +608,13 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       const k = new THREE.Mesh(e, M[n]);
       ((k.castShadow = !LEVE && n != 'chao' && n != 'tep'), (k.receiveShadow = true), (k.userData.fixo = 1), q.add(k));
     }
-    const l = letreiro(f);
+    const l = f.t == 13 ? new THREE.Group() : letreiro(f);
     (l.position.set(m * (f.ac + (f.t == 3 ? -9 : 8.6)), 0, f.t == 3 ? 3 : 2.5), q.add(l));
+    if (f.t > 3)
+      for (const [u, y, v, w, h, des] of letreiros(f)) {
+        const k = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(Math.min(1024, Math.round(w * 48)), Math.round((Math.min(1024, w * 48) * h) / w), des), roughness: 0.6 }));
+        (k.position.set(m * u, y, v), (k.rotation.y = Math.PI), (k.userData.lixo = 1), q.add(k));
+      }
     g.add(q);
     // entrada: da estrada ao portao
     {
@@ -606,7 +630,9 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         }
         if (i) for (let j = 0; j < 3; j++) { const a = (i - 1) * 4 + j; f.s > 0 ? B.ix.push(a, a + 4, a + 1, a + 1, a + 4, a + 5) : B.ix.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
       }
-      const e = malha(B, M.tep);
+      const pav = f.t > 3 && f.t != 7;
+      if (pav) for (let i = 0; i < B.v.length; i += 3) B.c.push(...C_('#5b5f60'));
+      const e = malha(B, pav ? M.solo : M.tep);
       e && g.add(e);
     }
     // quebra-vento e pomar
@@ -614,6 +640,10 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     if (f.t < 3) {
       for (let u = f.t == 2 ? -50 : -44; u < (f.t == 2 ? 6 : 56); u += LEVE ? 6.5 : 4.4) arv(u + R(), 62.6 + R() * 0.8, 0.95 + R() * 0.35);
       for (const [u, v] of [[-56.5, 33], [-56, 48.5], [-49.4, 49]]) arv(u, v, 0.8 + R() * 0.4);
+    } else if (f.t > 3) {
+      const { W, P } = f;
+      for (let u = -W / 2 + 6; u < W / 2 - 4; u += LEVE ? 13 : 9) arv(u + R() * 2, P - 1.6, 0.8 + R() * 0.4);
+      for (const [u, v] of [[W / 2 - 3, 4], [-W / 2 + 3, P * 0.55]]) arv(u, v, 0.8 + R() * 0.4);
     } else for (const [u, v] of [[-32, 40], [-6, 42], [2, 40], [32, 42], [-34, 28], [34, 14], [-24, 5]]) arv(u, v, 1.2 + R() * 0.5);
     if (f.t == 0 && f.va == 1) for (let i = 0; i < 18; i++) arv(-18 + (i % 9) * 7.4, 41 + (i > 8 ? 9 : 0) + R(), 0.62 + R() * 0.14);
     if (f.t == 2) {
@@ -764,7 +794,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     [[-17, 30, 9, 15, 6, '#9c5a40', '#f3efe4'], [14, 30, 21, 12, 3.8, '#c9cfcf', '#e6d9b4'], [-17, 22, 3.2, 3.2, 11, '#94492f', '#f3efe4']],
   ];
   function longe(f, B) {
-    for (const [u, v, w, p, h, t, k] of LONGE[f.t]) {
+    for (const [u, v, w, p, h, t, k] of f.t > 3 ? LONGEF[f.t - 4] : LONGE[f.t]) {
       if (f.va == 1 && v == 46 && (f.t == 0 || u < 0)) continue;
       const P = (a, b, y) => { const [x, z] = mundo(f, u + a * w * 0.5, v + b * p * 0.5); return [x, f.y + CH + y, z]; },
         c = [[-1, 1], [1, 1], [1, -1], [-1, -1]],
