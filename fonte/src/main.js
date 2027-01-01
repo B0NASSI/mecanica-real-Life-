@@ -827,12 +827,12 @@ function aquece() {
       h = innerHeight;
     aqC ||= new THREE.PerspectiveCamera(80, 1, 0.1, 400);
     (aqC.position.set(x, 1.65, z), aqC.lookAt(x + Math.cos(a), 1.6, z + Math.sin(a)), aqC.updateMatrixWorld());
-    (k_Oc.corta(aqC), PATIO.quadro(0, aqC, 'casa', aqC));
+    (k_Oc.corta(aqC), S && PATIO.quadro(0, aqC, 'casa', aqC));
     (rd.setViewport(0, 0, 16, 16), rd.setScissor(0, 0, 16, 16), rd.setScissorTest(!0), rd.render(cena, aqC));
     (rd.setScissorTest(!1), rd.setViewport(0, 0, w, h));
     // efeito compilado fica guardado: trocar de carro nao joga fora
     for (const p of rd.info.programs) p.fixo || ((p.fixo = 1), p.usedTimes++);
-    (k_Oc.corta(k_MA()), PATIO.quadro(0, k_MA(), mode, cam));
+    (k_Oc.corta(k_MA()), S && PATIO.quadro(0, k_MA(), mode, cam));
   }
 }
 let pista = null;
@@ -1234,11 +1234,11 @@ function ev(m) {
       });
   }
 }
-function topo(t, s, bk) {
+function topo(t, s, bk, bt) {
   (($('tt').children[0].textContent = t),
     ($('tt').children[1].textContent = s || ''),
     $('bk').classList.toggle('hide', !bk),
-    ($('bk').textContent = 'Voltar'),
+    ($('bk').textContent = bt || 'Voltar'),
     $('bk').classList.remove('mn'),
     (volta = bk),
     ($('gr').innerHTML = S ? `${din(S.m)}<small>\u2605 ${S.fama}</small>` : ''));
@@ -1599,6 +1599,18 @@ function telaAlugada() {
     a3: () => VIDA_dirigir(),
   });
 }
+// guarda tudo e volta para a capa, de onde da para continuar ou trocar de modo
+function menuInicial() {
+  if (!S || mode == 'capa') return;
+  mode == 'rua' && ruaTela.fim(null);
+  k_Es && tiraBoxConjunto();
+  guarda();
+  SALA.on && SALA.sai();
+  (MEC.fecha(), RE.fecha(), saiMotor(), PES.liga(0), (PES.lig = 0), (seg = null), calaMsg());
+  (tiraCarro(), (C = null), (S = null), (volta = null));
+  for (const i of ['pd', 'ui', 'prt']) $(i).classList.add('hide');
+  (folha(''), $('capa').classList.remove('hide'), (mode = 'capa'), capa());
+}
 function casa() {
   if (S && VIDA.sem()) return S.vida.box ? telaAlugada() : telaFora();
   mode = 'menu';
@@ -1613,7 +1625,7 @@ function casa() {
         : '<p>O box est\xE1 livre. Escolha um cliente ou compre um carro para restaurar.</p>') +
         (nProntos() ? `<button id="prm" class="a big w" style="width:100%;margin-bottom:10px">Serviços prontos (${nProntos()})</button>` : '') +
         (S.vida ? `<button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button>` : '') +
-        `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${SALA.botao()}${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
+        `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${SALA.botao()}<button id="mni" class="l big w" style="width:100%;margin-top:10px">Menu inicial</button>${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
     ),
     ev({
       a5: () => MEC.chassi(),
@@ -1645,6 +1657,7 @@ function casa() {
       prm: telaProntos,
       v1: () => VIDA.tela(),
       amg: () => SALA.tela(casa),
+      mni: menuInicial,
       b1: clientesGalpao,
       b2: classif,
       b3: garagem,
@@ -5054,7 +5067,7 @@ function quadro(n) {
   }
   if (
     (mode == 'casa' ? PES.passo(dt) : mode != 'capa' && PES.vivos(dt),
-    PATIO.quadro(dt, k_MA(), mode, cam),
+    S && PATIO.quadro(dt, k_MA(), mode, cam),
     mode == 'motor' && passoCapo(dt),
     mode == 'capa' && car && (O.Y += dt * 0.16),
     mode == 'lata' && trabalha(dt),
@@ -5231,7 +5244,7 @@ addEventListener('keydown', t => {
       return;
     }
     if (t.code == 'Escape' && $('gpsG') && $('gpsG').style.display != 'none') return void ($('gpsG').style.display = 'none');
-    if (t.code == 'Escape' && volta && mode != 'capa' && !$('bk').classList.contains('hide')) {
+    if (t.code == 'Escape' && volta && volta != menuInicial && mode != 'capa' && !$('bk').classList.contains('hide')) {
       $('bk').click();
       return;
     }
@@ -5375,6 +5388,7 @@ let VIDA = criaVida({
   },
   // para o caminhao e entra num lugar da estrada
   sairPara(f) { (ruaTela.fim(null), f()); },
+  menuInicial,
   barra, notaLata, notaMotor, calaMsg: () => calaMsg(),
   ronco() {
     if (!eng) return;
