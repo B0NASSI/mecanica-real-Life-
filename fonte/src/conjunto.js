@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildCar } from './cars.js';
 import { criaMalha } from './gente.js';
 import { cabeSadia, cabeCop } from './marcas.js';
-import { brasaoNovo } from './pesados2.js';
+import { brasaoNovo, quadro, brasao } from './pesados2.js';
 import { k_Kn, k_bl, k_Hu, k_mi, k_pa, k_qo } from './chao.js';
 
 function k_x1(t, e) {
@@ -649,7 +649,8 @@ function k__1(t, e, n, gr = 1, mc = 'sadia') {
     p9 = t.userData.id == 'p93t';
   p9 && ((a = [...a]), (a[2] = t.userData.XC - 0.22));
   if (!a || t.userData.lg || t.userData.frg || t.userData.cac) return t;
-  gr == 1 && brasaoNovo(t);
+  gr == 1 && mc == 'sadia' && brasaoNovo(t);
+  gr == 1 && vesteMarca(t, mc);
   (juntaMalhas(t, a), n || medeEixos(t));
   let i = criaMalha();
   {
@@ -659,8 +660,45 @@ function k__1(t, e, n, gr = 1, mc = 'sadia') {
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
   gr == 0 ? k_YI(i, a[1], a[2], a[3]) : gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, p9 ? 4.45 : 3.9, mc));
+  // bau frigorifico: marca da empresa dos lados e atras. Os antigos ficam com a marca velha da Sadia
+  if (gr == 0) {
+    const xm = (a[1] + a[2]) / 2, y = a[3] + 1.5, vh = mc == 'sadia' && /^(m1113b|fnm180)$/.test(t.userData.id);
+    if (vh) for (const s of [1, -1]) quadro(t, 1.5, 1.66, [xm, y, s * 1.294], s > 0 ? 0 : k_Kn, 512, 568, brasao);
+    else marcaFrio(t, e, mc, xm, y, 1.292, Math.min(3.6, a[2] - a[1] - 1.2), a[1] - 0.006, a[3]);
+  }
   let r = i.fim({ roughness: 0.6 });
   return (t.add(r), t);
+}
+const mFrio = {};
+// caminhao antigo puxando para a Coperdia: troca a marca da porta e do bau. Na Sadia fica a marca velha
+function vesteMarca(t, mc) {
+  if (mc != 'coperdia') return;
+  t.traverse(q => {
+    const bau = q.name == 'nome' && q.position.y > 2.2 && Math.abs(q.position.z) > 1.1;
+    if (!q.isMesh || !(q.userData.bra || bau)) return;
+    const k = bau ? 'cb' : 'cp', { width: w, height: h } = q.geometry.parameters;
+    if (!mFrio[k + w]) {
+      const c = document.createElement('canvas');
+      ((c.width = 512), (c.height = Math.round((512 * h) / w)));
+      const x = c.getContext('2d');
+      bau || ((x.fillStyle = '#f1efe6'), x.fillRect(0, c.height * 0.22, 512, c.height * 0.56));
+      cabeCop(x, 256, c.height / 2, 470, c.height * 0.9);
+      const m = (mFrio[k + w] = q.material.clone());
+      ((m.map = new THREE.CanvasTexture(c)), (m.map.colorSpace = THREE.SRGBColorSpace), (m.map.anisotropy = 4));
+    }
+    q.material = mFrio[k + w];
+  });
+}
+// marca grande dos lados e pequena na porta de tras, com a barra da cor da empresa embaixo
+function marcaFrio(t, e, mc, xm, y, z, w, xr, yb) {
+  const sa = mc == 'sadia',
+    m = (mFrio[mc] ||= new THREE.MeshStandardMaterial({ map: e(1024, 512, (q, W, H) => (q.clearRect(0, 0, W, H), (sa ? cabeSadia : cabeCop)(q, W / 2, H / 2, W * 0.96, H * 0.94))), transparent: !0, alphaTest: 0.4, roughness: 0.55, polygonOffset: !0, polygonOffsetFactor: -3 })),
+    b = (mFrio[mc + 'b'] ||= new THREE.MeshStandardMaterial({ color: sa ? '#c8281f' : '#2c7a3d', roughness: 0.6, polygonOffset: !0, polygonOffsetFactor: -2 })),
+    b2 = (mFrio[mc + 'c'] ||= new THREE.MeshStandardMaterial({ color: sa ? '#e9a11f' : '#edb324', roughness: 0.6, polygonOffset: !0, polygonOffsetFactor: -2 })),
+    poe = (g, k, x, Y, Z, r) => { const q = new THREE.Mesh(g, k); (q.position.set(x, Y, Z), (q.rotation.y = r), t.add(q)); },
+    L = 2 * Math.abs(xm - xr) - 0.3, G = new THREE.PlaneGeometry(w, w / 2), F = new THREE.PlaneGeometry(L, 0.2), F2 = new THREE.PlaneGeometry(L, 0.07);
+  for (const s of [1, -1]) (poe(G, m, xm, y + 0.12, s * z, s > 0 ? 0 : k_Kn), poe(F, b, xm, yb + 0.42, s * z, s > 0 ? 0 : k_Kn), poe(F2, b2, xm, yb + 0.6, s * z, s > 0 ? 0 : k_Kn));
+  poe(new THREE.PlaneGeometry(0.96, 0.48), m, xr - 0.03, y + 0.35, -0.64, -k_Kn / 2);
 }
 function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0, mc = 'coperdia' }) {
   let i = new THREE.Group(),
@@ -709,6 +747,7 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0, mc = 'coperdia' })
   for (let b of c)
     for (let _ of [(k_qo[0] + k_qo[1]) / 2, (k_qo[1] + k_qo[2]) / 2])
       (o.cx(0.09, 0.16, 0.03, k_Hs, _, 0.93, b * 0.4), o.cx(0.09, 0.16, 0.03, k_Hs, _, 0.93, b * 0.52));
+  r.xl = k_qo[2] - 0.75;
   let p = 1.36;
   if (t == 'fria' || t == 'side') {
     let _ = t == 'fria' ? u : '#d9dcdc';
@@ -826,7 +865,8 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0, mc = 'coperdia' })
     let b = new THREE.Mesh(r.lonaG, new THREE.MeshStandardMaterial({ color: '#2f5d8a', roughness: 0.85, side: 2 }));
     (b.position.set(h, p + 1.35 - 0.42, 0), b.scale.set(1, 0.62, 1), (b.castShadow = !0), i.add(b), (r.lona = b));
   }
-  if (t != 'racao' && t != 'frango') {
+  if (t == 'fria' && (mc == 'sadia' || mc == 'coperdia')) marcaFrio(i, e, mc, h, 1.36 + 1.45, 1.312, 5.6, k_pa - 0.008, 1.36);
+  else if (t != 'racao' && t != 'frango') {
     let b = t == 'fria' || t == 'tanq' ? l.c : '#f6f1e2',
       _ = t == 'fria' && a,
       x = t == 'gran' ? 6.2 : t == 'basc' ? 5.6 : _ ? 8.6 : 6.4,
@@ -1053,7 +1093,8 @@ function k_J2(t, e, n) {
   let a = buildCar(t, {
     paint: n || new THREE.MeshPhysicalMaterial({ color: e, roughness: 0.38, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05 }),
   });
-  for (let i of a.children) i.name == 'nome' && (i.visible = !1);
+  // a marca do bau antigo fica; o resto dos letreiros sai
+  for (let i of a.children) i.name == 'nome' && !(i.position.y > 2.2 && Math.abs(i.position.z) > 1.1) && (i.visible = !1);
   return a;
 }
 function criaGuincho(t, e = '#e3aa1c') {
@@ -1130,7 +1171,7 @@ function k_YI(t, e, n, a) {
   }
   (t.cx(0.55, 1, 1.8, '#dfe3e5', n + 0.3, a + o - 0.42, 0), t.cx(0.04, 0.6, 1.5, '#3d484b', n + 0.59, a + o - 0.4, 0));
 }
-function k_eA(t, e, n, a) {
+function k_eA(t, e, n, a, mc) {
   t = t || '#ecebe4';
   let i = buildCar('p93t', {
       paint: a || new THREE.MeshPhysicalMaterial({ color: t, roughness: 0.34, metalness: 0.02, clearcoat: 1, clearcoatRoughness: 0.06 }),
@@ -1146,8 +1187,9 @@ function k_eA(t, e, n, a) {
     /^fx/.test(f.name) &&
       ((f.material = f.material.clone()), f.material.color.set(f.name == 'fx1' ? (d ? '#e9e6dc' : '#1f7f73') : d ? '#e0b13a' : '#c02a68'));
   return (
-    e == 'porc' ? k_XI(u, o, s, c) : e == 'fria' ? k_YI(u, o, s, c) : (r.lg = faixaBau(i, u, o, s, c, n, 4.45)),
+    e == 'porc' ? k_XI(u, o, s, c) : e == 'frango' ? (frangueira(i, u, o, s, c, n, 4.45), r.frg(1)) : e == 'fria' ? k_YI(u, o, s, c) : (r.lg = faixaBau(i, u, o, s, c, n, 4.45)),
     i.add(u.fim({ roughness: 0.55, metalness: 0.15 })),
+    e == 'fria' && marcaFrio(i, n, mc || 'sadia', (o + s) / 2, c + 1.5, 1.292, 4, o - 0.006, c),
     (r.length = 9.5),
     (r.corpo = e),
     i
@@ -1182,4 +1224,4 @@ let k_vl = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 };
 let k_E1 = [-6.4, -1.2];
 let k_Kr = [-64.3, -9.4, -41.2, 11.7];
 
-export { MARCA, k_l6, k__1, k_ci, k_Sn, k_eA, k_J2, k_gi, k_M1, k_yv, k_on, k_KI, criaCarreta, k_x1, k_vl, k_gr, k_QI, k_fs, k_E1, k_Kr, criaGuincho };
+export { MARCA, vesteMarca, k_l6, k__1, k_ci, k_Sn, k_eA, k_J2, k_gi, k_M1, k_yv, k_on, k_KI, criaCarreta, k_x1, k_vl, k_gr, k_QI, k_fs, k_E1, k_Kr, criaGuincho };

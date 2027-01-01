@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { NUVEM } from './nuvem.js';
 import { codigo, doCodigo, medePorta, adesivo } from './empresa.js';
 import { pontosLuz } from './luzes.js';
-import { MARCA, criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
+import { MARCA, criaCarreta, k_J2, k_x1, k__1, vesteMarca } from './conjunto.js';
 import { juntaPorMaterial } from './rua.js';
 import { criaPx } from './px.js';
-import { enfeita, frase, destaca, visCod, visLe } from './visual.js';
+import { enfeita, frase, lameira, destaca, visCod, visLe } from './visual.js';
 import { ABERTA, cargaAberta } from './carga.js';
 const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
   MAX = 4,
@@ -296,12 +296,13 @@ export function criaSala(X) {
       () => {
         const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
         (i.g || i.m == 'p93t') && k__1(m, X.tex, 0, i.g || 0, marcaDe(i));
+        i.t || i.g || vesteMarca(m, marcaDe(i));
         medePorta(m);
         en && enfeita(m, en, !!i.t);
         return m;
       },
     ],
-    ...(i.t ? [['c' + i.t + marcaDe(i) + ((en && en.s) || ''), () => { const u = criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0, mc: marcaDe(i) }); en && en.s && frase(u, en.s); return u; }]] : []),
+    ...(i.t ? [['c' + i.t + marcaDe(i) + ((en && en.s) || '') + (en && en.l ? en.l + en.lt : ''), () => { const u = criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0, mc: marcaDe(i) }); en && en.s && frase(u, en.s); en && en.l && lameira(u, en, u.userData.xl); return u; }]] : []),
   ];
   const feita = ([k, f]) => pronto.get(k) || (pronto.set(k, funde(f())), pronto.get(k));
   function usa(q) {

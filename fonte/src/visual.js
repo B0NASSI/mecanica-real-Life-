@@ -2,20 +2,38 @@
    Nada tem lugar fixo: mede a lataria de cada modelo e veste por cima.
    v = { f: faixa, fc: cor da faixa, p: para-choque, m: milha, t: luzes do teto, a: antenas, s: frase } */
 import * as THREE from 'three';
-export const CORT = [['Azul Scania', '#1f5fa8'], ['Azul claro', '#6fa9c4'], ['Azul escuro', '#16294f'], ['Vermelho', '#a3191a'], ['Vinho', '#571422'], ['Laranja', '#d9641a'], ['Amarelo', '#e6b01e'], ['Verde', '#17663c'], ['Verde água', '#2f9d86'], ['Branco', '#ecece8'], ['Creme', '#e6d6ac'], ['Prata', '#a7adb2'], ['Grafite', '#3b4045'], ['Preto', '#141618'], ['Marrom', '#5b3620']];
+export const CORT = [
+  ['Branco', '#efeee8'], ['Creme', '#e6dab8'], ['Areia', '#c9b083'], ['Prata', '#b4babf'], ['Cinza', '#70777b'], ['Grafite', '#33393c'], ['Preto', '#15181a'],
+  ['Amarelo claro', '#f2d24a'], ['Amarelo', '#e6b01e'], ['Ouro velho', '#b98a2c'], ['Laranja', '#d9641a'], ['Coral', '#e2553d'], ['Vermelho', '#a3191a'], ['Vermelho vivo', '#d11f22'], ['Vinho', '#571422'], ['Marrom', '#5b3a25'],
+  ['Rosa', '#d9658f'], ['Roxo', '#54307a'], ['Lilás', '#9a86c2'],
+  ['Azul bebê', '#a9cbe0'], ['Azul claro', '#6fa9c4'], ['Azul Scania', '#1f5fa8'], ['Azul royal', '#1a3fbf'], ['Azul escuro', '#16294f'], ['Turquesa', '#1aa3b5'], ['Petróleo', '#14505a'],
+  ['Verde água', '#2f9d86'], ['Verde limão', '#9fc131'], ['Verde', '#17663c'], ['Verde bandeira', '#00913f'], ['Verde musgo', '#4d5a33'], ['Verde escuro', '#123524'],
+];
 export const CORF = [['Branca', '#f2f1ea'], ['Amarela', '#f0b429'], ['Vermelha', '#c3261c'], ['Laranja', '#e8701a'], ['Azul', '#1f4f9a'], ['Verde', '#1c7a49'], ['Preta', '#15181a'], ['Prata', '#b4babf']];
 export const FAIXAS = ['Sem faixa', 'Reta', 'Dupla', 'Onda'];
 export const PCH = [['Original', ''], ['Cromado', '#dfe3e6'], ['Branco', '#efeee8'], ['Amarelo', '#e9b01c'], ['Preto', '#17191b']];
 export const FRASES = ['Deus é fiel', 'Devagar também é pressa', 'Saudade não tem freio', 'Na descida, freio motor', 'Não me siga, também estou perdido', 'Orgulho de Concórdia', 'Se está lendo, está perto demais', 'Pé na estrada, fé na vida'];
-export const PRECO = { cor: 2500, f: 700, p: 900, m: 450, t: 380, a: 150, s: 120 };
+// traseira alta: quanto o eixo de tras sobe, em metros
+export const MOLA = [['Original', 0], ['Um pouco alta', 0.09], ['Alta', 0.17], ['No talo', 0.25]];
+// para-barro: fundo, letra e filete
+export const LAM = [['Sem', ''], ['Preto', '#17191a', '#f4f1e6', '#c3261c'], ['Branco', '#f1efe6', '#14294f', '#c3261c'], ['Vermelho', '#b3201c', '#ffffff', '#f0b429'], ['Azul', '#1b4a94', '#ffffff', '#f0b429'], ['Amarelo', '#edb324', '#15181a', '#15181a']];
+export const FLAM = ['CONCÓRDIA SC', 'PANORAMA', 'DEUS É FIEL', 'SCANIA', 'FÉ EM DEUS', 'SAUDADE', 'BRUTO', '153'];
+export const ADS = ['Nenhum', 'Brasil', 'Santa Catarina', 'Chamas', 'Estrelas', 'Touro', 'Cruz', 'Araucária', 'Raio', 'Xadrez'];
+export const LED = [['Sem', ''], ['Azul', '#2f8dff'], ['Verde', '#2fe07a'], ['Vermelho', '#ff3626'], ['Âmbar', '#ffae2b'], ['Roxo', '#b04bff']];
+export const PRECO = { cor: 2500, f: 700, p: 900, m: 450, t: 380, a: 150, s: 120, e: 1800, l: 260, d: 180, h: 520, k: 1400, n: 650 };
 export const limpaF = t => String(t || '').replace(/[<>~|"\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 34);
-// para mandar pela sala: numeros e a frase
-export const visCod = v => (v ? [v.f || 0, v.fc || 0, v.p || 0, v.m || 0, v.t || 0, v.a || 0, limpaF(v.s)].join('|') : '');
+export const limpaL = t => limpaF(t).slice(0, 12).trim().toUpperCase();
+// para mandar pela sala: doze algarismos, a frase e a letra do para-barro (o banco aceita ate 60 letras)
+const CAM = ['f', 'fc', 'p', 'm', 't', 'a', 'e', 'l', 'd', 'h', 'k', 'n'],
+  QT = [4, 8, 5, 2, 2, 3, 4, 6, 10, 2, 2, 6];
+export const visCod = v => (v ? CAM.map(k => v[k] || 0).join('') + '|' + limpaF(v.s) + '|' + (v.l ? limpaL(v.lt) : '') : '');
 export const visLe = t => {
-  const L = String(t || '').split('|');
-  if (L.length != 7) return null;
-  const n = L.map((q, i) => (i < 6 ? Math.min(9, Math.abs(q | 0)) : q));
-  return { f: n[0] % 4, fc: n[1] % 8, p: n[2] % 5, m: n[3] % 2, t: n[4] % 2, a: n[5] % 3, s: limpaF(n[6]) };
+  const L = String(t || '').split('|'), o = {};
+  // jeito antigo: sete campos
+  if (L.length == 7) return visLe(L.slice(0, 6).map(q => Math.min(9, Math.abs(q | 0))).join('') + '000000|' + L[6] + '|');
+  if (L.length != 3 || !/^\d{12}$/.test(L[0])) return null;
+  CAM.forEach((k, i) => (o[k] = L[0][i] % QT[i]));
+  return { ...o, s: limpaF(L[1]), lt: limpaL(L[2]) };
 };
 const MED = new Map(),
   PX_ = 0.04;
@@ -157,8 +175,7 @@ export function frase(o, t) {
 }
 export function enfeita(car, v, semFrase) {
   if (!v) return null;
-  const velho = car.getObjectByName('enf');
-  velho && velho.removeFromParent();
+  for (const q of car.children.filter(q => q.name == 'enf')) q.removeFromParent();
   const M = mede(car),
     G = new THREE.Group(),
     pad = (c, r = 0.45, m = 0.05) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, side: THREE.DoubleSide, polygonOffset: !0, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
@@ -219,9 +236,146 @@ export function enfeita(car, v, semFrase) {
       add(g, m, x, y + 0.06, z).rotation.z = 0.16;
     }
   }
+  // cornetas cromadas no teto, viradas para a frente
+  if (v.h) {
+    const cm = cr(), pm = pr(), g = new THREE.LatheGeometry([[0.018, 0], [0.02, 0.3], [0.03, 0.44], [0.055, 0.54], [0.085, 0.58]].map(q => new THREE.Vector2(...q)), 18).rotateZ(-Math.PI / 2);
+    cm.side = THREE.DoubleSide;
+    for (const [z, k] of [[0.34, 1], [0.52, 0.8], [-0.34, 1], [-0.52, 0.8]]) {
+      const q = add(g, cm, tx - 0.95, ty + 0.13, z);
+      (q.scale.set(k, 1, 1), add(new THREE.BoxGeometry(0.05, 0.12, 0.05), pm, tx - 0.8, ty + 0.05, z));
+    }
+  }
+  // climatizador de teto
+  if (v.k) {
+    const w = new THREE.MeshStandardMaterial({ color: '#eceeea', roughness: 0.5 }), pm = pr(), x = tx - (v.h ? 1.3 : 0.75);
+    const g = new THREE.Shape();
+    (g.moveTo(-0.36, 0), g.lineTo(0.42, 0), g.quadraticCurveTo(0.36, 0.13, 0.16, 0.19), g.lineTo(-0.26, 0.21), g.quadraticCurveTo(-0.36, 0.2, -0.36, 0.1), g.closePath());
+    add(new THREE.ExtrudeGeometry(g, { depth: 0.74, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), w, x, ty - 0.01, -0.37);
+    for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.014, 0.014, 0.6), pm, x - 0.395, ty + 0.05 + i * 0.035, 0);
+  }
+  // luz por baixo do chassi
+  if (v.n && LED[v.n]) {
+    const c = LED[v.n][1], R_ = car.userData.wheels.map(w => w.position.x), a = Math.min(...R_) + 0.75, b = Math.max(...R_) - 0.75,
+      lm = new THREE.MeshBasicMaterial({ color: c }), hm = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, map: brilho() });
+    for (const z of [-1, 1]) b > a && add(new THREE.BoxGeometry(b - a, 0.025, 0.03), lm, (a + b) / 2, 0.5, z * 0.98);
+    b > a && add(new THREE.PlaneGeometry(b - a + 1.6, 3.9).rotateX(-Math.PI / 2), hm, (a + b) / 2, 0.035, 0);
+  }
+  if (v.d) cola(G, M, v.d, car);
   G.traverse(o => (o.raycast = () => {}));
   (car.add(G), v.s && !semFrase && frase(car, v.s));
+  if (v.l) lameira(car, v, lamX(car));
+  empina(car, v.e);
   return G;
+}
+/* ---- traseira alta ---- a carroceria gira em volta do eixo da frente e as rodas descem de volta para o chao */
+export function empina(car, e) {
+  const W = car.userData.wheels, h = (MOLA[e || 0] || MOLA[0])[1];
+  if (!W || !W.length || (!h && !car.userData.emp)) return;
+  const xs = W.map(w => w.position.x), xf = Math.max(...xs), tr = xs.filter(x => x < xf - 1), xt = tr.reduce((a, b) => a + b, 0) / (tr.length || 1),
+    p = tr.length ? -h / (xf - xt) : 0;
+  car.userData.emp = h ? { p, h: -xf * p } : null;
+  apruma(car);
+}
+// carro parado (oficina, revenda, patio): na estrada quem faz isso sao as molas
+export function apruma(car) {
+  const e = car.userData.emp || { p: 0, h: 0 };
+  ((car.rotation.z = e.p), (car.position.y = e.h));
+  for (const w of car.userData.wheels) { const u = w.userData; ((u.y0 ??= w.position.y), (w.position.y = u.y0 - e.h - w.position.x * e.p)); }
+}
+let BR_ = null;
+function brilho() {
+  if (BR_) return BR_;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d'), I = x.createImageData(64, 64);
+  for (let i = 0; i < 4096; i++) { const u = Math.abs((i % 64) / 31.5 - 1), v = Math.abs(((i / 64) | 0) / 31.5 - 1), a = Math.max(0, 1 - Math.hypot(Math.max(0, u - 0.6) / 0.4, v)); ((I.data[i * 4] = I.data[i * 4 + 1] = I.data[i * 4 + 2] = 255 * a * a), (I.data[i * 4 + 3] = 255)); }
+  x.putImageData(I, 0, 0);
+  return (BR_ = new THREE.CanvasTexture(c));
+}
+/* ---- para-barro com letra, atras das rodas de tras ---- */
+const lamX = car => { const W = car.userData.wheels, a = W.reduce((m, w) => (w.position.x < m.position.x ? w : m), W[0]); return a.position.x - (a.userData.R || car.userData.wheelR || 0.5) - 0.13; };
+export function lameira(o, v, x) {
+  const L = LAM[v.l];
+  if (!L || !L[1]) return;
+  const c = document.createElement('canvas'), w = 0.62, h = 0.6;
+  ((c.width = 512), (c.height = 496));
+  const g = c.getContext('2d'), t = limpaL(v.lt), pal = t.split(' '), li = pal.length > 1 ? [pal.slice(0, Math.ceil(pal.length / 2)).join(' '), pal.slice(Math.ceil(pal.length / 2)).join(' ')] : [t];
+  ((g.fillStyle = L[1]), g.fillRect(0, 0, 512, 496), (g.fillStyle = L[3]), g.fillRect(0, 400, 512, 26), g.fillRect(0, 440, 512, 10));
+  ((g.fillStyle = L[2]), (g.textAlign = 'center'), (g.textBaseline = 'middle'));
+  li.forEach((q, i) => {
+    let z = li.length > 1 ? 170 : 220;
+    const f = () => (g.font = `800 ${z}px "Barlow Condensed","Arial Narrow",Arial`);
+    for (f(); g.measureText(q).width > 470 && z > 20; z -= 4) f();
+    g.fillText(q, 256, li.length > 1 ? 120 + i * 165 : 205);
+  });
+  const k = new THREE.CanvasTexture(c);
+  ((k.colorSpace = THREE.SRGBColorSpace), (k.anisotropy = 4));
+  const lado = new THREE.MeshStandardMaterial({ color: '#17191a', roughness: 0.9 }), mt = [lado, new THREE.MeshStandardMaterial({ map: k, roughness: 0.75 }), lado, lado, lado, lado],
+    ge = new THREE.BoxGeometry(0.016, h, w), fe = new THREE.BoxGeometry(0.03, 0.05, w + 0.05), fm = new THREE.MeshStandardMaterial({ color: '#c9ced1', roughness: 0.3, metalness: 0.8 }),
+    G = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const q = new THREE.Mesh(ge, mt), b = new THREE.Mesh(fe, fm);
+    (q.position.set(x, 0.47, s * 0.95), b.position.set(x, 0.79, s * 0.95), G.add(q, b));
+  }
+  ((G.name = 'enf'), G.traverse(q => (q.raycast = () => {})), o.add(G));
+}
+/* ---- adesivo da porta ---- acompanha a curva da lataria */
+const DES = {
+  1(g) {
+    ((g.fillStyle = '#00913f'), g.fillRect(8, 40, 240, 168), (g.fillStyle = '#ffcb00'), g.beginPath(), g.moveTo(128, 54), g.lineTo(234, 124), g.lineTo(128, 194), g.lineTo(22, 124), g.fill());
+    ((g.fillStyle = '#1b2f7a'), g.beginPath(), g.arc(128, 124, 42, 0, 7), g.fill(), (g.strokeStyle = '#fff'), (g.lineWidth = 8), g.beginPath(), g.arc(112, 190, 70, -1.95, -0.62), g.stroke());
+  },
+  2(g) {
+    ((g.fillStyle = '#d4202a'), g.fillRect(8, 40, 240, 168), (g.fillStyle = '#fff'), g.fillRect(8, 96, 240, 56), (g.fillStyle = '#3f9d4b'), g.beginPath(), g.moveTo(128, 48), g.lineTo(226, 124), g.lineTo(128, 200), g.lineTo(30, 124), g.fill());
+    ((g.fillStyle = '#f4f1e6'), g.beginPath(), g.arc(128, 124, 34, 0, 7), g.fill(), (g.fillStyle = '#d4202a'), est(g, 128, 124, 28));
+  },
+  3(g) {
+    const f = (k, c) => { ((g.fillStyle = c), g.beginPath(), g.moveTo(250, 128 - 88 * k), g.bezierCurveTo(190, 110 - 70 * k, 150, 60, 60 - 50 * k + 50, 78 - 20 * k), g.bezierCurveTo(130, 92, 120, 112, 60 - 52 * k + 50, 124), g.bezierCurveTo(120, 130, 130, 150, 80 - 50 * k + 40, 182 + 14 * k), g.bezierCurveTo(160, 180, 190, 160, 250, 128 + 88 * k), g.closePath(), g.fill()); };
+    (f(1, '#b3190f'), f(0.74, '#ec6a12'), f(0.46, '#ffc52e'));
+  },
+  4(g) { ((g.fillStyle = '#f0b429'), est(g, 70, 150, 50), est(g, 140, 104, 40), est(g, 196, 66, 30), est(g, 232, 36, 20)); },
+  5(g) {
+    // cabeca de touro
+    ((g.fillStyle = '#15181a'), g.beginPath(), g.moveTo(128, 232), g.bezierCurveTo(92, 226, 96, 170, 82, 128), g.bezierCurveTo(50, 122, 20, 96, 14, 40), g.bezierCurveTo(40, 82, 74, 88, 100, 84), g.quadraticCurveTo(128, 74, 156, 84), g.bezierCurveTo(182, 88, 216, 82, 242, 40), g.bezierCurveTo(236, 96, 206, 122, 174, 128), g.bezierCurveTo(160, 170, 164, 226, 128, 232), g.fill());
+    ((g.fillStyle = '#f0b429'), g.beginPath(), g.ellipse(106, 134, 11, 6, 0.5, 0, 7), g.ellipse(150, 134, 11, 6, -0.5, 0, 7), g.fill(), (g.strokeStyle = '#f0b429'), (g.lineWidth = 7), g.beginPath(), g.arc(128, 212, 18, 0.2, 2.94), g.stroke());
+  },
+  6(g) { ((g.fillStyle = '#f4f1e6'), g.fillRect(106, 16, 44, 224), g.fillRect(50, 70, 156, 44), (g.fillStyle = '#b98a2c'), g.fillRect(114, 24, 28, 208), g.fillRect(58, 78, 140, 28)); },
+  7(g) {
+    // araucaria
+    ((g.fillStyle = '#4a3422'), g.fillRect(119, 70, 18, 172), (g.strokeStyle = '#1f6b3a'), (g.lineWidth = 15), (g.lineCap = 'round'));
+    for (const [y, w] of [[98, 104], [72, 86], [46, 58]]) (g.beginPath(), g.moveTo(128 - w, y - 26), g.quadraticCurveTo(128 - w * 0.5, y + 22, 128, y + 8), g.quadraticCurveTo(128 + w * 0.5, y + 22, 128 + w, y - 26), g.stroke());
+  },
+  8(g) { ((g.fillStyle = '#15181a'), g.beginPath()); const P = [[250, 30], [110, 92], [142, 118], [8, 226], [166, 150], [130, 126]]; (P.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))), g.fill(), (g.strokeStyle = '#ffc52e'), (g.lineWidth = 9), (g.lineJoin = 'round'), g.closePath(), g.stroke()); },
+  9(g) { for (let y = 0; y < 5; y++) for (let x = 0; x < 9; x++) ((g.fillStyle = (x + y) % 2 ? '#15181a' : '#f4f1e6'), (g.globalAlpha = Math.min(1, (x + 1.5) / 5)), g.fillRect(x * 28 + 2, 58 + y * 28, 28, 28)); g.globalAlpha = 1; },
+};
+function est(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.42 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  (g.closePath(), g.fill());
+}
+function cola(G, M, d, car) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  DES[d] && DES[d](g);
+  const k = new THREE.CanvasTexture(c);
+  ((k.colorSpace = THREE.SRGBColorSpace), (k.anisotropy = 4));
+  // no meio da porta; se ali tem o brasao da empresa, o adesivo entra no lugar dele
+  const it = car.userData.int || { sx: 0, dx: 0.6 };
+  let xc = it.sx + 0.16, yc = M.ya - 0.16;
+  car.traverse(q => q.userData.bra && q.position.x > 0.5 && ((xc = q.position.x), (yc = q.position.y), (q.visible = false)));
+  const w = 0.46, h = 0.46, nx = 12, ny = 11, y0 = Math.min(M.ya - 0.13, Math.max(M.ya - 0.39, yc - h / 2)), mt = new THREE.MeshStandardMaterial({ map: k, roughness: 0.5, transparent: !0, alphaTest: 0.3, side: THREE.DoubleSide, polygonOffset: !0, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  for (const s of [1, -1]) {
+    const V = [], U = [], I = [];
+    for (let j = 0; j <= ny; j++)
+      for (let i = 0; i <= nx; i++) {
+        const x = xc - w / 2 + (w * i) / nx, y = y0 + (h * j) / ny, L = M.cache['l' + Math.round(y * 50)], z = (L && L.get(Math.round(x / PX_))) || 1;
+        (V.push(x, y, s * (z + 0.006)), U.push(i / nx, j / ny));
+      }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, e = a + nx + 1; I.push(a, b, e, b, e + 1, e); }
+    const q = malha(V, I, mt);
+    (q.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)), G.add(q));
+  }
 }
 /* ---- tela: ve antes, paga no fim ---- */
 export function telaVisual(X, volta) {
@@ -232,11 +386,11 @@ export function telaVisual(X, volta) {
     esc = t => String(t).replace(/[&<>"']/g, q => '&#' + q.charCodeAt(0) + ';'),
     total = () => {
       let t = n.cor != (de.corNova || de.cor) ? PRECO.cor : 0;
-      for (const k of ['f', 'p', 'm', 't', 'a', 's']) if ((n[k] || 0) != (de.vis[k] || 0) || (k == 'f' && n.f && (n.fc || 0) != (de.vis.fc || 0))) n[k] && (t += PRECO[k] * (k == 'a' ? n.a : 1));
+      for (const k of ['f', 'p', 'm', 't', 'a', 's', 'e', 'l', 'd', 'h', 'k', 'n']) if ((n[k] || 0) != (de.vis[k] || 0) || (k == 'f' && n.f && (n.fc || 0) != (de.vis.fc || 0)) || (k == 'l' && n.l && (n.lt || '') != (de.vis.lt || ''))) n[k] && (t += PRECO[k] * (k == 'a' ? n.a : 1));
       return t;
     },
     poeT = q => {
-      (q.cor != (c.corNova || c.cor) && ((c.cor = q.cor), delete c.corNova), (c.vis = { f: q.f || 0, fc: q.fc || 0, p: q.p || 0, m: q.m || 0, t: q.t || 0, a: q.a || 0, s: q.s || '' }));
+      (q.cor != (c.corNova || c.cor) && ((c.cor = q.cor), delete c.corNova), (c.vis = { f: q.f || 0, fc: q.fc || 0, p: q.p || 0, m: q.m || 0, t: q.t || 0, a: q.a || 0, s: q.s || '', e: q.e || 0, l: q.l || 0, lt: q.lt || '', d: q.d || 0, h: q.h || 0, k: q.k || 0, n: q.n || 0 }));
     },
     sai = () => {
       ((c.cor = de.cor), de.corNova ? (c.corNova = de.corNova) : delete c.corNova, (c.vis = de.vis), X.poe(c), volta());
@@ -251,9 +405,14 @@ export function telaVisual(X, volta) {
     const t = total();
     topo('Personalizar', c.nome, sai);
     folha(
-      `<div class="sec">Cor<small>${din(PRECO.cor)}</small></div><div class="crs">${CORT.map((k, i) => bola('vk' + i, k, n.cor == k[1])).join('')}</div>
+      `<div class="sec">Cor<small>${din(PRECO.cor)}</small></div><div class="crs">${CORT.map((k, i) => bola('vk' + i, k, n.cor == k[1])).join('')}</div><label class="it" style="display:flex;align-items:center;gap:12px;margin-top:10px"><div style="flex:1"><b>Outra cor</b><small>Escolha qualquer uma na paleta</small></div><input id="vkX" type="color" value="${/^#[0-9a-f]{6}$/i.test(n.cor) ? n.cor : '#1f5fa8'}" aria-label="Outra cor" style="width:64px;height:44px;padding:0;border:0;background:none"></label>
+      <div class="sec">Traseira<small>${din(PRECO.e)}</small></div><div class="op dois">${MOLA.map((k, i) => op('ve' + i, k[0], (n.e || 0) == i)).join('')}</div>
       <div class="sec">Faixa na porta<small>${din(PRECO.f)}</small></div><div class="op">${FAIXAS.map((k, i) => op('vf' + i, k, (n.f || 0) == i)).join('')}</div>${n.f ? `<div class="crs" style="margin-top:12px">${CORF.map((k, i) => bola('vc' + i, k, (n.fc || 0) == i)).join('')}</div>` : ''}
       <div class="sec">Para-choque<small>${din(PRECO.p)}</small></div><div class="op dois">${PCH.map((k, i) => op('vp' + i, k[0], (n.p || 0) == i)).join('')}</div>
+      <div class="sec">Para-barro com escrita<small>${din(PRECO.l)}</small></div><div class="op">${LAM.map((k, i) => op('vl' + i, k[0], (n.l || 0) == i)).join('')}</div>${n.l ? `<input id="vlT" class="cod" style="height:52px;font-size:18px;font-weight:600;font-family:inherit;margin:12px 0 10px;letter-spacing:0" maxlength="12" autocomplete="off" placeholder="Até 12 letras" value="${esc(n.lt || '')}"><div class="op dois">${FLAM.map((k, i) => op('vz' + i, k, n.lt == k)).join('')}</div>` : ''}
+      <div class="sec">Adesivo na porta<small>${din(PRECO.d)}</small></div><div class="op">${ADS.map((k, i) => op('vd' + i, k, (n.d || 0) == i)).join('')}</div>
+      <div class="sec">No teto</div><button class="it${n.h ? ' on' : ''}" id="vh"><div><b>Cornetas cromadas</b></div><b>${din(PRECO.h)}</b></button><button class="it${n.k ? ' on' : ''}" id="vq"><div><b>Climatizador</b></div><b>${din(PRECO.k)}</b></button>
+      <div class="sec">Luz embaixo do caminhão<small>${din(PRECO.n)}</small></div><div class="op">${LED.map((k, i) => op('vn' + i, k[0], (n.n || 0) == i)).join('')}</div>
       <div class="sec">Luzes</div><button class="it${n.m ? ' on' : ''}" id="vm"><div><b>Farol de milha</b></div><b>${din(PRECO.m)}</b></button><button class="it${n.t ? ' on' : ''}" id="vt"><div><b>Luzes no teto</b></div><b>${din(PRECO.t)}</b></button>
       <div class="sec">Antena do PX<small>${din(PRECO.a)} cada</small></div><div class="op">${['Nenhuma', 'Uma', 'Duas'].map((k, i) => op('va' + i, k, (n.a || 0) == i)).join('')}</div>
       <div class="sec">Frase no para-choque de trás<small>${din(PRECO.s)}</small></div><input id="vsT" class="cod" style="height:52px;font-size:18px;font-weight:600;font-family:inherit;margin:0 0 10px;letter-spacing:0;text-transform:none" maxlength="34" autocomplete="off" placeholder="Escreva a sua frase" value="${esc(n.s || '')}"><button class="it" id="vsO"><div><b>Ver a frase no caminhão</b></div></button>${FRASES.map((k, i) => op('vs' + i, k, n.s == k)).join('')}${n.s ? op('vsN', 'Tirar a frase') : ''}
@@ -265,11 +424,15 @@ export function telaVisual(X, volta) {
         vis0: sai,
         vm: muda({ m: n.m ? 0 : 1 }),
         vt: muda({ t: n.t ? 0 : 1 }),
+        vh: muda({ h: n.h ? 0 : 1 }),
+        vq: muda({ k: n.k ? 0 : 1 }),
         vsN: muda({ s: '' }),
         vsO: () => muda({ s: limpaF(document.getElementById('vsT').value) })(),
         vis1() {
           const s = limpaF(document.getElementById('vsT').value);
           if (s != (n.s || '')) return (muda({ s })(), diz('Confira a frase e toque de novo.', 3));
+          const q = document.getElementById('vlT');
+          if (q && limpaL(q.value) != (n.lt || '')) return (muda({ lt: limpaL(q.value) })(), diz('Confira o para-barro e toque de novo.', 3));
           const t = total();
           if (X.S.m < t) return diz(`Falta ${din(t - X.S.m)}.`, 4);
           ((X.S.m -= t), poeT(n), X.guarda(), X.grana(), X.ef(t ? 'vitoria' : 'encaixa'), volta());
@@ -278,10 +441,17 @@ export function telaVisual(X, volta) {
     CORT.forEach((k, i) => (h['vk' + i] = muda({ cor: k[1] })));
     FAIXAS.forEach((_, i) => (h['vf' + i] = muda({ f: i })));
     CORF.forEach((_, i) => (h['vc' + i] = muda({ fc: i })));
+    MOLA.forEach((_, i) => (h['ve' + i] = muda({ e: i })));
+    LAM.forEach((_, i) => (h['vl' + i] = muda({ l: i, lt: n.lt || FLAM[0] })));
+    FLAM.forEach((k, i) => (h['vz' + i] = muda({ lt: k })));
+    ADS.forEach((_, i) => (h['vd' + i] = muda({ d: i })));
+    LED.forEach((_, i) => (h['vn' + i] = muda({ n: i })));
     PCH.forEach((_, i) => (h['vp' + i] = muda({ p: i })));
     [0, 1, 2].forEach(i => (h['va' + i] = muda({ a: i })));
     FRASES.forEach((k, i) => (h['vs' + i] = muda({ s: k })));
     ev(h);
+    const vx = document.getElementById('vkX');
+    vx && (vx.onchange = () => muda({ cor: vx.value })());
   };
   mostra(0);
 }

@@ -11,13 +11,13 @@ import { criaVida } from './vida.js';
 import { criaAla, criaRuaFrente, PORTA_A } from './ala.js';
 import { cargaAberta } from './carga.js';
 import { criaEstrada, dura, marcaPeca } from './estrada.js';
-import { MARCA } from './conjunto.js';
+import { MARCA, vesteMarca } from './conjunto.js';
 import { LIM, pode, sem_ } from './banco.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
 import { criaNoite } from './noite.js';
 import { pontosLuz } from './luzes.js';
-import { enfeita, telaVisual } from './visual.js';
+import { enfeita, telaVisual, apruma } from './visual.js';
 import { viva, faixa, vesteEmpresa, telaEmpresa, leva, traz } from './empresa.js';
 import { criaSala } from './sala.js';
 import { sorteia, val, batida, cooler, seco, notaCh, INT, nomeX, pressao, ch, criaMec, pistaMec, fl } from './mecanica.js';
@@ -1001,6 +1001,7 @@ function poe(c) {
     c.corNova && mat.userData.nova.value.set(c.corNova),
     (car = c.cjt ? PATIO.corpo(c, mat) : buildCar(c.mod, { paint: mat })),
     (c.gr || (c.gr === 0 && c.mod == 'p93t')) && (k__1(car, tex, 1, c.gr, MARCA.m), car.traverse(o => o.isMesh && !o.visible && (o.userData.oc = 1))),
+    !c.gr && c.dono == 'meu' && vesteMarca(car, MARCA.m),
     car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && /^(frango|pinto|ovos)$/.test(S.vida.at.c) ? 1 : 0),
     S && S.vida && S.vida.at && S.vida.at.st && c.dono == 'meu' && cargaAberta(car, c.mod, S.vida.at.c, 1, tex),
     car.userData.setCor && car.userData.setCor(c.corNova || c.cor),
@@ -4402,6 +4403,7 @@ function ruaJa(t, e) {
       (PES.chega(m.x + 4, m.z - 2.2, Math.PI / 2), f && f.entregue && PATIO.recebe(t, e.frete));
     } else {
       (car.position.set(0, 0, 0),
+        car.userData.emp && apruma(car),
         car.rotation.set(0, 0, 0),
         somb.position.set(0, 0.006, 0),
         (somb.rotation.z = 0),
@@ -4588,6 +4590,7 @@ function circTela() {
         circ.sai(),
         cena.add(car),
         car.position.set(0, 0, 0),
+        car.userData.emp && apruma(car),
         car.rotation.set(0, 0, 0),
         desligaMotor(),
         (eng = null),
@@ -4657,6 +4660,7 @@ function pistaTela(riv) {
         pista.sai(),
         cena.add(car),
         car.position.set(0, 0, 0),
+        car.userData.emp && apruma(car),
         car.rotation.set(0, 0, 0),
         desligaMotor(),
         $('pd').classList.add('hide'),
@@ -5093,7 +5097,7 @@ function quadro(n) {
     }
   } else if (car && eng && l && mode != 'chassi' && mode != 'cambio') {
     let tr = eng.rpm > 100 ? 6e-4 + l.tremor * 0.006 : 0;
-    car.position.y = (R() - 0.5) * tr;
+    car.position.y = (R() - 0.5) * tr + (car.userData.emp ? car.userData.emp.h : 0);
   }
   l && fumaca(dt, l);
   for (let i = parts.length; i--;) {

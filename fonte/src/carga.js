@@ -354,3 +354,61 @@ export function monteChao(key, tex) {
     },
   };
 }
+
+/* Lona amarrada por cima da carga: [x de tras, x da frente, meia largura, guarda, alto do lado], cor e letra de tras.
+   As bordas passam por fora da guarda e a corda vai em zigue-zague, como no carga seca de verdade. */
+export function lonaAlta(d, cor, letra, tex) {
+  const [x0, x1, w, y0, y1] = d,
+    G = new THREE.Group(),
+    L = x1 - x0,
+    nx = Math.max(8, Math.round(L / 0.55)),
+    h = y1 - y0,
+    // corte: da borda de baixo, sobe quase reto, arredonda e faz a cumeeira
+    P = [[w + 0.05, 0], [w + 0.03, h * 0.45], [w, h * 0.85], [w - 0.08, h * 0.97], [w - 0.3, h + 0.05], [w * 0.4, h + 0.17], [0, h + 0.24]],
+    C = [...P, ...P.slice(0, -1).reverse().map(([z, y]) => [-z, y])],
+    V = [], I = [], U = [];
+  for (let i = 0; i <= nx; i++)
+    C.forEach(([z, y], j) => {
+      // barriga entre os arcos e barra de baixo irregular
+      const on = Math.sin(i * 2.2 + j * 0.7) * 0.02 + (i % 3 == 1 ? 0.018 : -0.012), p = i == 0 || i == nx ? 0.97 : 1;
+      (V.push(x0 + (L * i) / nx, y0 + y * (y > h * 0.9 ? p : 1) + (y == 0 ? Math.sin(i * 1.7) * 0.04 : on * 0.6), (z + Math.sign(z) * on) * (i == 0 || i == nx ? 0.985 : 1)), U.push(i / nx, j / C.length));
+    });
+  const n = C.length;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + n; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  // tampas da frente e de tras
+  for (const i of [0, nx]) { const o = V.length / 3; for (let j = 0; j < n; j++) (V.push(...V.slice((i * n + j) * 3, (i * n + j) * 3 + 3)), U.push(0, 0)); for (let j = 1; j < n - 1; j++) (i ? I.push(o, o + j + 1, o + j) : I.push(o, o + j, o + j + 1)); }
+  const g = new THREE.BufferGeometry();
+  (g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)), g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)), g.setIndex(I), g.computeVertexNormals());
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor, roughness: 0.82, side: THREE.DoubleSide }));
+  ((m.castShadow = true), G.add(m));
+  // corda: uma por arco por cima e o zigue-zague dos lados
+  const R = [], liga = (a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), t = A.distanceTo(B), c = new THREE.BoxGeometry(0.022, t, 0.022); (c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())), c.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), R.push(c)); }, k = Math.round(L / 1.3);
+  for (let i = 0; i < k; i++) {
+    const x = x0 + (L * (i + 0.5)) / k, q = C.map(([z, y]) => [x, y0 + y + 0.03, z * 1.03]);
+    for (let j = 1; j < q.length - 2; j++) liga(q[j], q[j + 1]);
+    for (const s of [1, -1]) (liga([x, y0 + h * 0.45, s * (w + 0.06)], [x + L / k / 2, y0 - 0.3, s * (w + 0.06)]), liga([x, y0 + h * 0.45, s * (w + 0.06)], [x - L / k / 2, y0 - 0.3, s * (w + 0.06)]));
+  }
+  G.add(new THREE.Mesh(mergeGeometries(R), new THREE.MeshStandardMaterial({ color: '#d9cfae', roughness: 0.9 })));
+  if (letra) {
+    const t = tex(512, 192, (c, W, H) => {
+        (c.clearRect(0, 0, W, H), (c.fillStyle = cor == '#e07a1f' ? '#15181a' : '#f4f1e6'), (c.textAlign = 'center'), (c.textBaseline = 'middle'));
+        letra.forEach((q, i) => { let z = i ? 54 : 104; const f = () => (c.font = `800 ${z}px "Barlow Condensed","Arial Narrow",Arial`); for (f(); c.measureText(q).width > 490; z -= 3) f(); c.fillText(q, W / 2, i ? 150 : 66); });
+      }),
+      q = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.7, w * 0.64), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.4, roughness: 0.8 }));
+    (q.position.set(x0 - 0.02, y0 + h * 0.55, 0), (q.rotation.y = -Math.PI / 2), G.add(q));
+  }
+  return G;
+}
+// pilha repetida vira malha comum, para quem junta o caminhao inteiro numa peca so
+export function solidifica(raiz) {
+  const L = [];
+  raiz.traverse(q => q.isInstancedMesh && q.visible && q.count && L.push(q));
+  for (const q of L) {
+    const M = new THREE.Matrix4(), g = [];
+    for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, M); g.push(q.geometry.clone().applyMatrix4(M)); }
+    const m = new THREE.Mesh(mergeGeometries(g), q.material);
+    (m.position.copy(q.position), m.quaternion.copy(q.quaternion), m.scale.copy(q.scale), q.parent.add(m), q.removeFromParent());
+    g.forEach(k => k.dispose());
+  }
+  return raiz;
+}

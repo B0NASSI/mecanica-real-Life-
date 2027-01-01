@@ -4,15 +4,15 @@ import { placa as placaE, setaPara, dist as distE } from './placas.js';
 import { cabeSadia, cabeCop } from './marcas.js';
 import { criaSadia, PATIO } from './sadia.js';
 import { k_Fc } from './radio.js';
-import { k_Fa, sujaMaterial, k_v0, k_WS } from './chao.js';
+import { k_Fa, sujaMaterial, k_v0, k_WS, k_pa, k_mi } from './chao.js';
 import { criaMalha, k_gl } from './gente.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pontosLuz } from './luzes.js';
-import { ABERTA, cargaAberta } from './carga.js';
+import { ABERTA, cargaAberta, lonaAlta, solidifica } from './carga.js';
 import { medePorta, adesivo } from './empresa.js';
 import { criaMolas, irregular, rodaNoChao, rodaVolta, limiteTomba } from './molas.js';
-import { enfeita, frase, destaca } from './visual.js';
-import { MARCA, criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
+import { enfeita, frase, destaca, lameira, apruma } from './visual.js';
+import { MARCA, criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1, vesteMarca } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
 import { criaLinhas, morro, REGIAO } from './linhas.js';
@@ -2705,6 +2705,7 @@ function moldeFrota(c, cr, cg, tex) {
     const me = cav ? k_x1(c.mod, c.corNova || c.cor) : k_J2(c.mod, c.corNova || c.cor),
       F = me.userData;
     !cav && (c.gr || c.mod == 'p93t') && k__1(me, tex, 0, c.gr || 0, MARCA.m);
+    !cav && !c.gr && vesteMarca(me, MARCA.m);
     !cav && cg && ABERTA[c.mod] && cargaAberta(me, c.mod, cg, 1, tex);
     medePorta(me);
     c.vis && enfeita(me, c.vis, cav);
@@ -2713,7 +2714,7 @@ function moldeFrota(c, cr, cg, tex) {
     if (cav && cr) {
       const U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0, mc: MARCA.m }),
         V = { s113: 1.95, p93c: 1.88 }[c.mod] || 1.72;
-      c.vis && c.vis.s && frase(U, c.vis.s);
+      c.vis && (c.vis.s && frase(U, c.vis.s), c.vis.l && lameira(U, c.vis, U.userData.xl));
       ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0));
       ((u = new THREE.Group()), u.add(me, U), (L = F.length / 2 + V + 13.2), (cx = (F.length / 2 - (V + 13.2)) / 2), (luz.r = null));
     } else if (c.mod == 'p93t') ((L = 9.45), (cx = -1.35));
@@ -2834,45 +2835,47 @@ function moldes({ tex: d, LEVE: u }) {
           ['omega', '#23282b'],
           ['opala', '#7a2b2b'],
         ],
-    g = u
-      ? [
-          ['fnm180', '#2f6b3f', '*r'],
+    // '*r' graneleiro, '*v' frangueiro cheio, '*l' carroceria aberta com lona, '*o' com a carga a vista, '*f' bau frigorifico
+// no celular entram so alguns por vez, para caber na memoria: cada dia que abre o jogo e uma turma diferente
+    alguns = (n, sempre, L) => {
+      if (!u) return L;
+      const a = L.filter(q => q[2] == sempre), o = [p(a)];
+      for (let i = 0; o.length < n && i < 60; i++) { const q = p(L); o.some(k => k[2] == q[2]) || o.push(q); }
+      return o;
+    },
+    g = alguns(3, '*v', [
           ['p93t', '#ecebe4', 'racao'],
-          ['p93t', '#ecebe4', 'porc'],
-        ]
-      : [
-          ['p93t', '#ecebe4', 'racao'],
-          ['p93t', '#ecebe4', 'porc'],
           ['p93t', '#2c5a86', 'porc'],
-          ['p93t', '#d9d4c4', 'fria'],
+          ['p93t', '#d9d4c4', 'fria', 'sadia'],
+          ['p93t', '#17663c', 'fria', 'coperdia'],
+          ['p93t', '#a3191a', '*v', 'sadia'],
+          ['m1113b', '#e6b01e', '*v', 'sadia'],
           ['fnm180', '#2f6b3f', '*r'],
-          ['m1113b', '#c9a227', '*r'],
-          ['fnm180', '#b8482e', '*r'],
           ['m1113b', '#2c5a86', '*r'],
-          ['f4000', '#3f7f5a'],
-          ['fnm', '#7d2a2a'],
-        ],
-    b = u
-      ? [
+          ['f4000', '#3f7f5a', '*o', 'sadia', 'saco'],
+          ['fnm', '#7d2a2a', '*l', 'sadia', '#1f5f9e', ['CONCÓRDIA', 'SEGUE EM PAZ']],
+          ['m1113', '#d9641a', '*l', 'sadia', '#e07a1f', ['BOA VIAGEM', 'IRMÃOS DA ESTRADA']],
+          ['fnm', '#1f5fa8', '*o', 'sadia', 'tora'],
+        ]),
+    b = alguns(2, 'gran', [
           ['m1113', '#6fa9c4', 'porc'],
-          ['s113', '#2c5a86', 'gran'],
-        ]
-      : [
-          ['m1113', '#6fa9c4', 'porc'],
-          ['fnm210', '#7d2a2a', 'porc'],
-          ['s113', '#2c5a86', 'gran'],
-          ['jacare', '#b8482e', 'fria'],
+          ['s113', '#2c5a86', 'gran', 'sadia', '#1f5f9e', ['153', 'NORTE A SUL']],
+          ['jacare', '#e6b01e', 'gran', 'sadia', '#e07a1f', ['DEUS É FIEL', 'CONCÓRDIA SC']],
+          ['jacare', '#b8482e', 'fria', 'sadia'],
+          ['s113', '#17663c', 'fria', 'coperdia'],
+          ['fnm210', '#7d2a2a', 'frango', 'sadia'],
           ['fnm210', '#3d6e52', 'tanq'],
-          ['m1113', '#6fa9c4', 'side'],
-        ],
-    _ = (ve, G, $) => {
+          ['s113', '#15181a', 'gran', 'sadia', '#22282b', ['BRUTO', 'RUMO AO OESTE']],
+        ]),
+    _ = (ve, G, $, mc = 'sadia', cl, lt) => {
       try {
         if (!ve) {
           let U = criaCarreta($, { tex: d, fr: 'rodo', liv: 0 });
           return { G: juntaPorMaterial([U]), L: 14, W: 2.6, cx: -6.1, v: 0, tipo: 2 };
         }
         if (ve == 'p93t') {
-          let U = k_eA(G, $, d);
+          let U = k_eA(G, $ == '*v' ? 'frango' : $, d, null, mc);
+          $ == '*v' && solidifica(U);
           return { luz: pontosLuz(U), G: juntaPorMaterial([U]), L: 9.45, W: 2.5, cx: -1.35, v: 16.5, tipo: 1, rac: $ == 'racao', porc: $ == 'porc' };
         }
         let me = $ && $[0] == '*' ? k_J2(ve, G) : k_x1(ve, G),
@@ -2882,11 +2885,19 @@ function moldes({ tex: d, LEVE: u }) {
           I = 0,
           luz = pontosLuz(me);
         if ($ == '*c') return (criaGuincho(me, G), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 15, tipo: 1 });
+        if ($ == '*v') return (k__1(me, d, 0, 2, mc), me.userData.frg(1), solidifica(me), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1 });
+        if ($ == '*o' || $ == '*l') {
+          const a = ABERTA[ve];
+          $ == '*o' ? (cargaAberta(me, ve, cl, 1, d), solidifica(me)) : me.add(lonaAlta([a[0] + 0.02, a[1] - 0.05, a[2] + 0.08, a[4] - 0.12, a[4] + 1.25], cl, lt, d));
+        }
         if ($ == '*r') return (k__1(me, d), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1, rac: 1 });
-        if ($) {
-          let U = criaCarreta($, { tex: d, fr: 'rodo', liv: 0 }),
+        if ($ && $[0] != '*') {
+          let U = criaCarreta($, { tex: d, fr: 'rodo', liv: 0, mc }),
             V = { jacare: 1.72, s113: 1.72, fnm210: 1.6, m1113: 1.72 }[ve] || 1.7;
           ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0), Z.push(U));
+          $ == 'frango' && (U.userData.frg(1), solidifica(U));
+          // graneleira rodando carregada: lona alta amarrada
+          cl && (U.userData.lona && U.userData.lona.removeFromParent(), U.add(lonaAlta([k_pa + 0.05, k_mi - 0.05, 1.3, 2.35, 4.05], cl, lt, d)));
           let k = new THREE.Group();
           return (
             k.add(me, U),
@@ -4527,7 +4538,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       oe.vida.cav || tiraCarreta();
       if (!oe.vida.cav || vCr) return aVista(Ce.c) && caixas(tt);
       ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0, mc: MARCA.m })), (vCr.userData.din = 1), i.add(vCr));
-      oe.c.vis && oe.c.vis.s && frase(vCr, oe.c.vis.s);
+      oe.c.vis && (oe.c.vis.s && frase(vCr, oe.c.vis.s), oe.c.vis.l && lameira(vCr, oe.c.vis, vCr.userData.xl));
       ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
       caixas(tt);
     },
@@ -4726,6 +4737,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     LI,
     MR,
     alt: k_Sa,
+    moldes: (l = k_Fa) => moldes({ tex: e, LEVE: l }),
     get transito() {
       return MR.ativo ? b2 : b;
     },
@@ -4948,7 +4960,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         oe.eng.fmt = 0;
         ((oe.eng.rpmImposta = null), (oe.eng.vento = 0));
         for (let Ce of oe.car.userData.wheels) ((Ce.rotation.y = 0), (Ce.rotation.x = 0), rodaVolta(Ce));
-        (oe.car.rotation.set(0, 0, 0), (oe.pn.innerHTML = ''), (oe.pd.className = 'hide'), (oe.pd.innerHTML = ''), n.fora(!1));
+        (oe.car.rotation.set(0, 0, 0), oe.car.userData.emp && apruma(oe.car), (oe.pn.innerHTML = ''), (oe.pd.className = 'hide'), (oe.pd.innerHTML = ''), n.fora(!1));
         {
           let Ce = k_Zs('gch');
           Ce && Ce.remove();
@@ -5511,6 +5523,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         });
       // de "em relacao ao chao que balanca" para "em relacao a rampa"
       ((MO.y += (chF + chT) / 2), (MO.p += (chF - chT) / (2 * At)), (MO.r += chL));
+      // feixe de molas mais alto atras
+      rn.emp && !tb.on && ((MO.y += rn.emp.h), (MO.p += rn.emp.p));
       ce = MO.r;
       for (const De of rn.wheels) tb.on ? rodaVolta(De) : rodaNoChao(De, MO.y, MO.p, MO.r, De.position.x > 0 ? chF : chT);
       (at.position.set(
