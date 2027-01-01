@@ -4291,7 +4291,7 @@ const CHAMADOS = [
   { x: -1.5, z: 759.1, a: -0.1, n: 'na BR-153, perto do Trevo', km: 1 },
   { x: 976.7, z: -98.2, a: -2.76, n: 'na Rodovia Caetano Chiuchetta', km: 1.1 },
   { x: 393.4, z: 815.3, a: -0.14, n: 'na BR-153, depois do Trevo', km: 1.4 },
-  { x: -1159, z: 150.4, a: 2.47, n: 'na BR-153, perto da base da PRF', km: 1.7 },
+  { x: -1159, z: 150.4, a: 2.47, n: 'na BR-153, a caminho do Tamanduá', km: 1.7 },
   { x: 431.9, z: -1586.4, a: 0.25, n: 'na Rua Adolfo Konder, no centro', km: 2.7 },
   { x: 1012.6, z: 2007.8, a: 2.97, n: 'na BR-153, a caminho do Planalto', km: 3 },
   { x: -2055.2, z: -858, a: -0.37, n: 'na BR-153, a caminho do Tamanduá', km: 3.1 },

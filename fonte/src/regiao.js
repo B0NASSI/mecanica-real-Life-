@@ -2857,6 +2857,23 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         const q = olha(p.x, p.z, 1);
         return q.b && !q.b.p && !q.b.l;
       };
+      // blitz so em rodovia e longe de casa: as ruas de saida da cidade nao contam
+      let casas = null;
+      const foraDaCidade = k => {
+        const p = Q[k],
+          n = rr[k].n || '';
+        if (rr[k].k > 0 && !/^Rodovia/.test(n)) return 0;
+        if (hy(p.x - D.c[0], p.z - D.c[1]) < 1900) return 0;
+        if (!casas) {
+          casas = new Map();
+          for (let i = 0; i < D.b.length; i += 8) { const q = Math.floor(D.b[i] / 2000) * 4096 + Math.floor(D.b[i + 1] / 2000); casas.set(q, (casas.get(q) || 0) + 1); }
+        }
+        let c = 0;
+        const a = Math.floor(p.x / 200),
+          b = Math.floor(p.z / 200);
+        for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) c += casas.get((a + i) * 4096 + b + j) || 0;
+        return c < 12;
+      };
       const bal = [];
       for (const br of [1, 0])
         for (let i = 40; i < N - 40 && bal.length < (br ? 1 : 2); i += 5)
@@ -2876,7 +2893,8 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
           for (let i = a - 1; i <= a + 1; i++) for (let j = c - 1; j <= c + 1; j++) for (const q of cel2.get(i * 8192 + j) || []) { const d = hy(Q[q].x - x, Q[q].z - z); d < m && ((m = d), (b = q)); }
           return b;
         },
-        serve: (i, k) => rr[i] == rr[k] && Math.abs(i - k) < 90 && bom(k, 8, 9),
+        serve: (i, k) => rr[i] == rr[k] && Math.abs(i - k) < 90 && foraDaCidade(k) && bom(k, 8, 9),
+        fora: k => foraDaCidade(k),
       });
     },
     // parede solta: posto da PRF e viaturas

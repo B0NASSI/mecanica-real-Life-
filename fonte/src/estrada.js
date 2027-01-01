@@ -252,7 +252,7 @@ export function criaEstrada(X) {
     g.position.set(x0, r.alto(x0, z0), z0);
     g.rotation.y = Math.atan2(-t.z, t.x);
     // pátio e recuo asfaltado dos dois lados
-    (b.cx(48, 0.06, 20, '#8b8a84', 0, 0.02, 18.6), b.cx(48, 0.05, 4.2, '#4a4d50', 0, 0.02, 6.6), b.cx(48, 0.05, 5.6, '#4a4d50', 0, 0.02, -7.3));
+    (b.cx(48, 0.06, 20, '#8b8a84', 0, 0.02, 18.6), b.cx(48, 0.05, 4.2, '#4a4d50', 0, 0.02, 6.6), b.cx(48, 0.45, 5.6, '#4a4d50', 0, -0.16, -7.3));
     for (const s of [-1, 1]) for (let i = -5; i < 6; i++) b.cx(2.2, 0.02, 0.14, am, i * 4.2, 0.055, s * 4.75);
     // prédio
     (b.cx(20, 3.5, 8, br, 2, 1.75, 21), b.cx(20.1, 0.75, 8.1, az, 2, 0.4, 21), b.cx(20.12, 0.14, 8.12, am, 2, 0.84, 21), b.cx(21.4, 0.34, 9.4, az, 2, 3.66, 21), b.cx(21.44, 0.1, 9.44, am, 2, 3.5, 21));
@@ -337,7 +337,7 @@ export function criaEstrada(X) {
   /* blitz movel: viatura, cones e policiais montados na beira da pista, cada vez num lugar */
   let mv = null,
     andou = 0,
-    prox = 1500 + R() * 2200;
+    prox = 3500 + R() * 3500;
   function montaBlitz(k, d) {
     const r = X.rua(),
       T = r.transito;
@@ -380,7 +380,7 @@ export function criaEstrada(X) {
     const [x, z, t] = W(k, 0);
     (mv.g.position.set(x, r.alto(x, z), z), (mv.g.rotation.y = Math.atan2(-t.z * d, t.x * d)), (mv.g.visible = true));
     const [ax, az] = W(k, BLZ_LAT * d);
-    ((po = { k, d, x: ax, z: az, st: 0, t: 0, mv: 1, d0: d }), (andou = 0), (prox = 2600 + R() * 3200));
+    ((po = { k, d, x: ax, z: az, st: 0, t: 0, mv: 1, d0: d }), (andou = 0), (prox = 5500 + R() * 5000));
   }
   // de tempos em tempos aparece uma, longe da base, das balancas e da cidade
   function talvezBlitz(p) {
