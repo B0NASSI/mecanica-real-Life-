@@ -4809,7 +4809,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     get terra() {
       return terra;
     },
-    get cambio() {
+    get medeCambio() {
       return { mar: J.mar, sai: J.sai, slip: J.slip, rpm: oe.eng.rpm, lim: oe.dados.rpmMax };
     },
     get molas() {
