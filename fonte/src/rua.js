@@ -4644,7 +4644,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         // carreta frangueira vai vazia buscar a carga
         Rt.c == 'frango' && ft.cav && !vCr && carrega(Rt, Rt.st ? 1 : 0);
         let rn = x(ve - Nt.x, G - Nt.z) < Nt.r;
-        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(cS ? 'Chegou. Pare ao lado do silo, com a traseira perto dele.' : Rt.st ? 'Chegou. Pare e toque em Descarregar.' : 'Chegou. Pare e toque em Carregar.', 5));
+        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(cS ? 'Chegou. Pare ao lado do silo, com a traseira perto dele.' : Rt.st ? 'Chegou. Pare e toque em Descarregar.' : Nt.re && !oe.carreta ? 'Chegou. Encoste de ré na doca.' : 'Chegou. Pare e toque em Carregar.', 5));
         if (vz > 0) {
           St = 8;
           if (Math.abs(me) > 0.8 || !rn) ((vz = 0), aVista(Rt.c) && caixas(Rt.st ? 1 : 0), oe.diz('Fique parado durante a carga.', 3));
@@ -4663,6 +4663,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             let o = CN.alcance(cV);
             (vDc = o.d > o.max ? `Traseira a ${o.d.toFixed(1).replace('.', ',')} m do silo: chegue at\xE9 ${Math.floor(o.max * 2) / 2} m`.replace('.', ',') : o.d < o.min ? 'Perto demais do silo: afaste um pouco' : 'Traseira no lugar certo'), o.d <= o.max && o.d >= o.min && Math.abs(me) < 0.5 && !Pe && (St = 10);
           }
+        } else if (rn && Nt.re && !oe.carreta && Math.cos($) * Nt.re[0] - Math.sin($) * Nt.re[1] < 0.9) {
+          // doca: so carrega com a traseira encostada
+          vAv.re || ((vAv.re = 1), oe.diz('Aqui é de ré: manobre e encoste a traseira na doca.', 5));
         } else rn && Math.abs(me) < 0.7 && !Pe && (St = 7);
         if (Rt.st) {
           // carga comum aguenta curva; so os pintinhos sentem, e com aviso antes
@@ -5084,7 +5087,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         F += k_Pr($e - F, -Dn * (qt ? 2.4 : 5.2), Dn * (qt ? 2.4 : 5.2));
         let Xe = Nt.jogo * 0.26;
         F - I > Xe ? (I = F - Xe) : I - F > Xe && (I = F + Xe);
-        let Je = J.mu * (Gn ? 0.68 : terra ? 0.8 : 1) * (1 - 0.12 * oe.mc.quica),
+        let Je = J.mu * (Gn ? 0.68 : terra ? Math.min(0.97, 0.8 * (oe.mc.ch || 1)) : 1) * (1 - 0.12 * oe.mc.quica),
           lt = Je * Ua,
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
           vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),

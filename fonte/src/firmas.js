@@ -5,14 +5,16 @@ import { faixa, cartao } from './empresa.js';
    madeireira, incubatório, revenda, laticínio, transportadora e fábrica de farinhas.
    (u, v): u ao longo da estrada, v para dentro do lote. */
 // tipo a partir de 4, na mesma ordem do gerador (geo/fret.py)
-export const FIRMA = ['posto', 'frigc', 'graos', 'madeira', 'incub', 'revenda', 'leite', 'transp', 'farinha', 'prf', 'base'];
+export const FIRMA = ['posto', 'frigc', 'graos', 'madeira', 'incub', 'revenda', 'leite', 'transp', 'farinha', 'prf', 'base', 'borr', 'saoj', 'graxa'];
 export const TAMF = [
   [84, 46, -32], [118, 66, -46], [118, 66, -46], [118, 66, -46], [118, 66, -46], [84, 46, -32], [118, 66, -46], [118, 66, -46], [118, 66, -46],
   [54, 26, 0], // recuo da base da PRF, montada em estrada.js
   [42, 30, -7], // a nossa transportadora, na Rua Dr. Maruri
+  [34, 26, -9], [118, 66, -46],
+  [60, 40, -20], // graxaria da Sadia, no fundo da descida
 ];
 // onde o caminhão para: u, v e raio
-export const VAGA = [[4, 9, 14], [8, 24, 24], [-2, 22, 20], [6, 20, 22], [6, 24, 22], [-18, 9, 16], [16, 24, 22], [4, 20, 24], [6, 24, 22], [0, 8, 14], [-7, 12, 14]];
+export const VAGA = [[4, 9, 14], [8, 24, 24], [-2, 22, 20], [6, 20, 22], [6, 24, 22], [-18, 9, 16], [16, 24, 22], [4, 20, 24], [6, 24, 22], [0, 8, 14], [-7, 12, 14], [1, 7, 10], [-33, 35, 15], [8, 9, 8]];
 
 const VD = '#17703f', AZ = '#1f4f8f', CZ = '#8f999c', BR = '#eceee9', ASF = '#5b5f60', CON = '#a9aaa2';
 
@@ -89,29 +91,56 @@ export function pecasF(p) {
 
 const patio = (p, ac, k = ASF) => (p.piso(ac - 4.6, -0.4, ac + 4.6, 6, k), p.piso(ac - 7, 6, 55, 33, k));
 
-export const FAZF = [
-  // posto: cobertura com duas ilhas, loja e borracharia
-  p => {
+// posto: cobertura com duas ilhas, loja e borracharia. D empurra tudo ao longo da estrada
+function posto(p0, D, COR, so) {
+    const p = D ? { ...p0, cx: (w, h, l, k, u, ...r) => p0.cx(w, h, l, k, u + D, ...r), cil: (a, b, h, k, u, ...r) => p0.cil(a, b, h, k, u + D, ...r), piso: (a, b, c, d, ...r) => p0.piso(a + D, b, c + D, d, ...r), bloco: (w, h, l, u, ...r) => p0.bloco(w, h, l, u + D, ...r), janelas: (u, ...r) => p0.janelas(u + D, ...r), caminhao: (u, ...r) => p0.caminhao(u + D, ...r), poste: (u, ...r) => p0.poste(u + D, ...r) } : p0;
     const { cx, piso, bloco, cil, m } = p;
     (piso(-37, -0.4, 38, 27, '#66696a'), piso(-20, 2.6, 20, 18, CON, 0.07));
-    p.gramado(84, 46);
+    so || p.gramado(84, 46);
     const V = 10.2;
     cx(34, 0.95, 15, '#f3f4f0', 0, 5.65, V);
-    (cx(34.2, 0.42, 15.2, p.va == 1 ? '#c4261d' : p.va == 2 ? '#0f7a46' : '#e2a21c', 0, 5.72, V), cx(33, 0.06, 14, '#f7f7f2', 0, 5.15, V));
+    (cx(34.2, 0.42, 15.2, COR, 0, 5.72, V), cx(33, 0.06, 14, '#f7f7f2', 0, 5.15, V));
     for (const u of [-11, 11]) for (const v of [-4.6, 4.6]) cx(0.45, 5.2, 0.45, '#dfe3e2', u, 2.6, V + v);
     for (const v of [-4.6, 4.6]) {
       cx(27, 0.24, 1.3, '#c9c8bf', 0, 0.12, V + v);
-      for (const u of [-6.5, 0, 6.5]) (cx(0.95, 1.75, 0.6, '#f1f2ee', u, 1.1, V + v), cx(0.97, 0.5, 0.62, p.va == 1 ? '#c4261d' : '#1d7a4a', u, 1.75, V + v), cx(0.5, 0.3, 0.64, '#16191b', u, 1.35, V + v), cx(0.12, 0.5, 0.12, '#16191b', u + 0.62, 1.1, V + v));
+      for (const u of [-6.5, 0, 6.5]) (cx(0.95, 1.75, 0.6, '#f1f2ee', u, 1.1, V + v), cx(0.97, 0.5, 0.62, COR == '#e2a21c' ? '#1d7a4a' : COR, u, 1.75, V + v), cx(0.5, 0.3, 0.64, '#16191b', u, 1.35, V + v), cx(0.12, 0.5, 0.12, '#16191b', u + 0.62, 1.1, V + v));
     }
-    (bloco(24, 4, 9, -4, 34, '#f1efe6', p.va == 1 ? '#c4261d' : '#1d7a4a'), cx(18, 2.2, 0.1, '#23323b', -5, 1.5, 29.44), cx(2, 2.4, 0.12, '#c9d3d6', -4, 1.4, 29.4), cx(24, 0.14, 2.4, '#d9dcda', -4, 2.9, 28.4));
+    (bloco(24, 4, 9, -4, 34, '#f1efe6', COR == '#e2a21c' ? '#1d7a4a' : COR), cx(18, 2.2, 0.1, '#23323b', -5, 1.5, 29.44), cx(2, 2.4, 0.12, '#c9d3d6', -4, 1.4, 29.4), cx(24, 0.14, 2.4, '#d9dcda', -4, 2.9, 28.4));
     p.janelas(-8, 1.6, 29.36, 4, 14, 2.6, 1.6);
     // borracharia e lavagem
+    if (!so) {
     (bloco(16, 4.6, 9, 26, 34, '#dfdccf', '#6b7275'), cx(5, 3.6, 0.1, '#2b3133', 22.5, 1.9, 29.44), cx(5, 3.6, 0.1, '#2b3133', 29.5, 1.9, 29.44));
     for (let i = 0; i < 7; i++) p.d.cil(0.52, 0.52, 0.3, '#17191a', m * (16.2 + (i % 2) * 0.05), 0.16 + (i % 4) * 0.3, 29 - (i > 3 ? 1.2 : 0), 0, 0, 0, 12);
+    }
     // tanque e respiros
     for (const i of [0, 1, 2]) cil(0.05, 0.05, 3.4, CZ, -22 + i * 0.5, 1.7, 30);
-    (p.caminhao(-28, 33, '#c9a227'), p.poste(-39, 20), p.poste(39, 20), p.poste(39, 3));
-  },
+    (so || p.caminhao(-28, 33, '#c9a227'), p.poste(so ? -24 : -39, 20), p.poste(39, 20), p.poste(39, 3));
+}
+// pilha de pneus deitados, e pneus em pe encostados
+function pilhas(p, u, v, n, h, du = 1.15) {
+  for (let i = 0; i < n; i++) for (let j = 0; j < h - ((i * 7) % 3); j++) p.d.cil(0.53, 0.53, 0.27, j % 3 == 1 ? '#232628' : '#17191a', p.m * (u + i * du + ((j * 5) % 3) * 0.03), 0.15 + j * 0.28, v, 0, 0, 0, 12);
+}
+function emPe(p, u, v, n, k = '#17191a') {
+  for (let i = 0; i < n; i++) (p.d.cil(0.53, 0.53, 0.28, k, p.m * (u + i * 1.16), 0.55, v, Math.PI / 2 - 0.16, 0, 0, 14), p.d.cil(0.27, 0.27, 0.3, '#8d9295', p.m * (u + i * 1.16), 0.55, v - 0.01, Math.PI / 2 - 0.16, 0, 0, 10));
+}
+// galpao de borracharia: telhado de duas aguas, frente aberta, bancada, compressor e placa de pneus
+function borracharia(p, u0, v0, W, P, K) {
+  const { cx, d, m } = p, H = 4.7, vf = v0 - P / 2;
+  p.piso(u0 - W / 2, vf, u0 + W / 2, v0 + P / 2, '#8f8c83', 0.07);
+  (cx(W, H, 0.25, BR, u0, H / 2, v0 + P / 2, 0, 'galp', 1.4), cx(0.25, H, P, BR, u0 - W / 2, H / 2, v0, 0, 'galp', 1.4), cx(0.25, H, P, BR, u0 + W / 2, H / 2, v0, 0, 'galp', 1.4));
+  (cx(W - 0.3, 1.3, 0.1, K, u0, 0.65, v0 + P / 2 - 0.18), cx(0.1, 1.3, P - 0.3, K, u0 - W / 2 + 0.17, 0.65, v0), cx(0.1, 1.3, P - 0.3, K, u0 + W / 2 - 0.17, 0.65, v0));
+  p.agua2(W, P, '#a7aeb0', u0, H, v0, 0.2, 'galp', BR);
+  (cx(W + 0.4, 1.5, 0.3, K, u0, H - 0.35, vf - 0.1), cx(0.35, H - 1, 0.35, '#3a464c', u0, (H - 1) / 2, vf));
+  // prateleira cheia no fundo, maquina de montar, compressor, tanque de agua e mangueira
+  for (const y of [1.45, 2.75]) cx(W * 0.52, 0.1, 1.1, '#6b523a', u0 - W * 0.2, y, v0 + P / 2 - 0.8);
+  for (const y of [0.1, 1.5, 2.8]) for (let i = 0; i < Math.floor(W * 0.42); i++) d.cil(0.5, 0.5, 0.26, '#191b1c', m * (u0 - W * 0.43 + i * 1.12), y + 0.5, v0 + P / 2 - 0.8, Math.PI / 2, 0, 0, 12);
+  (cx(1.1, 1, 0.9, '#b8261a', u0 + W * 0.2, 0.5, v0 + 0.6), d.cil(0.09, 0.09, 1.7, '#9aa2a6', m * (u0 + W * 0.2), 1.5, v0 + 0.8, 0, 0, 0, 8), d.cil(0.56, 0.56, 0.28, '#17191a', m * (u0 + W * 0.2), 1.15, v0 + 0.5, 0, 0, 0, 14));
+  (d.cil(0.36, 0.36, 1.7, '#e2a21c', m * (u0 + W * 0.38), 0.75, v0 + P / 2 - 0.9, 0, 0, Math.PI / 2, 12), cx(0.6, 0.45, 0.4, '#2b2f31', u0 + W * 0.38, 1.3, v0 + P / 2 - 0.9), cx(1.7, 0.65, 0.9, '#7f8a90', u0 + W * 0.38, 0.33, v0 - P * 0.1), cx(1.5, 0.04, 0.7, '#35606b', u0 + W * 0.38, 0.62, v0 - P * 0.1));
+}
+// pneu branco enterrado pela metade, na beira da estrada
+const meios = (p, a, b, v) => { for (let u = a; u <= b; u += 1.5) p.d.cil(0.5, 0.5, 0.24, '#eceae2', p.m * u, 0.06, v, Math.PI / 2, 0, 0, 12); };
+export const FAZF = [
+  p => posto(p, 0, p.va == 1 ? '#c4261d' : p.va == 2 ? '#0f7a46' : '#e2a21c'),
   // frigorífico da Copérdia
   p => {
     const { cx, bloco, doca, m, cil } = p;
@@ -279,6 +308,57 @@ export const FAZF = [
     for (const u of [10, 15.6]) for (const s of [-1, 1]) p.faixa(u + s * 1.35, 11.4, 0.1, 4.6);
     (p.guarita(-15, 3.4, AZ), p.tela(42, 30, -7, AZ), p.poste(18.6, 6), p.poste(-19.6, 5));
   },
+  // borracharia da beira da estrada
+  p => {
+    p.piso(-16, -0.4, 16, 13, '#6b6d6c');
+    borracharia(p, 4, 18.5, 17, 10, p.va == 1 ? '#1f4f8f' : p.va == 2 ? '#1d7a4a' : '#c4261d');
+    (p.cx(6, 3, 5.5, '#e8dcc0', -10.5, 1.5, 18.5), p.cx(6.6, 0.16, 6.1, '#9c5a40', -10.5, 3.05, 18.5), p.cx(1, 2.1, 0.08, '#5d3d23', -9, 1.05, 15.72), p.janelas(-11.8, 1.7, 15.7, 1, 1.6, 1.3, 1));
+    (pilhas(p, -4, 12.2, 3, 7), pilhas(p, 9.4, 12.2, 3, 6), emPe(p, 1.2, 1.6, 7), meios(p, -3.5, 15.6, 0.1));
+    (p.cx(1.9, 0.5, 0.5, '#7a5230', -13, 0.45, 13.6), p.poste(15.4, 3), p.gramado(34, 26));
+  },
+  // Posto São Jorge e, nos fundos à direita, a borracharia do Adelar
+  p => {
+    (p.piso(-54, -0.4, 52, 27, '#66696a'), p.piso(-54, 27, -13, 43, '#7b766c', 0.045));
+    posto(p, 16, '#1f4f8f', 1);
+    borracharia(p, -33, 49.5, 30, 12, '#c4261d');
+    (pilhas(p, -52, 42, 4, 8), pilhas(p, -17.5, 42, 4, 7), pilhas(p, -52, 40.6, 3, 5), emPe(p, -50, 29.2, 8), emPe(p, -26.5, 42.6, 5, '#232628'));
+    // montanha de pneu velho atras
+    for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.62; p.d.cil(0.53, 0.53, 0.27, i % 4 ? '#1b1d1e' : '#2a2d2e', p.m * (-10 + r * Math.cos(a)), 0.2 + Math.max(0, 2.6 - r * 0.62), 54 + r * Math.sin(a), (i % 5) * 0.24 - 0.4, 0, (i % 3) * 0.3 - 0.3, 12); }
+    (p.caminhao(8, 44, '#8b3a2a', '#7a5a3c'), p.caminhao(14, 44, '#2f5f8a', '#8b6a45'), p.carreta(20.5, 46, '#d9dcd6'));
+    (p.poste(-55, 30), p.poste(-14, 30), p.poste(52, 24), p.cx(2.4, 0.5, 0.5, '#7a5230', -20, 0.45, 41), p.gramado(118, 66));
+  },
+  // graxaria: moega suspensa onde o caminhão passa por baixo, caldeira, tanques e a esteira que desce da fábrica
+  p => {
+    const { cx, d, m, cil } = p, FE = '#7f8a8e', AM = '#e0a92c', Y = 5.9;
+    (p.piso(-29, -0.4, 29, 27, '#77736a'), p.piso(0, 4, 17, 14, '#8f897c', 0.06));
+    // pilares listrados e plataforma
+    for (const u of [0.6, 8, 15.4]) for (const v of [5.2, 12.8]) {
+      cx(0.55, Y, 0.55, '#a39d90', u, Y / 2, v);
+      for (let i = 0; i < 4; i++) cx(0.6, 0.28, 0.6, i % 2 ? '#22262a' : AM, u, 0.5 + i * 0.28, v);
+    }
+    cx(16.4, 0.4, 8.8, '#8d877a', 8, Y + 0.2, 9);
+    // duas moegas de aco com boca embaixo
+    for (const u of [4.4, 11.6]) {
+      (cx(5.4, 3, 5.6, '#a7aeb0', u, Y + 4.2, 9), d.cil(3.5, 0.9, 2.3, '#8f979a', m * u, Y + 1.55, 9, 0, Math.PI / 4, 0, 4), cx(1.5, 0.7, 1.5, '#4a5255', u, Y - 0.35, 9));
+      for (const s of [-1, 1]) (cx(0.16, 3, 0.16, '#6f787b', u + s * 2.7, Y + 4.2, 6.14), cx(5.5, 0.16, 0.16, '#6f787b', u, Y + 4.2 + s * 1.2, 6.14));
+      // ossada aparecendo por cima
+      for (let i = 0; i < 14; i++) cx(0.9 + (i % 3) * 0.3, 0.22, 0.24, i % 3 ? '#e6dcc4' : '#b9654e', u - 2 + (i % 5), Y + 5.75 + (i % 4) * 0.12, 7.2 + ((i * 7) % 10) * 0.38, i * 1.1);
+    }
+    for (const y of [0.9, 1.5]) for (const v of [4.7, 13.3]) cx(16.4, 0.08, 0.08, AM, 8, Y + 0.3 + y, v);
+    // escada
+    for (let i = 0; i < 10; i++) cx(1, 0.1, 0.5, FE, 17.3, 0.5 + i * 0.6, 13 - i * 0.75);
+    // casa da digestora, caldeira com chamine, tanques de sebo
+    (p.bloco(26, 7.5, 9, 6, 34.5, '#9c6a50', '#c8281f'), p.janelas(0, 4.6, 29.96, 4, 11, 1.8, 1.2), cx(4, 4, 0.1, '#3a4145', 13, 2, 29.94));
+    (cil(0.75, 0.95, 17, '#b7b2a3', -12, 8.5, 35, 14), cil(0.8, 0.8, 1, '#c8281f', -12, 16.6, 35, 14), d.cil(1.7, 1.7, 6, '#5d6568', m * -17, 2.2, 35, 0, 0, Math.PI / 2, 16));
+    for (const u of [23, 27]) p.tanque(1.7, 6.5, u, 34);
+    // esteira coberta que traz os restos la de cima
+    for (let i = 0; i < 9; i++) { const k = i / 8; d.cx(2, 1.9, 3.7, i % 2 ? '#c6cbca' : '#b9bfbe', m * (11.6 - 0.6 * k), Y + 7 + k * 9, 11 + k * 27, -0.322, 0, 0); }
+    (cx(3.4, 3.2, 3, '#b9bfbe', 11, Y + 16.2, 38.2), cx(3.8, 0.2, 3.4, '#8c8272', 11, Y + 17.9, 38.2));
+    for (const [v, h] of [[20, 14], [29, 17], [37.6, Y + 15], [39.4, Y + 15]]) for (const s of [-1, 1]) cx(0.3, h, 0.3, FE, 11.2 + s * 1, h / 2, v);
+    // tambores, balde e guarita
+    for (let i = 0; i < 7; i++) cil(0.32, 0.32, 0.95, i % 3 ? '#2b5b8c' : '#c23a1e', -26 + (i % 4) * 0.75, 0.48, 29 + (i > 3) * 0.8, 10);
+    (p.guarita(-26, 4, '#c8281f'), p.tela(60, 40, -20, '#5f7d68'), p.poste(28, 4), p.poste(-28, 24), p.gramado(60, 40));
+  },
 ];
 
 // caixas de batida: u, v, largura, fundo
@@ -295,6 +375,9 @@ export const BATEF = [
   [[-10, 48, 40, 22], [22, 48, 20, 18], [38, 54, 3, 3], [39, 42, 11, 5], [10.5, 33.6, 9, 4], [51, 56, 12, 14], [-46, 34, 12, 8], [30, 25, 2.4, 9], [-8, 32, 12, 4], G38],
   [],
   [[-7, 27, 24, 0.5], [-19, 17.5, 0.5, 19], [5, 17.5, 0.5, 19], [-11, 8, 0.5, 0.5], [-3, 8, 0.5, 0.5], [1.2, 18.6, 2.6, 12.8], [-14.6, 26.2, 7.4, 1.2], [-18, 12.2, 1.2, 3.8], [13.2, 21, 13.6, 13], [-14.7, 3.4, 3.4, 3]],
+  [[4, 23.4, 17, 0.5], [-4.5, 18.5, 0.5, 10], [12.5, 18.5, 0.5, 10], [-10.5, 18.5, 6, 5.5], [4, 13.5, 0.5, 0.5], [-2.9, 12.2, 3.4, 1.1], [10.5, 12.2, 3.4, 1.1], [4.7, 1.6, 8, 0.6]],
+  [[12, 34, 24, 9], [16, 5.6, 27, 1.3], [16, 14.8, 27, 1.3], [-33, 55.4, 30, 0.5], [-48, 49.5, 0.5, 12], [-18, 49.5, 0.5, 12], [-33, 43.5, 0.5, 0.5], [-50.2, 41.4, 4.8, 2.4], [-15.8, 42, 4.6, 1.1], [-10, 54, 8, 8], [8, 44, 2.6, 9], [14, 44, 2.6, 9], [20.5, 46, 2.6, 13], [-46, 29.2, 9, 0.6]],
+  [...[0.6, 8, 15.4].flatMap(u => [5.2, 12.8].map(v => [u, v, 0.7, 0.7])), [6, 34.5, 26, 9], [-15.5, 35, 9, 4], [25, 34, 7.5, 3.6], [17.3, 9.6, 1.2, 7.4], [-26, 4, 3.2, 2.8], [11.2, 20, 2.4, 0.4], [-25, 29.4, 3, 1.6]],
 ];
 // de longe: u, v, largura, fundo, altura, telhado, parede
 export const LONGEF = [
@@ -309,6 +392,9 @@ export const LONGEF = [
   [[-10, 48, 40, 22, 8, '#8f8a80', '#9c6a50'], [22, 48, 20, 18, 11, '#8f8a80', '#9c6a50']],
   [],
   [[-7, 17.5, 24, 19, 7, '#aeb6b8', BR], [13.2, 21, 13.6, 13, 6.4, '#c6cbca', '#f1efe6']],
+  [[4, 18.5, 17, 10, 4.7, '#a7aeb0', BR], [-10.5, 18.5, 6, 5.5, 3, '#9c5a40', '#e8dcc0']],
+  [[16, 10.2, 34, 15, 5.8, '#f3f4f0', '#dfe3e2'], [12, 34, 24, 9, 4, '#c6cbca', '#f1efe6'], [-33, 49.5, 30, 12, 4.7, '#a7aeb0', BR]],
+  [[8, 9, 16, 8, 11, '#a7aeb0', '#a39d90'], [6, 34.5, 26, 9, 7.5, '#8c8272', '#9c6a50']],
 ];
 
 const FT = z => `800 ${z}px "Barlow Condensed","Arial Narrow",Arial`,
@@ -335,14 +421,17 @@ export function letreiros(f) {
     [[-10, 7.2, 36.75, 20, 1.6, t(['#3a2a22', '#f3efe4'])]],
     [],
     [[-7, 6.5, 7.68, 23.8, 2.1, Object.assign((c, W, H, e) => faixa(c, W, H, e), { viva: 'fach' })], [14.6, 5.6, 14.42, 10, 0.8, t([AZ, '#ffffff', ['CARGAS EM GERAL']])]],
+    [[4, 4.35, 13.22, 15.6, 1.3, t(['#f4c81e', '#17181a', [N]])], [-10.5, 2.55, 15.6, 4.6, 0.6, t(['#f1efe6', '#b8261a', ['FURO? É AQUI']])]],
+    [[16, 5.65, 2.6, 15, 0.85, t(['#1f4f8f', '#ffffff', ['POSTO SÃO JORGE']])], [12, 4.05, 29.3, 11, 0.9, t(['#f1efe6', '#1b1e20', ['CONVENIÊNCIA E LANCHONETE']])], [-33, 4.35, 43.22, 24, 1.35, t(['#f4c81e', '#17181a', ['BORRACHARIA DO ADELAR']])]],
+    [[8, 7.1, 4.5, 12, 1.3, t(['#c8281f', '#ffffff', ['CARGA DE RESTOS']])], [0, 6.5, 29.85, 13, 1.2, sad(['GRAXARIA'])]],
   ][f.t - 4];
 }
 // placa de entrada na beira da estrada
 export function placaFirma(f) {
   if (f.t == 14) return Object.assign((c, W, H, e) => cartao(c, W, H, e, 'TRANSPORTES'), { viva: 'totem' });
-  const k = [['#1b1e20', '#ffffff'], ['#ffffff', VD], ['#ffffff', VD], ['#3a2a1c', '#f0d9a8'], ['#ffffff', '#17181a'], ['#d9651c', '#ffffff'], [AZ, '#ffffff'], ['#1b6b3a', '#ffffff'], ['#3a2a22', '#f3efe4'], 0, [AZ, '#ffffff']][f.t - 4],
-    m = f.t == 5 || f.t == 6 ? marcaCop : f.t == 8 ? marcaSadia : null,
-    s = ['DIESEL E GASOLINA', 'FRIGORÍFICO', 'ARMAZÉM DE GRÃOS', 'MADEIRA E MARAVALHA', 'INCUBATÓRIO', 'COMPRA, VENDA E TROCA', 'RECEPÇÃO DE LEITE', 'CARGA E DESCARGA', 'FARINHA DE CARNE E OSSO', '', 'TRANSPORTES'][f.t - 4];
+  const k = [['#1b1e20', '#ffffff'], ['#ffffff', VD], ['#ffffff', VD], ['#3a2a1c', '#f0d9a8'], ['#ffffff', '#17181a'], ['#d9651c', '#ffffff'], [AZ, '#ffffff'], ['#1b6b3a', '#ffffff'], ['#3a2a22', '#f3efe4'], 0, [AZ, '#ffffff'], ['#f4c81e', '#17181a'], ['#1f4f8f', '#ffffff'], ['#ffffff', '#17181a']][f.t - 4],
+    m = f.t == 5 || f.t == 6 ? marcaCop : f.t == 8 || f.t == 17 ? marcaSadia : null,
+    s = ['DIESEL E GASOLINA', 'FRIGORÍFICO', 'ARMAZÉM DE GRÃOS', 'MADEIRA E MARAVALHA', 'INCUBATÓRIO', 'COMPRA, VENDA E TROCA', 'RECEPÇÃO DE LEITE', 'CARGA E DESCARGA', 'FARINHA DE CARNE E OSSO', '', 'TRANSPORTES', 'PNEU, RODA E ESTEPE', 'BORRACHARIA DO ADELAR NOS FUNDOS', 'GRAXARIA E RESTOS'][f.t - 4];
   return (c, W, H) => {
     ((c.fillStyle = k[0]), c.fillRect(0, 0, W, H), (c.textAlign = 'center'), (c.textBaseline = 'middle'), (c.fillStyle = k[1]));
     if (m) (m(c, W * 0.24, H * 0.05, W * 0.52), (c.fillStyle = k[1]));

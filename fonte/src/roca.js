@@ -49,7 +49,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         e = Math.sin(a),
         f = { x, z, a, s, g, y, yr, t, W, P, ac, n: D.n[n], i, ux: c, uz: e, vx: -e * s, vz: c * s, va: D.g.slice(0, i).filter(q => q[7] == t).length % 3 };
       ((f.cx = x + (f.vx * P) / 2), (f.cz = z + (f.vz * P) / 2), (f.r = hy(W, P) / 2));
-      f.mc = t > 3 ? { 5: 'C', 6: 'C', 8: 'S' }[t] : t == 0 ? 'S' : t == 2 ? 'C' : D.g.slice(0, i).filter(q => q[7] == 1).length % 2 ? 'C' : 'S';
+      f.mc = t > 3 ? { 5: 'C', 6: 'C', 8: 'S', 17: 'S' }[t] : t == 0 ? 'S' : t == 2 ? 'C' : D.g.slice(0, i).filter(q => q[7] == 1).length % 2 ? 'C' : 'S';
       if (t < 3) {
         // li: a linha onde fica, para achar no mapa
         f.li = D.n[li] || '';

@@ -1,3 +1,4 @@
+import { pnt } from './pneus.js';
 /* O que acontece na estrada: desgaste, quebra, freio-motor, balança, base da PRF e as contas do dono */
 import * as THREE from 'three';
 import { DIESEL } from './dados.js';
@@ -104,7 +105,7 @@ export function criaEstrada(X) {
     const vida = V() ? 1 : 0,
       ex = o.fr && o.fr.ex ? 1.5 : 1,
       a = [pega.pneu(c), pega.lona(c), pega.oleo(c)];
-    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 500 : 260)) * dura(c, 'pneu') * (p.terra ? 1.3 : 1) * ex - p.arr * (vida ? 0.00015 : 0.0009) * dura(c, 'pneu')));
+    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 500 : 260)) * dura(c, 'pneu') * (p.terra ? 1.3 * pnt(c).te : pnt(c).as) * ex - p.arr * (vida ? 0.00015 : 0.0009) * dura(c, 'pneu')));
     const l = Math.max(0.04, a[1] - p.calor * 0.0085 * dura(c, 'lona') * (1 + 4 * cl((p.hot - 0.5) * 3, 0, 1)));
     ch(c).lona = l;
     pesado(c) && (ch(c).pastilha = Math.min(ch(c).pastilha, Math.max(l, 0.04)));
@@ -127,7 +128,7 @@ export function criaEstrada(X) {
     const g = v => Math.pow(cl((0.55 - v) / 0.5, 0, 1), 1.5),
       ex = o.fr && o.fr.ex ? 1.6 : 1,
       peso = pesado(c);
-    if (R() < km * (0.008 + 0.17 * g(pega.pneu(c))) * (p.terra ? 1.8 : 1) * ex * (dura(c, 'pneu') > 2 ? 1.6 : 1)) return quebra('pneu');
+    if (R() < km * (0.008 + 0.17 * g(pega.pneu(c))) * (p.terra ? 1.8 : 1) * ex * pnt(c).fu * (dura(c, 'pneu') > 2 ? 1.6 : 1)) return quebra('pneu');
     if (peso && R() < km * (0.005 + 0.14 * g(pega.mg(c)))) return quebra('ar');
     if (p.sobe > 0.045 && p.v > 2 && c.t != 'boxer') {
       const f = fl(c),
@@ -339,7 +340,16 @@ export function criaEstrada(X) {
   const BLZ_KM = 20e3, // uma a cada 20 km rodados; a conta fica no jogo salvo
     PARA = 1 / 3; // e a chance de mandarem encostar
   let mv = null;
-  function montaBlitz(k, d) {
+  // doc: documentos e vistoria; sec: lei seca; cao: cachorro farejador; cid: barreira sanitaria; son: cansaco; con: conversa
+  const TIPO = {
+    doc: { n: 'Blitz da PRF', pl: [['BLITZ'], ['REDUZA A VELOCIDADE']], d: 'Blitz! Encoste à direita e pare perto do policial.' },
+    sec: { n: 'Operação Lei Seca', pl: [['LEI SECA'], ['OPERAÇÃO POLICIAL']], d: 'Lei Seca! Encoste à direita e pare perto do policial.' },
+    cao: { n: 'Blitz com cachorro', pl: [['OPERAÇÃO'], ['CÃO FAREJADOR']], d: 'O cachorro farejador está na pista. Encoste à direita.' },
+    cid: { n: 'Barreira sanitária', pl: [['BARREIRA SANITÁRIA'], ['PARADA DE CARGA']], d: 'Barreira sanitária: encoste à direita para desinfetar as rodas.' },
+    son: { n: 'Comando de saúde', pl: [['COMANDO DE SAÚDE'], ['PARE E DESCANSE']], d: 'Comando de saúde do caminhoneiro. Encoste à direita.' },
+    con: { n: 'Blitz da PRF', pl: [['BLITZ'], ['FAROL BAIXO']], d: 'O policial mandou encostar. Pare perto dele.' },
+  };
+  function montaBlitz(k, d, tipo_) {
     const r = X.rua(),
       T = r.transito;
     if (!mv) {
@@ -353,8 +363,25 @@ export function criaEstrada(X) {
       for (const q of [-0.6, 0.6]) for (const w of [-0.28, 0.28]) b.cx(0.05, 0.8, 0.05, '#8b9397', 5 + q, 0.4, 9.6 + w);
       const h = b.fim();
       g.add(h);
-      const pl = placa(X.tex, { w: 2.6, hr: 0.6, cor: 'b', linhas: [['BLITZ'], ['REDUZA A VELOCIDADE']] });
-      (pl.position.set(-24, 0, 7.4), (pl.rotation.y = -Math.PI / 2), g.add(pl));
+      // uma placa para cada tipo de blitz, e o que so aparece em um deles
+      const EX = {};
+      for (const k in TIPO) {
+        const q = new THREE.Group(), pl = placa(X.tex, { w: 2.9, hr: 0.6, cor: k == 'cid' ? 'v' : 'b', linhas: TIPO[k].pl });
+        (pl.position.set(-24, 0, 7.4), (pl.rotation.y = -Math.PI / 2), q.add(pl), (q.visible = false), g.add((EX[k] = q)));
+      }
+      {
+        // cachorro sentado do lado do policial
+        const d = criaMalha(), c = '#5a3d22', e = '#1d1713';
+        (d.cx(0.3, 0.34, 0.22, c, 7.6, 0.42, 5.2, 0, 0, 0.7), d.cx(0.2, 0.3, 0.2, c, 7.76, 0.62, 5.2), d.cx(0.26, 0.2, 0.18, c, 7.86, 0.86, 5.2), d.cx(0.16, 0.1, 0.11, e, 8.04, 0.82, 5.2));
+        for (const s of [-1, 1]) (d.cx(0.05, 0.13, 0.06, e, 7.8, 1, 5.2 + s * 0.07), d.cx(0.07, 0.42, 0.07, c, 7.84, 0.22, 5.2 + s * 0.08), d.cx(0.26, 0.08, 0.09, c, 7.58, 0.06, 5.2 + s * 0.11));
+        (d.cx(0.3, 0.05, 0.05, e, 7.34, 0.1, 5.2), d.cx(0.1, 0.05, 0.22, '#c3261c', 7.76, 0.74, 5.2), EX.cao.add(d.fim()));
+        // barreira sanitaria: arco que borrifa, tapete e galoes
+        const a = criaMalha();
+        for (const s of [3.7, 8.2]) a.cx(0.14, 4.6, 0.14, '#dfe3e2', -4, 2.3, s);
+        (a.cx(0.14, 0.14, 4.6, '#dfe3e2', -4, 4.6, 5.95), a.cx(2.6, 0.03, 4.2, '#2f7d4f', -4, 0.03, 5.95), a.cx(1.1, 1.1, 1.1, '#f1f2ee', -4, 0.6, 9.4), a.cx(1.14, 0.1, 1.14, '#3a4045', -4, 0.3, 9.4));
+        for (let i = 0; i < 5; i++) a.cil(0.03, 0.05, 0.14, '#2b5b8c', -4, 4.48, 4.2 + i * 0.85);
+        EX.cid.add(a.fim());
+      }
       const L = [];
       if (T && T.M && T.M.length) {
         const M = T.M[Math.min(2, T.M.length - 1)];
@@ -374,14 +401,19 @@ export function criaEstrada(X) {
         const pp = criaPessoa({ pele, cabelo: '#231a14', camisa: '#22355c', calca: '#1b2740', bone: '#14213f', colete: 1 }, 0);
         (pp.position.set(px, 0.02, pz), (pp.rotation.y = a), g.add(pp));
       }
-      mv = { g, L };
+      mv = { g, L, EX };
       ((g.userData.din = 1), r.cena.add(g));
     }
     // o eixo x do grupo aponta para onde o jogador vai, e o z para a direita dele
     const [x, z, t] = W(k, 0);
     (mv.g.position.set(x, r.alto(x, z), z), (mv.g.rotation.y = Math.atan2(-t.z * d, t.x * d)), (mv.g.visible = true));
     const [ax, az] = W(k, BLZ_LAT * d);
-    ((po = { k, d, x: ax, z: az, st: 0, t: 0, mv: 1, d0: d }), (X.S.blzm = 0));
+    // nunca o mesmo tipo duas vezes seguidas
+    const op = Object.keys(TIPO).filter(q => q != X.S.blzt && (q != 'cid' || pesado(X.C))),
+      tp = tipo_ || op[(R() * op.length) | 0];
+    X.S.blzt = tp;
+    for (const q in mv.EX) mv.EX[q].visible = q == tp;
+    ((po = { k, d, x: ax, z: az, st: 0, t: 0, mv: 1, d0: d, tp }), (X.S.blzm = 0));
   }
   // de tempos em tempos aparece uma, longe da base, das balancas e da cidade
   function talvezBlitz(p) {
@@ -435,7 +467,136 @@ export function criaEstrada(X) {
     (ef('erro'), diz(`Balança: ${nt(e)} acima do limite. Multa de ${din(v)} e o excesso ficou no pátio.`, 8), X.guarda());
   }
   /* abordagem: documentos, bafometro e depois a vistoria do caminhao */
+  const pick_ = l => l[(R() * l.length) | 0],
+    titulo = s => topo(po.mv ? TIPO[po.tp].n : 'Base da PRF', s, null),
+    // termina sem vistoria completa. Quem passou correndo ou esta com excesso nao escapa dela
+    libera = (h, t, v = 0, premio = 0) => {
+      if (!v && (po.vel || excesso())) return vistoria();
+      po.st = 3;
+      X.pausa(1);
+      titulo(X.C.nome);
+      folha(`<h2>${h}</h2><p>${t}</p>${v ? `<div class="ln"><span>Multa</span><b class="no">${din(v)}</b></div>` : premio ? `<div class="ln"><span>Você ganhou</span><b class="ok">${din(premio)}</b></div>` : ''}<div class="pe"><button id="gp" class="p big">Seguir viagem</button></div>`);
+      ev({
+        gp() {
+          v && (cobra(v, 'mu'), ef('moeda'));
+          premio && ((X.S.m += premio), X.grana && X.grana(), ef('vitoria'));
+          (volta(), X.guarda(), diz(v ? 'Siga com cuidado.' : 'Boa viagem.', 4));
+        },
+      });
+    },
+    op_ = (fala, L) => {
+      // botoes embaralhados: [texto, o que faz]
+      const M = [...L].sort(() => R() - 0.5), h = {};
+      folha(`<p>${fala}</p>${M.map((m, i) => `<button class="it" id="bo${i}" style="padding:13px"><div><b>${m[0]}</b></div></button>`).join('')}`);
+      M.forEach((m, i) => (h['bo' + i] = m[1]));
+      ev(h);
+    };
+  const SAB = (o_, a) => [`\u201C${o_}\u201D`, a];
   function abordagem() {
+    // na base o policial escolhe na hora
+    const tp = po.mv ? po.tp : pick_(['doc', 'doc', 'sec', 'con', 'son']);
+    X.pausa(1);
+    ({ doc: documentos, sec: leiSeca, cao: farejador, cid: sanitaria, son: cansaco, con: conversa })[tp]();
+  }
+  function leiSeca() {
+    titulo('Lei Seca');
+    op_(pick_(['\u201CBoa noite, motorista. Bebeu alguma coisa hoje?\u201D', '\u201CTudo bem? Tomou uma no almoço?\u201D']), [
+      SAB('Só café, seu guarda', () => bafometro('\u201CEntão sopre aqui, sem parar, até apitar.\u201D', () => libera('Zerado', pick_(['\u201CMuito bem. Motorista assim a gente quer na estrada.\u201D', '\u201CParabéns. Pode ir.\u201D'])))),
+      SAB('Um bombom de licor conta?', () => bafometro('O policial riu. \u201CVamos ver esse bombom. Sopre até apitar.\u201D', () => libera('Zerado', '\u201CO bombom passou. Da próxima, divide comigo.\u201D'))),
+      SAB('Não vou soprar', () => libera('Recusou o bafômetro', '\u201CRecusar também é infração. Está anotado.\u201D', 480)),
+    ]);
+  }
+  // o cachorro anda pelo caminhao: o jogador acompanha e diz onde ele parou
+  function farejador() {
+    titulo('Cachorro farejador');
+    const N = ['Cabine', 'Caixa de ferramenta', 'Carroceria', 'Pneu de trás'], certo = (R() * 4) | 0, passos = [];
+    for (let i = 0; i < 5; i++) passos.push((passos[i - 1] ?? 0) + 1 + ((R() * 3) | 0));
+    passos.push(certo);
+    folha(`<p>\u201CO Thor vai dar uma volta no seu caminhão. Fique de olho onde ele senta.\u201D</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">${N.map((n, i) => `<button class="it" id="ff${i}" style="padding:22px 12px;justify-content:center;text-align:center" disabled><div><b>${n}</b></div></button>`).join('')}</div>`);
+    let i = 0, fim = 0;
+    const B = N.map((_, k) => document.getElementById('ff' + k)), h = {};
+    parou();
+    seg = setInterval(() => {
+      if (!document.getElementById('ff0')) return parou();
+      if (i < passos.length) { B.forEach((b, k) => b.classList.toggle('on', k == passos[i] % 4)); ef('encaixa'); return void i++; }
+      (B.forEach(b => (b.classList.remove('on'), (b.disabled = false))), (fim = 1), parou());
+    }, 430);
+    N.forEach((n, k) => (h['ff' + k] = () => {
+      if (!fim) return;
+      if (k != certo) return (ef('erro'), libera('Não foi ali', '\u201CEstava distraído? O Thor sentou em outro lugar. Vou olhar o caminhão inteiro.\u201D Perdeu um bom tempo, mas não acharam nada.'));
+      ef('encaixa');
+      const A = { Cabine: ['um sanduíche de mortadela', 'Dar o sanduíche para o Thor'], 'Caixa de ferramenta': ['um salame colonial embrulhado', 'Dar um pedaço para o Thor'], Carroceria: ['o cheiro da carga', 'Mostrar a nota da carga'], 'Pneu de trás': ['a marca do cachorro do posto', 'Deixar o Thor marcar também'] }[n];
+      op_(`O Thor sentou e latiu. O policial abriu e achou ${A[0]}.`, [[A[1], () => libera('O Thor aprovou', 'O cachorro abanou o rabo e o policial liberou na hora.')], ['Reclamar da demora', () => vistoria()]]);
+    }));
+    ev(h);
+  }
+  // barreira sanitaria: segura para lavar cada eixo
+  function sanitaria() {
+    const f = o.fr && o.fr.st ? o.fr : null, viva = f && /^(frango|suino|pinto|ovos|matriz|leite|racao|cama|morto)$/.test(f.c);
+    titulo('Barreira sanitária');
+    const lava = () => {
+      let v = 0, on = 0, ap = 0;
+      folha(`<p>\u201CPode ligar o arco. Passe o desinfetante nas rodas até o fim.\u201D</p><div style="margin:14px 0;height:22px;border-radius:6px;background:#1b2225;overflow:hidden"><div id="sab" style="height:100%;width:0;background:#4fb0d8"></div></div><p id="sat">Rodas da frente</p><div class="pe"><button id="sas" class="p big">Segure para lavar</button></div>`);
+      const b = document.getElementById('sas');
+      b.onpointerdown = z => (z.preventDefault(), b.setPointerCapture && b.setPointerCapture(z.pointerId), (on = 1));
+      b.onpointerup = b.onpointercancel = () => (on = 0);
+      (ev({ sas() {} }), parou());
+      seg = setInterval(() => {
+        const e = document.getElementById('sab');
+        if (!e) return parou();
+        if (!on) return;
+        ((v += 0.05 / 3.2), (ap -= 0.05) < 0 && ((ap = 0.35), ef('spray', { dur: 0.4 })));
+        e.style.width = Math.min(100, v * 100) + '%';
+        document.getElementById('sat').textContent = v < 0.35 ? 'Rodas da frente' : v < 0.7 ? 'Rodas do meio' : 'Rodas de trás';
+        v >= 1 && (parou(), ef('moeda'), libera('Rodas limpas', viva ? '\u201CObrigado. É assim que a doença não chega nas granjas.\u201D' : '\u201CTudo certo. Obrigado pela paciência.\u201D'));
+      }, 50);
+    };
+    op_(viva ? '\u201CBoa tarde. Carga de granja precisa da guia sanitária. Está com ela?\u201D' : '\u201CBoa tarde. Passou por alguma granja hoje?\u201D', viva
+      ? [['Entregar a guia da carga', () => (ef('encaixa'), lava())], ['Entregar o recibo do posto', () => (ef('erro'), op_('\u201CIsso é diesel, não é guia.\u201D', [['Entregar a guia da carga', lava]]))], ['Dizer que ficou na granja', () => libera('Sem a guia', '\u201CSem guia, tem multa. Mande trazer a segunda via.\u201D', 260)]]
+      : [['Passei, pode desinfetar', lava], ['Não sei, pode lavar', lava]]);
+  }
+  // teste de cansaco: tocar so quando a luz fica verde
+  function cansaco() {
+    titulo('Teste de reflexo');
+    let n = 0, soma = 0, t0 = 0, mao = 0;
+    const roda = aviso => {
+      folha(`<p>${aviso}</p><button id="rfx" style="width:100%;height:150px;border:0;border-radius:10px;background:#8c2419!important;color:#fff;font-size:26px;font-weight:800">Espere</button><p>Tentativa ${n + 1} de 3</p>`);
+      const b = document.getElementById('rfx');
+      (parou(), (t0 = 0), clearTimeout(mao));
+      mao = setTimeout(() => document.getElementById('rfx') == b && ((t0 = performance.now()), (b.textContent = 'Toque!'), b.style.setProperty('background', '#1f9d55', 'important'), ef('encaixa')), 900 + R() * 2200);
+      b.onpointerdown = z => {
+        z.preventDefault();
+        if (!t0) return (ef('erro'), roda('\u201CCalma, ainda estava vermelho. De novo.\u201D'));
+        const d = Math.round(performance.now() - t0);
+        ((soma += d), n++, ef('torque'));
+        n < 3 ? roda(`\u201C${(d / 1e3).toFixed(2).replace('.', ',')} segundo. Mais uma.\u201D`) : acaba();
+      };
+      ev({ rfx() {} });
+    };
+    const acaba = () => {
+      const m = soma / 3, s = (m / 1e3).toFixed(2).replace('.', ',');
+      m < 420 ? libera('Reflexo de piloto', `Média de ${s} segundo. \u201CDescansado, hein? Leve um vale-almoço do comando.\u201D`, 0, 60)
+        : m < 800 ? libera('Tudo certo', `Média de ${s} segundo. \u201CPode seguir. Tome uma água.\u201D`)
+        : libera('Está com sono', `Média de ${s} segundo. \u201CPare no próximo posto e tome um café. Hoje é só conselho.\u201D`);
+    };
+    roda('\u201CQueremos ver se você está descansado. Toque assim que a luz ficar verde.\u201D');
+  }
+  // conversa: de onde vem, o que leva, para onde vai
+  function conversa() {
+    titulo('Conversa com o policial');
+    const f = o.fr && o.fr.st ? o.fr : null, O = f && X.nomes && X.nomes(f);
+    if (!O) return op_('\u201CBoa tarde. Está vazio? Indo para onde?\u201D', [
+      SAB('Vazio, procurando frete', () => libera('Boa sorte', '\u201CO movimento está bom na Sadia e na Copérdia. Vá com Deus.\u201D')),
+      SAB('Passeando com o caminhão', () => libera('Cada um com seu gosto', 'O policial riu e mandou seguir.')),
+      SAB('Não é da sua conta', () => documentos()),
+    ]);
+    const P = [['\u201CO que o senhor leva aí?\u201D', O.c, O.oc], ['\u201CCarregou onde?\u201D', O.a, O.oa], ['\u201CE vai descarregar onde?\u201D', O.b, O.ob]];
+    let i = 0;
+    const faz = av_ => op_((av_ || '') + P[i][0], [[P[i][1], () => (ef('encaixa'), ++i < 3 ? faz('\u201CCerto.\u201D ') : libera('História confere', pick_(['\u201CBate com a nota. Boa viagem.\u201D', '\u201CMeu pai também puxava isso. Vá com calma.\u201D', '\u201CTudo certo. Cuidado com a serra.\u201D'])))],
+      ...P[i][2].slice(0, 2).map(n => [n, () => (ef('erro'), diz('A história não bateu com a nota.', 4), documentos())])]);
+    faz('\u201CBoa tarde.\u201D ');
+  }
+  function documentos() {
     const carga = pesado(X.C) && o.fr && o.fr.st,
       D = [
         ['cnh', 'CNH', 'Categoria E'],
@@ -450,7 +611,7 @@ export function criaEstrada(X) {
       erros = 0;
     X.pausa(1);
     const pede = (aviso = '') => {
-      topo(po.mv ? 'Blitz da PRF' : 'Base da PRF', 'Documentos', null);
+      topo(po.mv ? TIPO[po.tp].n : 'Base da PRF', 'Documentos', null);
       const L = [...D].sort(() => R() - 0.5);
       folha(`<p>${aviso}\u201C${P[F[i]]}\u201D</p>${L.map(d => `<button class="it" id="dc_${d[0]}" style="padding:12px"><div><b>${d[1]}</b><small>${d[2]}</small></div></button>`).join('')}`);
       const h = {};
@@ -466,10 +627,10 @@ export function criaEstrada(X) {
     pede();
   }
   // segure para soprar: o ar tem de sair firme ate encher a barra
-  function bafometro() {
-    topo(po.mv ? 'Blitz da PRF' : 'Base da PRF', 'Baf\u00f4metro', null);
+  function bafometro(fala, fimB) {
+    titulo('Baf\u00f4metro');
     folha(
-      `<p id="bft">\u201CTudo certo com os documentos. Agora sopre aqui, sem parar, at\u00e9 apitar.\u201D</p><div style="margin:12px auto;width:min(240px,70vw);padding:14px;border-radius:14px;background:#1b2225;border:3px solid #3a464b"><div id="bfv" style="background:#b9c7a0;color:#1d2618;font:800 40px/1.1 'Barlow Condensed',sans-serif;text-align:center;border-radius:6px;padding:10px">PRONTO</div><div class="br" style="margin:12px 0 0;height:14px"><i id="bfb" style="width:0%"></i></div></div><div class="pe"><button id="bfs" class="p big w" style="min-height:64px;touch-action:none">Segure para soprar</button></div>`,
+      `<p id="bft">${fala || '\u201CTudo certo com os documentos. Agora sopre aqui, sem parar, at\u00e9 apitar.\u201D'}</p><div style="margin:12px auto;width:min(240px,70vw);padding:14px;border-radius:14px;background:#1b2225;border:3px solid #3a464b"><div id="bfv" style="background:#b9c7a0;color:#1d2618;font:800 40px/1.1 'Barlow Condensed',sans-serif;text-align:center;border-radius:6px;padding:10px">PRONTO</div><div class="br" style="margin:12px 0 0;height:14px"><i id="bfb" style="width:0%"></i></div></div><div class="pe"><button id="bfs" class="p big w" style="min-height:64px;touch-action:none">Segure para soprar</button></div>`,
     );
     let on = 0,
       v = 0,
@@ -486,7 +647,7 @@ export function criaEstrada(X) {
     b.onpointerup = b.onpointercancel = solta;
     ev({
       bfs() {
-        fim == 2 && (parou(), vistoria());
+        fim == 2 && (parou(), fimB ? fimB() : vistoria());
       },
     });
     parou();
@@ -498,7 +659,7 @@ export function criaEstrada(X) {
       if (v >= 1) {
         ((fim = 1), (on = 0), ef('moeda'));
         e('bfv').textContent = '0,00 mg/L';
-        e('bft').textContent = '\u201CZerado. Muito bem. Vou s\u00f3 dar uma volta no caminh\u00e3o.\u201D';
+        e('bft').textContent = fimB ? 'O aparelho apitou.' : '\u201CZerado. Muito bem. Vou s\u00f3 dar uma volta no caminh\u00e3o.\u201D';
         setTimeout(() => e('bfs') && (b.textContent = 'Continuar'), 350);
       }
     }, 50);
@@ -522,7 +683,7 @@ export function criaEstrada(X) {
     t0 && (X.S.prf = 1);
     po.st = 3;
     X.pausa(1);
-    topo(po.mv ? 'Blitz da PRF' : 'Base da PRF', c.nome, null);
+    topo(po.mv ? TIPO[po.tp].n : 'Base da PRF', c.nome, null);
     folha(
       `<h2>${t ? `Multa de ${din(t)}` : av1 ? 'Só advertência desta vez' : 'Tudo em ordem'}</h2>${it.map(i => `<div class="ln"><span>${i[0]}</span><b class="${i[2] ? 'no' : 'ok'}">${i[1]}${i[2] && !av1 ? `, ${din(i[2])}` : ''}</b></div>`).join('')}<div class="pe"><button id="gp" class="p big w">${t ? 'Pagar e seguir' : 'Seguir viagem'}</button></div>`,
     );
@@ -574,15 +735,15 @@ export function criaEstrada(X) {
         po.d = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1;
         [po.x, po.z] = W(po.k, BLZ_LAT * po.d);
         // mandam parar um em cada tres, na blitz e na base
-        if (R() < PARA) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz(po.mv ? 'Blitz! Encoste \u00e0 direita e pare perto do policial.' : 'PRF: encoste e pare embaixo da cobertura.', 7));
-        else ((po.st = 2), diz(po.mv ? 'Blitz: o policial fez sinal para seguir. Passe devagar.' : `Base da PRF à frente. O limite é ${LIMITE} km/h.`, 4));
+        if (R() < PARA) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz(po.mv ? TIPO[po.tp].d : 'PRF: encoste e pare embaixo da cobertura.', 7));
+        else ((po.st = 2), diz(po.mv ? pick_(['O policial fez sinal para seguir. Passe devagar.', 'Pararam o carro da frente. Pode seguir, devagar.', 'O policial reconheceu o caminhão e acenou. Siga devagar.', 'A blitz está cheia e mandaram você passar. Devagar.']) : `Base da PRF à frente. O limite é ${LIMITE} km/h.`, 4));
       }
       if (po.st > 0 && po.st < 3 && d < 90 && Math.abs(p.v) * 3.6 > LIMITE + 7 && !po.vel) {
         po.vel = Math.round(Math.abs(p.v) * 3.6);
         po.st == 2 && (ef('erro'), diz(`Radar: ${po.vel} km/h. Multa de ${din(cobra(195, 'mu'))}.`, 5));
       }
       if (po.st == 1) {
-        av = po.mv ? 'Blitz: encoste \u00e0 direita' : 'Encoste na base da PRF';
+        av = po.mv ? TIPO[po.tp].n + ': encoste à direita' : 'Encoste na base da PRF';
         if (d < 26 && Math.abs(p.v) < 0.7) return { t: 'Falar com o policial', f: abordagem };
         if (d > 45 && ind < 0) ((po.st = 3), ef('erro'), diz(`Você furou a fiscalização. Multa de ${din(cobra(585, 'mu'))}.`, 7));
       }
@@ -750,7 +911,7 @@ export function criaEstrada(X) {
   }
 
   /* ---------- revisão ---------- */
-  const perto = () => (nv() ? X.rua().LU.postos : ['posto0', 'posto1'].map(X.rua().ponto)).some(a => {
+  const perto = () => (nv() ? [...X.rua().LU.postos, ...X.rua().LU.borrs] : ['posto0', 'posto1'].map(X.rua().ponto)).some(a => {
     return hy(a.x - X.rua().pos.X, a.z - X.rua().pos.Z) < (nv() ? 44 : 32);
   });
   function revisao(sai, aviso = '') {
@@ -797,7 +958,7 @@ export function criaEstrada(X) {
     P.forEach((p, i) => {
       h['es' + i] = () => {
         if (!pode(X.S, p)) return diz(sem_(X.S, din), 5);
-        (cobra(p, 'ma'), poe[k](c, [1, 0.92, 0.6][i]), marcaPeca(c, k, G3[i][0], P[0]), X.atual(), X.guarda(), ef('torque'), revisao(sai, `<p><b>${nm}: feito.</b></p>`));
+        (cobra(p, 'ma'), k == 'pneu' && delete c.pnt, poe[k](c, [1, 0.92, 0.6][i]), marcaPeca(c, k, G3[i][0], P[0]), X.atual(), X.guarda(), ef('torque'), revisao(sai, `<p><b>${nm}: feito.</b></p>`));
       };
     });
     ev(h);
@@ -885,6 +1046,9 @@ export function criaEstrada(X) {
   return {
     m,
     poeEstado: (c, a, b) => ((rl(c).sus.pneu = a), (ch(c).lona = b), (fl(c).oleo.q = b)),
+    tab, cobra,
+    poePneu: poe.pneu,
+    trocaPneu: (c, q) => (poe.pneu(c, q), marcaPeca(c, 'pneu', '', 0)),
     estado: c => [pega.pneu(c), pega.lona(c), pega.oleo(c)],
     // caminhao da frota: gasto por viagem, precos e revisao
     roda(c, km, k = 1) {

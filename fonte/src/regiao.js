@@ -2434,8 +2434,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     GRU = [
       ['Principais', '#ffb38a', () => destinos().filter(d => !CID.includes(d.n))],
       ['Cidades', '#dfe4e8', () => destinos().filter(d => CID.includes(d.n))],
-      ['Empresas', '#ff7a3c', () => RO.F.filter(f => f.t > 4 && f.t != 14).map(lot)],
+      ['Empresas', '#ff7a3c', () => RO.F.filter(f => (f.t > 4 && f.t < 14) || f.t == 17).map(lot)],
       ['Postos', '#4fd07a', () => bombas()],
+      ['Borracharias', '#f4c81e', () => borrs()],
       ['Aviários', '#ffffff', () => RO.F.filter(f => f.t == 0).map(lot)],
       ['Suínos', '#ff9d8a', () => RO.F.filter(f => f.t == 1).map(lot)],
       ['Leite', '#8fd0ff', () => RO.F.filter(f => f.t == 2).map(lot)],
@@ -2727,8 +2728,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     ((j.fillStyle = '#fff'), j.fillRect(-4.5, -5, 6, 10), (j.fillStyle = '#1f9d55'), j.fillRect(-3.3, -3.6, 3.6, 3), (j.strokeStyle = '#fff'), (j.lineWidth = 1.3), j.beginPath(), j.moveTo(1.5, 0), j.lineTo(3.2, 0), j.lineTo(3.2, 3.6), j.lineTo(5, 3.6), j.lineTo(5, -2.2), j.lineTo(3, -4.4), j.stroke(), j.restore());
   }
   // postos de lote e o da cidade
-  let BOM = null;
-  const bombas = () => (BOM ||= [...RO.F.filter(f => f.t == 4).map(lot), ...destinos().filter(d => d.n == 'Posto').map(d => ({ n: 'Posto Lamonato', s: 'Conc\u00f3rdia', x: d.x, z: d.z, cx: d.x, cz: d.z }))]);
+  let BOM = null, BOR = null;
+  const borrs = () => (BOR ||= RO.F.filter(f => f.t == 15 || f.t == 16).map(f => (f.t == 16 ? { ...lot(f), n: 'Borracharia do Adelar', s: 'Atr\u00e1s do Posto S\u00e3o Jorge' } : lot(f))));
+  const bombas = () => (BOM ||= [...RO.F.filter(f => f.t == 4 || f.t == 16).map(lot), ...destinos().filter(d => d.n == 'Posto').map(d => ({ n: 'Posto Lamonato', s: 'Conc\u00f3rdia', x: d.x, z: d.z, cx: d.x, cz: d.z }))]);
   function seta(j, x, y, a, n, cor = '#fff') {
     (j.save(), j.translate(x, y), j.rotate(a), j.beginPath(), j.moveTo(0, -n), j.lineTo(n * 0.72, n * 0.8), j.lineTo(0, n * 0.42), j.lineTo(-n * 0.72, n * 0.8), j.closePath());
     ((j.fillStyle = cor), (j.lineJoin = 'round'), (j.strokeStyle = '#0a0f10'), (j.lineWidth = n * 0.3), j.stroke(), j.fill(), j.restore());
@@ -2800,7 +2802,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     set passagem(v) {
       par0 && (par0.visible = !v);
     },
-    postos: () => RO.F.filter(f => f.t == 4),
+    postos: () => RO.F.filter(f => f.t == 4 || f.t == 16),
     base: nossaB,
     rota,
     destinos,

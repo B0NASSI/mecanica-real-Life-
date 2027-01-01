@@ -1,4 +1,4 @@
-import { emS, BICA } from './planta.js';
+import { emS, BICA, DOCA } from './planta.js';
 import { VAGA } from './firmas.js';
 
 /* Lugares de carga e descarga do mapa novo. Todo nome comeca com "r:", e assim o jogo sabe em que
@@ -35,12 +35,17 @@ export function criaLugares(MR) {
         [px, pz] = RO.mundo(f, f.ac, -f.g);
       L.set(id, { x, z, r, n: f.t == 3 ? (/^Capela/.test(f.n) ? f.n : 'Comunidade ' + f.n) : f.n, li: f.li || '', mc: f.mc, terra: firma && f.t != 7 ? 0 : 1, nx: f.vx, nz: f.vz, fs: 5.2, px, pz, granja: f.t < 3 ? 1 : 0, ch: (MR.D.ch || [])[f.i] || 0 });
       (G[f.t] ||= []).push(id);
-      if (f.t == 4) for (const a of [-9, 0, 9]) for (const b of [1.4, 10.2, 19.4]) { const [X, Z] = RO.mundo(f, a, b); B.push({ x: X, z: Z }); }
+      if (f.t == 4 || f.t == 16) for (const a of f.t == 4 ? [-9, 0, 9] : [7, 16, 25]) for (const b of [1.4, 10.2, 19.4]) { const [X, Z] = RO.mundo(f, a, b); B.push({ x: X, z: Z }); }
     }
     const fixo = (id, n, p, r, mc, o) => L.set('r:' + id, { x: p[0], z: p[1], r, n, mc, li: '', terra: 0, ...o });
     // o GPS vai ate o portao; la dentro quem guia e a seta
     const PT = { px: emS(20, -50)[0], pz: emS(20, -50)[1] };
     fixo('exp', 'Expedição da Sadia', emS(232, 131), 19, 'S');
+    // encosta de ré: re = para onde a frente do caminhão olha
+    {
+      const a = emS(DOCA[1], 129), b = emS(DOCA[1], 130);
+      fixo('doca', "Doca da caixa d'água, Sadia", a, 6.5, 'S', { re: [b[0] - a[0], b[1] - a[1]] });
+    }
     fixo('aba', 'Abatedouro da Sadia', emS(262, -74), 24, 'S', PT);
     fixo('rs', 'Rações Sadia', emS(BICA.x[1], BICA.z), 13, 'S', PT);
     if (MR.D.fab) {
@@ -73,14 +78,14 @@ export function criaLugares(MR) {
         trigo: [g(6), c('rc')],
         farelo: [[...c('rc'), ...g(6)], [...c('rs', 'rs'), ...g(1)]],
         farinha: [g(12), RA],
-        osso: [[...c('aba'), ...g(5)], g(12)],
+        osso: [[...g(17, 17), ...g(5)], g(12)],
         morto: [g(1, 0), g(12)],
         marav: [g(7), g(0)],
         cama: [g(0), g(2, 3)],
         tora: [g(7), [...g(7), ...c('constr', 'cper')]],
-        cong: [c('exp'), [...merc, ...g(4, 11), ...c('hotel', 'hita')]],
+        cong: [c('exp', 'doca', 'doca'), [...merc, ...g(4, 11), ...c('hotel', 'hita')]],
         carne: [g(5), [...merc, ...g(4), ...c('hotel', 'hita')]],
-        embut: [c('exp'), [...merc, ...g(4, 11)]],
+        embut: [c('exp', 'doca'), [...merc, ...g(4, 11)]],
         geral: [[...g(11), ...c('luz')], [...c('scop', 'constr', 'agro', 'luz', 'prod', 'exp', 'cara', 'cper', 'aara', 'msea', 'mita'), ...g(10)]],
         adubo: [c('rc', 'agro', 'prod', 'cara', 'aara'), g(2, 3, 6)],
         calc: [c('rc', 'prod'), g(2, 3)],
@@ -143,7 +148,11 @@ export function criaLugares(MR) {
     },
     mesa: () => (monta() ? MESA : null),
     get postos() {
-      return monta() ? (G[4] || []).map(id => L.get(id)) : [];
+      return monta() ? [...(G[4] || []), ...(G[16] || [])].map(id => L.get(id)) : [];
+    },
+    // onde trocam pneu: as da beira da estrada e a do Adelar
+    get borrs() {
+      return monta() ? [...(G[15] || []), ...(G[16] || [])].map(id => ({ ...L.get(id), ad: (G[16] || []).includes(id) ? 1 : 0 })) : [];
     },
     get bombas() {
       return monta() ? B : [];

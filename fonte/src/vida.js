@@ -85,6 +85,7 @@ import { EMP } from './empresa.js';
 import { criaFrota } from './frota.js';
 import { criaBanco, bolso, pode } from './banco.js';
 import { fl } from './mecanica.js';
+import { criaPneus } from './pneus.js';
 export function criaVida(X) {
   let vez = null;
   const { folha, topo, ev, diz, din, nb, ef, cria, rua } = X,
@@ -310,7 +311,7 @@ export function criaVida(X) {
     const nota = V.n ? nb(V.est / V.n) : 'novo',
       cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : V.n ? 'quitada' : 'nenhuma'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
       camb = X.cambio(),
-      tCam = `<div class="sec">${c.nome}</div><button class="it" id="vrv"><div><b>Revis\xE3o</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button>${mecanico(na)}<button class="it" id="vcb"><div><b>C\xE2mbio ${['autom\xE1tico', 'manual', 'manual com embreagem'][camb]}</b><small>${['As marchas passam sozinhas. Toque para mudar', 'Voc\xEA passa as marchas. No teclado: Shift sobe, Z desce', 'Voc\xEA passa as marchas e pisa na embreagem. No teclado ela \xE9 autom\xE1tica'][camb]}</small></div></button>${na ? '' : '<button class="it" id="vvi"><div><b>Personalizar</b><small>Cor, faixa, para-choque, luzes, antena e frase</small></div></button>'}${na ? '<p>Para personalizar, trocar de caminh\xE3o, de carroceria ou chamar o mec\xE2nico, pare e saia do caminh\xE3o.</p>' : !V.at ? `<button class="it" id="vl"><div><b>Trocar de caminh\xE3o</b><small>Vai at\xE9 a revenda</small></div></button>${k.cav || k.b ? '' : `<div class="sec">Trocar a carroceria</div>${CARR.map((q, i) => (i == (c.gr || 0) ? '' : `<button class="it" id="vc${i}"><div><b>${q.t}</b><small>${q.d}</small></div><b>${din(TROCA)}</b></button>`)).join('')}`}` : ''}`,
+      tCam = `<div class="sec">${c.nome}</div><button class="it" id="vrv"><div><b>Revis\xE3o</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button><button class="it" id="vpn"><div><b>Pneus da sede</b><small>${(V.pn || []).length ? `${V.pn.length} guardado${V.pn.length > 1 ? 's' : ''}` : V.enc ? 'Encomenda a caminho' : 'Encomende do Paraguai com o Zucchi'}</small></div></button>${mecanico(na)}<button class="it" id="vcb"><div><b>C\xE2mbio ${['autom\xE1tico', 'manual', 'manual com embreagem'][camb]}</b><small>${['As marchas passam sozinhas. Toque para mudar', 'Voc\xEA passa as marchas. No teclado: Shift sobe, Z desce', 'Voc\xEA passa as marchas e pisa na embreagem. No teclado ela \xE9 autom\xE1tica'][camb]}</small></div></button>${na ? '' : '<button class="it" id="vvi"><div><b>Personalizar</b><small>Cor, faixa, para-choque, luzes, antena e frase</small></div></button>'}${na ? '<p>Para personalizar, trocar de caminh\xE3o, de carroceria ou chamar o mec\xE2nico, pare e saia do caminh\xE3o.</p>' : !V.at ? `<button class="it" id="vl"><div><b>Trocar de caminh\xE3o</b><small>Vai at\xE9 a revenda</small></div></button>${k.cav || k.b ? '' : `<div class="sec">Trocar a carroceria</div>${CARR.map((q, i) => (i == (c.gr || 0) ? '' : `<button class="it" id="vc${i}"><div><b>${q.t}</b><small>${q.d}</small></div><b>${din(TROCA)}</b></button>`)).join('')}`}` : ''}`,
       tEmp = `<div class="sec">${esc(EMP.n)}</div>${cab}${V.div > 0 ? `<button class="it" id="vq"><div><b>Adiantar uma parcela</b></div><b>${din(Math.min(V.parc, V.div))}</b></button>` : ''}<button class="it" id="vmk"><div><b>Empresa: ${V.emp == 'coperdia' ? 'Cop\xE9rdia' : 'Sadia'}</b><small>${naSede(na) ? `Toque para trocar para a ${V.emp == 'coperdia' ? 'Sadia' : 'Cop\xE9rdia'}. Muda a marca do graneleiro e os fretes de ra\xE7\xE3o` : 'Para trocar de empresa, guarde o caminh\xE3o na sede'}</small></div></button><button class="it" id="vem"><div><b>Nome e logo</b><small>Personalize a sua transportadora</small></div></button>${BC.botao()}${FR.html(na)}${compra(na)}`,
       // o caminhao nao liga: avisa antes dos fretes e mostra a saida
       pres = !na && sem() && X.impede(c) ? `<p><b>O caminh\xE3o n\xE3o sai do lugar.</b> ${X.impede(c)}</p>${volta_(na)}` : '',
@@ -325,6 +326,7 @@ export function criaVida(X) {
         amg: () => X.sala.tela(() => tela()),
         vrv: () => X.estrada.revisao(() => tela()),
         vbk: () => BC.tela(() => tela()),
+        vpn: () => PN.guardados(naSede(na), () => tela()),
         vmk() {
           if (!naSede(na)) return diz('A troca de empresa \xE9 na sede, na Rua Dr. Maruri. Guarde o caminh\xE3o no galp\xE3o.', 5);
           if (V.at) return diz('Termine o frete antes de trocar de empresa.', 4);
@@ -378,6 +380,7 @@ export function criaVida(X) {
   }
   /* ---------- frota ---------- */
   const BC = criaBanco({ folha, topo, ev, diz, din, ef, guarda: () => X.guarda(), grana: () => X.grana(), get S() { return X.S; } });
+  const PN = criaPneus({ folha, topo, ev, diz, din, ef, guarda: () => X.guarda(), get S() { return X.S; }, get C() { return X.C; }, get estrada() { return X.estrada; } });
   const FR = criaFrota({
     folha, topo, ev, diz, din, nb, ef, rua, pt, CG, T, saude, conserto,
     esc: t => esc(t),
@@ -530,7 +533,7 @@ export function criaVida(X) {
         ((V.div += j), (div = `<p><b>Faltou dinheiro para a parcela.</b> Entrou ${din(j)} de juros na d\xEDvida.</p>`));
       }
     }
-    div += BC.cobra();
+    div += BC.cobra() + PN.chega();
     const ct = X.estrada.fechaFrete(o, paga);
     const lib = Object.keys(T).find(m => T[m].n == V.n);
     (X.guarda(), X.grana(), ef('moeda'));
@@ -729,6 +732,8 @@ export function criaVida(X) {
         porta(x, z) {
           const b = rua().base();
           if (b && rua().MR.roca.em(x, z) == b.f) return rua().pos.km > 60 ? { t: 'Guardar no galp\xE3o', f: () => X.sairPara(() => {}) } : null;
+          const o = LU().borrs.find(q => Math.hypot(x - q.x, z - q.z) < q.r);
+          if (o) return { t: o.ad ? 'Falar com o Adelar' : 'Parar na borracharia', f: () => (X.pausa(1), PN.loja(o.ad ? 'Borracharia do Adelar' : o.n, o.ad, fechaRua)) };
           const p = pt('r:rev');
           if (Math.hypot(x - p.x, z - p.z) > p.r) return null;
           return { t: 'Entrar na revenda', f: () => (X.S.vida.at ? diz('Entregue a carga antes de negociar o caminh\xE3o.', 4) : X.sairPara(() => revenda())) };

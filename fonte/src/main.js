@@ -11,6 +11,7 @@ import { criaVida } from './vida.js';
 import { criaAla, criaRuaFrente, PORTA_A } from './ala.js';
 import { cargaAberta } from './carga.js';
 import { criaEstrada, dura, marcaPeca } from './estrada.js';
+import { pnt } from './pneus.js';
 import { MARCA, vesteMarca } from './conjunto.js';
 import { LIM, pode, sem_ } from './banco.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
@@ -4472,7 +4473,7 @@ function ruaJa(t, e) {
             quica: Object.values(r.e).some(f => f.mola < 0.5 || f.bal < 0.5) ? 0.9 : 0.15,
             emb: 1,
           }
-        : pistaMec(C, V);
+        : Object.defineProperty(pistaMec(C, V), 'ch', { get: () => pnt(C).ch });
   ruaFrente.visible = !1;
   k_Oc.entra({
     car: s,
@@ -5412,6 +5413,14 @@ let VIDA = criaVida({
   get estrada() { return ESTR; },
 });
 let ESTR = criaEstrada({
+  // nomes do frete para a conversa da blitz: o certo e dois ou tres errados
+  nomes(f) {
+    const CG = VIDA.CG, n = i => (k_Oc.LU.ponto(i) || {}).n, mix = l => l.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]),
+      ou = (certo, L) => mix([...new Set(L)].filter(q => q && q != certo)).slice(0, 3), ids = k_Oc.LU.ids;
+    if (!CG[f.c] || !n(f.a) || !n(f.b)) return null;
+    const a = n(f.a), b = n(f.b);
+    return { c: CG[f.c].n, oc: ou(CG[f.c].n, Object.values(CG).map(g => g.n)), a, oa: ou(a, [b, ...ids.map(n)]), b, ob: ou(b, [a, ...ids.map(n)]) };
+  },
   folha, topo, ev, diz, din, nb, ef, tex, guarda,
   rua: () => k_Oc,
   naRua: () => mode == 'rua',
