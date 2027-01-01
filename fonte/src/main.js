@@ -11,6 +11,7 @@ import { criaVida } from './vida.js';
 import { criaAla, criaRuaFrente, PORTA_A } from './ala.js';
 import { cargaAberta } from './carga.js';
 import { criaEstrada, dura, marcaPeca } from './estrada.js';
+import { MARCA } from './conjunto.js';
 import { LIM, pode, sem_ } from './banco.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
@@ -994,11 +995,12 @@ function cor(c) {
 }
 function poe(c) {
   if ((tiraCarro(), (C = c), !c)) return;
+  MARCA.m = (S && S.vida && S.vida.emp) || 'sadia';
   if (
     ((mat = L.material(c.cor)),
     c.corNova && mat.userData.nova.value.set(c.corNova),
     (car = c.cjt ? PATIO.corpo(c, mat) : buildCar(c.mod, { paint: mat })),
-    (c.gr || (c.gr === 0 && c.mod == 'p93t')) && (k__1(car, tex, 1, c.gr), car.traverse(o => o.isMesh && !o.visible && (o.userData.oc = 1))),
+    (c.gr || (c.gr === 0 && c.mod == 'p93t')) && (k__1(car, tex, 1, c.gr, MARCA.m), car.traverse(o => o.isMesh && !o.visible && (o.userData.oc = 1))),
     car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && /^(frango|pinto|ovos)$/.test(S.vida.at.c) ? 1 : 0),
     S && S.vida && S.vida.at && S.vida.at.st && c.dono == 'meu' && cargaAberta(car, c.mod, S.vida.at.c, 1, tex),
     car.userData.setCor && car.userData.setCor(c.corNova || c.cor),

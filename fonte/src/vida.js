@@ -137,7 +137,9 @@ export function criaVida(X) {
       k = cam();
     let a, b;
     // sorteia de onde sai e depois um destino que combine, de preferencia a mais de 700 m
-    const [de, pa] = listas(key);
+    let [de, pa] = listas(key);
+    // racao a granel sai da empresa escolhida na sede
+    key == 'racao' && (de = de.filter(q => (pt(q).mc == 'C') == (X.S.vida.emp == 'coperdia')));
     if (!de.length || !pa.length) return null;
     const pt_ = de.filter(q => LU().perto(onde, pt(q)) < 7e3),
       dd = pt_.length ? pt_ : de;
@@ -214,6 +216,7 @@ export function criaVida(X) {
       x && ((x.off = {}), (x.aberto = 0), x.vazio && ((x.vazio = 0), (x.oleo = 1)));
       return n;
     },
+    naSede = na => !na && !(sem() && (X.S.vida.posR || X.S.vida.box)),
     // parado no portao da mecanica
     noBox = () => { const p = X.S.vida.posR; return !!X.S.vida.box || (!!p && Math.hypot(p[0] - 17, p[1]) < 85); },
     GUI = 180,
@@ -308,7 +311,7 @@ export function criaVida(X) {
       cab = `<div class="bl"><div class="ln"><span>${V.div > 0 ? `Parcela de ${din(Math.min(V.parc, V.div))}` : 'D\xEDvida'}</span><b>${V.div > 0 ? (V.ate == 1 ? 'no pr\xF3ximo frete' : `em ${V.ate} fretes`) : V.n ? 'quitada' : 'nenhuma'}</b></div><div class="ln"><span>${V.n} ${V.n == 1 ? 'frete feito' : 'fretes feitos'}</span><b>${V.n ? 'nota ' + nota : 'sem nota ainda'}</b></div></div>`,
       camb = X.cambio(),
       tCam = `<div class="sec">${c.nome}</div><button class="it" id="vrv"><div><b>Revis\xE3o</b><small>Pneu ${pct(0)}, lona ${pct(1)}, \xF3leo ${pct(2)}</small></div></button>${mecanico(na)}<button class="it" id="vcb"><div><b>C\xE2mbio ${['autom\xE1tico', 'manual', 'manual com embreagem'][camb]}</b><small>${['As marchas passam sozinhas. Toque para mudar', 'Voc\xEA passa as marchas. No teclado: Shift sobe, Z desce', 'Voc\xEA passa as marchas e pisa na embreagem. No teclado ela \xE9 autom\xE1tica'][camb]}</small></div></button>${na ? '' : '<button class="it" id="vvi"><div><b>Personalizar</b><small>Cor, faixa, para-choque, luzes, antena e frase</small></div></button>'}${na ? '<p>Para personalizar, trocar de caminh\xE3o, de carroceria ou chamar o mec\xE2nico, pare e saia do caminh\xE3o.</p>' : !V.at ? `<button class="it" id="vl"><div><b>Trocar de caminh\xE3o</b><small>Vai at\xE9 a revenda</small></div></button>${k.cav || k.b ? '' : `<div class="sec">Trocar a carroceria</div>${CARR.map((q, i) => (i == (c.gr || 0) ? '' : `<button class="it" id="vc${i}"><div><b>${q.t}</b><small>${q.d}</small></div><b>${din(TROCA)}</b></button>`)).join('')}`}` : ''}`,
-      tEmp = `<div class="sec">${esc(EMP.n)}</div>${cab}${V.div > 0 ? `<button class="it" id="vq"><div><b>Adiantar uma parcela</b></div><b>${din(Math.min(V.parc, V.div))}</b></button>` : ''}<button class="it" id="vem"><div><b>Nome e logo</b><small>Personalize a sua transportadora</small></div></button>${BC.botao()}${FR.html(na)}${compra(na)}`,
+      tEmp = `<div class="sec">${esc(EMP.n)}</div>${cab}${V.div > 0 ? `<button class="it" id="vq"><div><b>Adiantar uma parcela</b></div><b>${din(Math.min(V.parc, V.div))}</b></button>` : ''}<button class="it" id="vmk"><div><b>Empresa: ${V.emp == 'coperdia' ? 'Cop\xE9rdia' : 'Sadia'}</b><small>${naSede(na) ? `Toque para trocar para a ${V.emp == 'coperdia' ? 'Sadia' : 'Cop\xE9rdia'}. Muda a marca do graneleiro e os fretes de ra\xE7\xE3o` : 'Para trocar de empresa, guarde o caminh\xE3o na sede'}</small></div></button><button class="it" id="vem"><div><b>Nome e logo</b><small>Personalize a sua transportadora</small></div></button>${BC.botao()}${FR.html(na)}${compra(na)}`,
       // o caminhao nao liga: avisa antes dos fretes e mostra a saida
       pres = !na && sem() && X.impede(c) ? `<p><b>O caminh\xE3o n\xE3o sai do lugar.</b> ${X.impede(c)}</p>${volta_(na)}` : '',
       comum = {
@@ -322,6 +325,12 @@ export function criaVida(X) {
         amg: () => X.sala.tela(() => tela()),
         vrv: () => X.estrada.revisao(() => tela()),
         vbk: () => BC.tela(() => tela()),
+        vmk() {
+          if (!naSede(na)) return diz('A troca de empresa \xE9 na sede, na Rua Dr. Maruri. Guarde o caminh\xE3o no galp\xE3o.', 5);
+          if (V.at) return diz('Termine o frete antes de trocar de empresa.', 4);
+          ((V.emp = V.emp == 'coperdia' ? 'sadia' : 'coperdia'), (V.of = []), X.poe(X.C), X.guarda(), ef('torque'));
+          tela(`<p><b>Agora voc\xEA puxa ra\xE7\xE3o para a ${V.emp == 'coperdia' ? 'Cop\xE9rdia' : 'Sadia'}.</b></p>`);
+        },
         vem: () => X.empresa(() => tela()),
         vcb: () => (X.trocaCambio(), tela()),
         vvi: () => X.visual(() => tela()),

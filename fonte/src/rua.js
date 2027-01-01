@@ -12,7 +12,7 @@ import { ABERTA, cargaAberta } from './carga.js';
 import { medePorta, adesivo } from './empresa.js';
 import { criaMolas, irregular, rodaNoChao, rodaVolta, limiteTomba } from './molas.js';
 import { enfeita, frase, destaca } from './visual.js';
-import { criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
+import { MARCA, criaCarreta, k_eA, k_J2, k_x1, criaGuincho, k__1 } from './conjunto.js';
 import { prende, semToque, CAMBIO, LIQ } from './pista.js';
 import { criaTrem } from './trem.js';
 import { criaLinhas, morro, REGIAO } from './linhas.js';
@@ -2697,21 +2697,21 @@ let OUTROS = null,
 const mFR = new Map();
 function moldeFrota(c, cr, cg, tex) {
   const cav = /^(fnm210|p93c|jacare|s113)$/.test(c.mod),
-    k = [c.id, c.mod, c.gr || 0, c.corNova || c.cor, cav ? cr : cg, JSON.stringify(c.vis || 0)].join();
+    k = [c.id, c.mod, c.gr || 0, c.corNova || c.cor, cav ? cr : cg, MARCA.m, JSON.stringify(c.vis || 0)].join();
   if (mFR.has(k)) return mFR.get(k);
   mFR.size > 5 && mFR.delete(mFR.keys().next().value);
   let M = null;
   try {
     const me = cav ? k_x1(c.mod, c.corNova || c.cor) : k_J2(c.mod, c.corNova || c.cor),
       F = me.userData;
-    !cav && (c.gr || c.mod == 'p93t') && k__1(me, tex, 0, c.gr || 0);
+    !cav && (c.gr || c.mod == 'p93t') && k__1(me, tex, 0, c.gr || 0, MARCA.m);
     !cav && cg && ABERTA[c.mod] && cargaAberta(me, c.mod, cg, 1, tex);
     medePorta(me);
     c.vis && enfeita(me, c.vis, cav);
     const luz = pontosLuz(me), I = [];
     let L = F.length, cx = 0, u = me;
     if (cav && cr) {
-      const U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0 }),
+      const U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0, mc: MARCA.m }),
         V = { s113: 1.95, p93c: 1.88 }[c.mod] || 1.72;
       c.vis && c.vis.s && frase(U, c.vis.s);
       ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0));
@@ -4525,7 +4525,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       ((oe.k.m = oe.k.m0 + pesoMais(Ce, tt)), J && J.peso());
       oe.vida.cav || tiraCarreta();
       if (!oe.vida.cav || vCr) return aVista(Ce.c) && caixas(tt);
-      ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0 })), (vCr.userData.din = 1), i.add(vCr));
+      ((vCr = criaCarreta(oe.vida.cg(Ce).cr, { tex: e, fr: 'rodo', liv: 0, mc: MARCA.m })), (vCr.userData.din = 1), i.add(vCr));
       oe.c.vis && oe.c.vis.s && frase(vCr, oe.c.vis.s);
       ((oe.carreta = vCr), (oe.engate = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 }[oe.c.mod] || -1.72), (et = 10.05), (Qe = $));
       caixas(tt);

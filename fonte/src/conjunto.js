@@ -472,7 +472,7 @@ function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
   for (const g of [-0.62, -0.52, -0.42]) e.osso([A + 0.05, i + 1, g], [A - 0.02, i + 1.14, g], 0.012, pt, 0.012);
   // mangueiras com barriga
   for (const g of [0, 0.07]) {
-    const v = [[A + 0.3, i + 2.75, -0.2 - g], [A + 0.12, i + 2.1, -0.34 - g], [A + 0.05, i + 1.5, -0.42 - g], [A + 0.1, i + 1, -0.5 - g]];
+    const v = [[A + 0.3, i + 2.75, -0.18 - g], [A + 0.1, i + 2.1, -0.2 - g / 2], [A + 0.08, i + 1.3, -0.22 - g / 2], [A + 0.1, i + 1, -0.5 - g]];
     for (let k = 0; k < 3; k++) e.osso(v[k], v[k + 1], 0.014, pt, 0.014);
   }
   const x = new THREE.Group(),
@@ -545,6 +545,14 @@ function faixaBau(t, e, n, a, i, r, o = 3.9, mc = 'coperdia') {
       const b = new THREE.Mesh(new THREE.PlaneGeometry(h, 0.86), mt[g > 0 ? 0 : 1]);
       (b.position.set(p, i + (y2 + y3) / 2, g * (z2 + 0.006)), (b.rotation.y = g > 0 ? 0 : k_Kn), t.add(b));
     }
+  }
+  // a mesma marca atras, na faixa de cima, pequena, entre a coluna e a escada
+  if (r) {
+    const b = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.5, 0.245),
+      new THREE.MeshStandardMaterial({ roughness: 0.6, polygonOffset: !0, polygonOffsetFactor: -1, map: r(512, 251, (q, w, H) => ((q.fillStyle = br), q.fillRect(0, 0, w, H), (mc == 'sadia' ? cabeSadia : cabeCop)(q, w / 2, H / 2, w * 0.96, H * 0.96))) }),
+    );
+    (b.position.set(f - 0.008, i + y3 - 0.22, 0.53), (b.rotation.y = -k_Kn / 2), t.add(b));
   }
   return c;
 }
@@ -634,7 +642,9 @@ function medeEixos(t) {
     (A.setIndex(m), (c.geometry = A));
   });
 }
-function k__1(t, e, n, gr = 1) {
+// empresa para quem o jogador puxa racao: a marca vai nos lados e atras do graneleiro
+const MARCA = { m: 'sadia' };
+function k__1(t, e, n, gr = 1, mc = 'sadia') {
   let a = k_KS[t.userData.id],
     p9 = t.userData.id == 'p93t';
   p9 && ((a = [...a]), (a[2] = t.userData.XC - 0.22));
@@ -648,11 +658,11 @@ function k__1(t, e, n, gr = 1) {
     for (let c of [-0.43, 0.43]) i.cx(o, 0.16, 0.1, '#2a2f33', s, a[3] - 0.05, c);
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
-  gr == 0 ? k_YI(i, a[1], a[2], a[3]) : gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, p9 ? 4.45 : 3.9, p9 ? 'coperdia' : 'sadia'));
+  gr == 0 ? k_YI(i, a[1], a[2], a[3]) : gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, p9 ? 4.45 : 3.9, mc));
   let r = i.fim({ roughness: 0.6 });
   return (t.add(r), t);
 }
-function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0 }) {
+function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0, mc = 'coperdia' }) {
   let i = new THREE.Group(),
     r = (i.userData = { tipo: t, est: {} }),
     o = criaMalha(),
@@ -749,7 +759,7 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0 }) {
       x.setX(M, x.getX(M) * (1 + Math.cos(y * 6.35) * 0.006));
     }
     (_.rotateZ(k_Kn / 2), _.rotateX(-k_Kn / 2), _.rotateX(k_Kn / 2), _.computeVertexNormals(), (r.lonaG = _));
-  } else if (t == 'racao') r.lg = faixaBau(i, o, k_pa, k_mi, p, e);
+  } else if (t == 'racao') r.lg = faixaBau(i, o, k_pa, k_mi, p, e, void 0, mc);
   else if (t == 'frango') frangueira(i, o, k_pa, k_mi, p, e);
   else if (t == 'porc') {
     let b = '#8e9498',
@@ -1172,4 +1182,4 @@ let k_vl = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72 };
 let k_E1 = [-6.4, -1.2];
 let k_Kr = [-64.3, -9.4, -41.2, 11.7];
 
-export { k_l6, k__1, k_ci, k_Sn, k_eA, k_J2, k_gi, k_M1, k_yv, k_on, k_KI, criaCarreta, k_x1, k_vl, k_gr, k_QI, k_fs, k_E1, k_Kr, criaGuincho };
+export { MARCA, k_l6, k__1, k_ci, k_Sn, k_eA, k_J2, k_gi, k_M1, k_yv, k_on, k_KI, criaCarreta, k_x1, k_vl, k_gr, k_QI, k_fs, k_E1, k_Kr, criaGuincho };

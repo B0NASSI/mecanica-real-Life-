@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { NUVEM } from './nuvem.js';
 import { codigo, doCodigo, medePorta, adesivo } from './empresa.js';
 import { pontosLuz } from './luzes.js';
-import { criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
+import { MARCA, criaCarreta, k_J2, k_x1, k__1 } from './conjunto.js';
 import { juntaPorMaterial } from './rua.js';
 import { criaPx } from './px.js';
 import { enfeita, frase, destaca, visCod, visLe } from './visual.js';
@@ -116,7 +116,8 @@ export function criaSala(X) {
       n: nome() || 'Motorista',
       m: (X.naRua() && X.carro() && X.carro().mod) || (c && c.mod) || 'm1113b',
       // as regras do banco so aceitam de 0 a 2: a carroceria 3 (climatizado) viaja como 1.5
-      g: c && c.gr == 3 ? 1.5 : (c && c.gr) || 0,
+      // e quem puxa para a Coperdia soma 0,25 no graneleiro e no cavalo
+      g: c && c.gr == 3 ? 1.5 : ((c && c.gr) || 0) + (c && (c.gr || 0) < 2 && S.vida && MARCA.m != 'sadia' ? 0.25 : 0),
       c: /^#[0-9a-f]{6}$/i.test((c && (c.corNova || c.cor)) || '') ? c.corNova || c.cor : '#6fa9c4',
       t: (X.naRua() && car && car.userData.tipo) || '',
       q: at && at.st ? 1 : 0,
@@ -164,7 +165,7 @@ export function criaSala(X) {
           if (!g || typeof i.n != 'string') return;
           const novo = !g.i,
             fv = g.i ? g.i.f : '';
-          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '').split(',').slice(0, 3).join().replace(/^,+$/, ''), e: String(i.f || '').split(',').slice(3).join() };
+          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, mk: i.g % 1 == 0.25 ? 'coperdia' : 'sadia', c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '').split(',').slice(0, 3).join().replace(/^,+$/, ''), e: String(i.f || '').split(',').slice(3).join() };
           g.e != g.i.e && ((g.e = g.i.e), pinta(g));
           if (g.i.f != fv) {
             // guarda o que acabou de entregar, para o premio de quem chega junto
@@ -288,18 +289,19 @@ export function criaSala(X) {
     return { G, frg: u.frg, h: u.height || 3.2, len: u.length || 7, luz };
   }
   // o cavalo ou caminhao e, se tiver, a carreta: [chave, como fazer]
+  const marcaDe = i => i.mk || 'sadia';
   const pecas = (i, en, ec = '') => [
     [
-      [i.m, i.g, i.c, i.t ? 1 : 0, ec].join(),
+      [i.m, i.g, i.mk, i.c, i.t ? 1 : 0, ec].join(),
       () => {
         const m = i.m == 'm1113' && i.t ? k_x1(i.m, i.c) : k_J2(X.tem(i.m) ? i.m : 'm1113b', i.c);
-        (i.g || i.m == 'p93t') && k__1(m, X.tex, 0, i.g || 0);
+        (i.g || i.m == 'p93t') && k__1(m, X.tex, 0, i.g || 0, marcaDe(i));
         medePorta(m);
         en && enfeita(m, en, !!i.t);
         return m;
       },
     ],
-    ...(i.t ? [['c' + i.t + ((en && en.s) || ''), () => { const u = criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0 }); en && en.s && frase(u, en.s); return u; }]] : []),
+    ...(i.t ? [['c' + i.t + marcaDe(i) + ((en && en.s) || ''), () => { const u = criaCarreta(i.t, { tex: X.tex, fr: 'rodo', liv: 0, mc: marcaDe(i) }); en && en.s && frase(u, en.s); return u; }]] : []),
   ];
   const feita = ([k, f]) => pronto.get(k) || (pronto.set(k, funde(f())), pronto.get(k));
   function usa(q) {
@@ -335,7 +337,7 @@ export function criaSala(X) {
   const ENG = { jacare: -1.72, s113: -1.95, fnm210: -1.72, m1113: -1.72, p93c: -1.88 };
   function monta(g) {
     const i = g.i,
-      ch = [i.m, i.g, i.c, i.t, g.ec || ''].join();
+      ch = [i.m, i.g, i.mk, i.c, i.t, g.ec || ''].join();
     if (g.ch != ch) {
       some(g);
       g.ch = ch;
