@@ -125,6 +125,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     return { ...a, p, e: E };
   }
   function monta(a, d) {
+    montaRios(a);
     a = suaviza(a);
     H = new Float32Array(d.length);
     for (let j = 0, k = 0; j < a.nz; j++) for (let i = 0, s = 0; i < a.nx; i++, k++) H[k] = (s = (s + d[k]) << 16 >> 16) / 20;
@@ -456,7 +457,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
             if (u > 46) continue;
             const h = P[s.r.ids[s.i] * 3 + 2] * (1 - t) + P[s.r.ids[s.i + 1] * 3 + 2] * t;
             u < alc && h < S.m && (S.m = h);
-            if (s.p && (h > yv + 2.6 || d > s.r.w + 0.6)) continue;
+            if (s.p && (h > yv + 2.6 || d > s.r.w + (s.r.t ? 1.7 : 0.6))) continue;
             // passou da ponta da rua: perde a vez aos poucos
             const o_ = (t == 0 && s.i == 0) || (t == 1 && s.i == s.r.ids.length - 2) ? Math.abs(((x - s.x) * ex + (z - s.z) * ez) / Math.sqrt(ex * ex + ez * ez || 1) - t * Math.sqrt(ex * ex + ez * ez)) : 0;
             // quem esta mais no meio manda; ponta de trecho emendado quase nao conta
@@ -474,6 +475,35 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     S.h = W ? Hh / W : 0;
     return S;
   }
+  // rios do interior: linha com a altura da agua. Devolve distancia, altura e meia largura
+  const RIOS = [],
+    celR = new Map(),
+    Q_ = { d: 99, y: 0, w: 0 };
+  function montaRios(a) {
+    for (const [hw, nm, l, no] of a.r || []) {
+      const p = [];
+      for (let i = 0; i < l.length; i += 3) p.push([l[i] / 10, l[i + 1] / 10, l[i + 2] / 100]);
+      const r = { w: hw / 10 - 1.1, n: nm < 0 ? '' : a.n[nm], p, no };
+      RIOS.push(r);
+      for (let i = 0; i + 1 < p.length; i++) {
+        const [x, z] = p[i], [X, Z] = p[i + 1], s = { r, i };
+        for (let u = Math.floor((Math.min(x, X) - 34) / CE); u <= Math.floor((Math.max(x, X) + 34) / CE); u++)
+          for (let v = Math.floor((Math.min(z, Z) - 34) / CE); v <= Math.floor((Math.max(z, Z) + 34) / CE); v++) { const k = u * 4096 + v; (celR.get(k) || celR.set(k, []).get(k)).push(s); }
+      }
+    }
+  }
+  // na ponta o rio afina e some no mato
+  const afina = (r, c) => sv(Math.min(c, r.p.length - 1 - c) / 2.5);
+  function rio(x, z) {
+    Q_.d = 99;
+    for (const { r, i } of celR.get(Math.floor(x / CE) * 4096 + Math.floor(z / CE)) || []) {
+      const a = r.p[i], b = r.p[i + 1], ex = b[0] - a[0], ez = b[1] - a[1],
+        t = lim(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1),
+        d = hy(x - a[0] - ex * t, z - a[1] - ez * t);
+      d < Q_.d && ((Q_.d = d), (Q_.y = a[2] + (b[2] - a[2]) * t), (Q_.w = r.w * afina(r, i + t)));
+    }
+    return Q_;
+  }
   const lote = (x, z) => hy(Math.max(LOTE[0] - x, 0, x - LOTE[1]), Math.max(LOTE[2] - z, 0, z - LOTE[3]));
   let NIV = null; // nivel dos lagos do parque
   function chao(x, z, ponte) {
@@ -482,6 +512,17 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     if (q.b) {
       const c = q.b.r.k > 0 && cidade(x, z) ? 2.4 : 1.6;
       n = q.u <= c ? q.h : q.h + (n - q.h) * sv((q.u - c) / Math.min(44, 11 + Math.abs(n - q.h) * 2.2));
+    }
+    // leito do rio; em cima da ponte quem manda e a pista
+    if (celR.size && !(q.b && q.b.p)) {
+      const k = rio(x, z);
+      if (k.d < 40 && k.w > 0.6) {
+        const f = k.y - 1.5;
+        if (n > f) {
+          const b = 4 + (Math.min(22, Math.max(4, (n - k.y) * 1.5)) - 4) * (q.b ? sv((q.u - 2) / 14) : 1);
+          n = f + (n - f) * sv((k.d - k.w - 0.6) / b);
+        }
+      }
     }
     const lg = NIV && lagoS(x, z);
     lg && (n = Math.min(n, NIV[lg - 1] - 1.6));
@@ -721,6 +762,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
   // cor do terreno: pasto, lavoura, terra roxa, mato
   const CORES = [['#6f8a42', 5], ['#7f9448', 3], ['#5d7a34', 3], ['#9a8b4a', 2], ['#8a5a36', 1]].flatMap(([c, n]) => Array(n).fill(cor(c))),
     MATO = cor('#3f5a2c'),
+    BARR = cor('#6b5a3c'),
     LOT_ = cor('#7c8f55'),
     CALC = cor('#a9a496'),
     GRM = cor('#6c9440'),
@@ -735,6 +777,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
   function corChao(x, z, u, inc) {
     const S_ = chaoS(x, z);
     if (matoS(x, z)) return MATO;
+    if (celR.size && rio(x, z).d < Q_.w + 15) return Q_.d < Q_.w + 3.5 ? BARR : MATO;
     const ro = RO.corEm(x, z);
     if (ro) return ro;
     if (S_ >= 0) return S_ == 2 ? GRM : PATIO;
@@ -961,10 +1004,11 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
       z0 = j * T,
       cidL = (a, b) => hy(a * T + 128 - D.c[0], b * T + 128 - D.c[1]) < 1500 || !!vila(a * T + 128, b * T + 128, 120) || lote(a * T + 128, b * T + 128) < 300,
       cid = cidL(i, j),
-      fin = (a, b) => cidL(a, b) || RO.F.some(f => Math.abs(f.cx - a * T - 128) < f.r + 128 && Math.abs(f.cz - b * T - 128) < f.r + 128),
+      temR = (a, b) => RIOS.some(r => r.p.some(p => p[0] > a * T - 24 && p[0] < a * T + T + 24 && p[1] > b * T - 24 && p[1] < b * T + T + 24)),
+      fin = (a, b) => cidL(a, b) || temR(a, b) || RO.F.some(f => Math.abs(f.cx - a * T - 128) < f.r + 128 && Math.abs(f.cz - b * T - 128) < f.r + 128),
       gro = fin(i, j) ? [fin(i - 1, j), fin(i + 1, j), fin(i, j - 1), fin(i, j + 1)].map(v => !v) : [0, 0, 0, 0], // vizinho de malha grossa
       naBorda = (x, z, f) => (gro[0] && x < x0 + f) || (gro[1] && x > x0 + T - f) || (gro[2] && z < z0 + f) || (gro[3] && z > z0 + T - f),
-      C = cid || RO.F.some(f => Math.abs(f.cx - x0 - 128) < f.r + 128 && Math.abs(f.cz - z0 - 128) < f.r + 128) ? 8 : 16,
+      C = cid || temR(i, j) || RO.F.some(f => Math.abs(f.cx - x0 - 128) < f.r + 128 && Math.abs(f.cz - z0 - 128) < f.r + 128) ? 8 : 16,
       N = T / C,
       B = { solo: buf(), dois: buf(), casa: buf(), apto: buf(), loja: buf(), galp: buf(), telha: buf(), rod: buf(), cz: buf(), ter: buf(), tep: buf(), faixa: buf(), a18: buf(), chao: buf() },
       R0 = sorte(i * 7919 + j * 104729 + 11);
@@ -1015,6 +1059,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         (a.position.set(x0 + 128, D.agua + CH, z0 + 128), g.add(a));
       }
     }
+    for (const r of RIOS) agua(r, g, i, j);
     yield;
     // ruas
     let nq = 0;
@@ -1047,7 +1092,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         z = z0 + R0() * T,
         y = chao(x, z);
       if (S.u < 7 || lote(x, z) < 8 || noF(x, z) < 3 || RO.em(x, z, 3) || RO.entrada(x, z, 4) || RO.lavoura(x, z, 2) || naPlanta(x, z) || naRotula(x, z) || y < D.agua + 1 || dentro(x, z, 3)) continue;
-      if (lagoS(x, z)) continue;
+      if (lagoS(x, z) || rio(x, z).d < Q_.w + 3) continue;
       const ms = matoS(x, z),
         m = ms || mato(x, z);
       if (!m && R0() > (cid ? 0.35 : 0.3)) continue;
@@ -1060,7 +1105,9 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         for (let b = ps / 2; b < T; b += ps) {
           const x = x0 + a + (R0() - 0.5) * ps,
             z = z0 + b + (R0() - 0.5) * ps;
-          if (!(mato(x, z) || hy(nat(x - 4, z) - nat(x + 4, z), nat(x, z - 4) - nat(x, z + 4)) / 8 > 0.42)) continue;
+          const rd = rio(x, z).d - Q_.w;
+          if (rd < 3) continue;
+          if (!(rd < 17 || mato(x, z) || hy(nat(x - 4, z) - nat(x + 4, z), nat(x, z - 4) - nat(x, z + 4)) / 8 > 0.42)) continue;
           const y = chao(x, z);
           if (S.u < 5.5 || y < D.agua + 1 || RO.em(x, z, 5) || RO.entrada(x, z, 5) || RO.lavoura(x, z, 3) || dentro(x, z, 3) || naPlanta(x, z) || naRotula(x, z)) continue;
           L.push([x, y + CH, z, 0.85 + R0() * 0.6, R0() * 6.28, R0()]);
@@ -1083,6 +1130,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     }
     yield;
     placas(q, g, i, j);
+    avisos(g, i, j);
     return g;
   }
   /* Cruzamento: cada rua da um campo de distancia; ruas ligadas se fundem com curva. O campo e a
@@ -1704,8 +1752,67 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         l = r.c[Math.min(r.ids.length - 1, i + 3)] - r.c[Math.max(0, i - 2)] || 1;
       return Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / l;
     };
+  // espelho d'agua, com espuma onde desce; a margem sai do relevo
+  let MR_ = null;
+  function agua(r, g, ti, tj) {
+    const B = buf(), n = r.p.length;
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const a = r.p[Math.max(0, i - 1)], b = r.p[Math.min(n - 1, i + 1)], [x, z, y] = r.p[i], l = hy(b[0] - a[0], b[1] - a[1]) || 1,
+        w = Math.max(0.3, r.w * afina(r, i)) + 4.5, k = lim((Math.abs(b[2] - a[2]) / l - 0.03) * 5, 0, 1);
+      i && (s += hy(x - r.p[i - 1][0], z - r.p[i - 1][1]));
+      for (const o of [-1, 0, 1]) (B.v.push(x - ((b[1] - a[1]) / l) * w * o, y + CH, z + ((b[0] - a[0]) / l) * w * o), B.n.push(0, 1, 0), B.u.push(o + 1, s / 9), B.c.push(1 + k, 1 + k, 1 + k));
+      const c = r.p[i + 1];
+      if (c && Math.floor((x + c[0]) / 2 / T) == ti && Math.floor((z + c[1]) / 2 / T) == tj) { const m = i * 3; B.ix.push(m, m + 1, m + 3, m + 1, m + 4, m + 3, m + 1, m + 2, m + 4, m + 2, m + 5, m + 4); }
+    }
+    if (!B.ix.length) return;
+    MR_ ||= new THREE.MeshStandardMaterial({
+      color: '#a9a888', vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide,
+      map: (() => {
+        const t = tex(128, 128, (c, w, h) => {
+          ((c.fillStyle = '#5d6a4d'), c.fillRect(0, 0, w, h));
+          const R = sorte(77);
+          for (let i = 0; i < 90; i++) ((c.fillStyle = R() < 0.6 ? 'rgba(40,52,38,.35)' : 'rgba(205,215,200,.22)'), c.fillRect(R() * w, R() * h, 2 + R() * 4, 10 + R() * 26));
+        });
+        return ((t.wrapS = t.wrapT = THREE.RepeatWrapping), t);
+      })(),
+    });
+    g.add(malha(B, MR_));
+  }
+  // nome do rio antes da ponte e aviso de subida forte
+  function avisos(g, ti, tj) {
+    const poe = (r, c, d, o) => {
+        const [X_, Z_, tx, tz] = naRua(r, c), x = X_ - tz * d * (r.w + 2), z = Z_ + tx * d * (r.w + 2);
+        if (Math.floor(x / T) != ti || Math.floor(z / T) != tj || outra(x, z, r) < 1.2 || RO.entrada(x, z, 1)) return;
+        const m = placaE(tex, o);
+        (m.position.set(x, chao(x, z) + CH, z), (m.rotation.y = Math.atan2(-tx * d, -tz * d)), g.add(m));
+        m.traverse(k => k.isMesh && k.material.map && (k.userData.lixo = 1));
+      },
+      perto_ = (x, z) => Math.abs(x - ti * T - T / 2) < T && Math.abs(z - tj * T - T / 2) < T;
+    for (const q of RIOS) {
+      const i = q.no * 3;
+      if (!q.n || !perto_(P[i], P[i + 1])) continue;
+      const r = R.find(r => r.ids.includes(q.no)), a = r.ids.indexOf(q.no);
+      let b = a;
+      while (r.b[b + 1]) b++;
+      const o = { w: Math.max(2.4, q.n.length * 0.17), hr: 0.56, pe: 1.3, linhas: [[q.n.toUpperCase()]] };
+      (poe(r, r.c[a] - 9, 1, o), poe(r, r.c[b] + 9, -1, o));
+    }
+    for (const [x, z, , g_] of D.sb || []) {
+      if (!perto_(x, z)) continue;
+      const q = olha(x, z, 1);
+      if (!q.b) continue;
+      const r = q.b.r, i = q.b.i, c = r.c[i] + (r.c[i + 1] - r.c[i]) * q.t, h = k => naRua(r, lim(k, 0, r.c[r.c.length - 1]))[4];
+      poe(r, c, h(c + 60) > h(c - 20) ? 1 : -1, { w: 2.5, hr: 0.5, pe: 1.3, cor: 'y', linhas: [['SUBIDA FORTE'], [g_ + '%  MARCHA FORTE']] });
+    }
+  }
+  const LT = 1; // ponte de linha de chao: acostamento de concreto dos dois lados
   function ponte(s, B, pt, w) {
+    s.r.t && (w += LT);
     const E = w + 0.5;
+    if (s.r.t) for (const L of [-1, 1]) { const a = pt(0, (w - LT - 0.1) * L, -0.03), b = pt(1, (w - LT - 0.1) * L, -0.03), c = pt(1, w * L, -0.03), d = pt(0, w * L, -0.03); L > 0 ? quad(B.dois, a, b, c, d, CONCR) : quad(B.dois, d, c, b, a, CONCR); }
+    // cabeceira: a parede que segura o aterro
+    for (const [t, k] of [[0, s.i - 1], [1, s.i + 2]]) if (!s.r.b[k]) quad(B.dois, pt(t, -E, -7), pt(t, E, -7), pt(t, E, 0), pt(t, -E, 0), CONC);
     for (const L of [-1, 1]) {
       const a = pt(0, w * L, 0),
         b = pt(1, w * L, 0),
@@ -2138,11 +2245,12 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         }
     // mureta da ponte
     const q = olha(x, z, 1);
-    if (q.b && q.b.p && q.d > q.b.r.w - r * 0.75) {
+    const lp = q.b && q.b.p ? q.b.r.w + (q.b.r.t ? LT : 0) - r * 0.75 : 0;
+    if (lp && q.d > lp) {
       const s = q.b,
         px = s.x + (s.X - s.x) * q.t,
         pz = s.z + (s.Z - s.z) * q.t,
-        k = (q.d - (s.r.w - r * 0.75)) / (q.d || 1);
+        k = (q.d - lp) / (q.d || 1);
       return [(px - x) * k, (pz - z) * k];
     }
     return null;
@@ -2509,6 +2617,10 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
       const ps = VZ.z > 3 ? 1 : 2,
         t = Math.max(3.2, D.s * ps * k * 1.45);
       for (let j = 0; j < D.nz; j += ps) for (let i = 0; i < D.nx; i += ps) if (H[j * D.nx + i] < D.agua - 1) { const p = q(D.x0 + i * D.s, D.z0 + j * D.s); ve(p, t) && g.fillRect(p[0] - t / 2, p[1] - t / 2, t, t); }
+    }
+    if (VZ.z > 1.6) {
+      ((g.strokeStyle = '#4f8aa6'), (g.lineWidth = Math.max(1.2, 9 * k)));
+      for (const r of RIOS) (g.beginPath(), r.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...q(p[0], p[1]))), g.stroke());
     }
     const nr = [], // ruas que aparecem de perto, para escrever o nome
       tr = (r, w, c_) => {

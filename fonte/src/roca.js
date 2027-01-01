@@ -116,7 +116,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
     }
     return n;
   }
-  const SOLO = ['#6b4a2e', '#6a5230', '#4a4a2a', '#a39a58', '#6f9040'].map(c => cor(c)),
+  const SOLO = ['#6b4a2e', '#6a5230', '#4a4a2a', '#a39a58', '#6f9040', '#a8904e', '#6d4b31'].map(c => cor(c)),
     GRAMA = cor('#6f9442'),
     TERRA = cor('#8a5c3e'),
     corEm = (x, z) => {
@@ -740,12 +740,13 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
   }
 
   // ---------- lavoura, reflorestamento, feno e pasto
-  let eucG = null;
+  let eucG = null,
+    ervG = null;
   function planta(l, g, chao) {
     const R = sorte(l.i * 331 + 9);
-    if (l.t < 2) {
+    if (l.t < 2 || l.t == 5) {
       const B = buf(),
-        [ps, h, v0, v1] = l.t ? [LEVE ? 1.9 : 1.3, 0.75, 0, 0.36] : [LEVE ? 2.9 : 2, 2.3, 0.5, 1],
+        [ps, h, v0, v1] = l.t == 5 ? [LEVE ? 1.6 : 1.1, 0.8, 0, 0.36] : l.t ? [LEVE ? 1.9 : 1.3, 0.75, 0, 0.36] : [LEVE ? 2.9 : 2, 2.3, 0.5, 1],
         nu = Math.ceil(l.w / 8);
       for (let v = ps / 2; v < l.p; v += ps) {
         let a = null;
@@ -759,7 +760,7 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
               n = B.v.length / 3,
               t = R();
             B.v.push(a[0], a[1] - 0.25, a[2], p[0], p[1] - 0.25, p[2], p[0], p[1] + H, p[2], a[0], a[1] + H, a[2]);
-            for (let j = 0; j < 4; j++) (B.n.push(0, 1, 0), B.c.push(k, k, k * 0.92));
+            for (let j = 0; j < 4; j++) (B.n.push(0, 1, 0), l.t == 5 ? B.c.push(k * 6.5, k * 1.9, k * 2) : B.c.push(k, k, k * 0.92));
             const e = (l.t ? 1.5 : 1) * (l.w / nu / 8);
             (B.u.push(t, v0, t + e, v0, t + e, v1, t, v1), B.ix.push(n, n + 1, n + 2, n, n + 2, n + 3));
           }
@@ -786,6 +787,23 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         (o.position.set(x, chao(x, z) + CH - 0.2, z), (o.rotation.y = R() * 6), o.scale.setScalar(0.85 + R() * 0.4), o.updateMatrix(), m.setMatrixAt(i, o.matrix));
       });
       (m.computeBoundingSphere(), (m.userData.fixo = 1), (m.castShadow = !LEVE), (m.receiveShadow = true), g.add(m));
+      return;
+    }
+    if (l.t == 6) {
+      // erva-mate: pe podado, em linha
+      if (!ervG) {
+        const d = criaMalha();
+        (d.cil(0.06, 0.09, 0.7, '#8c8474', 0, 0.35, 0, 0, 0, 0, 4), d.p(new THREE.IcosahedronGeometry(1, 0), '#3f6a2f', 0, 1.15, 0, 0.3, 0, 0, [0.85, 0.75, 0.85]), d.p(new THREE.IcosahedronGeometry(1, 0), '#4d7c38', 0.12, 1.6, 0.05, 0, 0.5, 0, [0.6, 0.5, 0.6]));
+        ervG = d.fim().geometry;
+      }
+      const L = [], o = new THREE.Object3D();
+      for (let v = 2; v < l.p - 1; v += 3) for (let u = -l.w / 2 + 1.5; u < l.w / 2 - 1; u += LEVE ? 3 : 2.2) L.push([u + R() * 0.3, v + R() * 0.3]);
+      const m = new THREE.InstancedMesh(ervG, M.solo, L.length);
+      L.forEach(([u, v], i) => {
+        const [x, z] = mundo(l, u, v);
+        (o.position.set(x, chao(x, z) + CH - 0.1, z), (o.rotation.y = R() * 6), o.scale.setScalar(0.8 + R() * 0.4), o.updateMatrix(), m.setMatrixAt(i, o.matrix));
+      });
+      (m.computeBoundingSphere(), (m.userData.fixo = 1), (m.receiveShadow = true), g.add(m));
       return;
     }
     if (l.t == 3) {

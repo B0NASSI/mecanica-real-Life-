@@ -4556,7 +4556,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let ft = oe && oe.vida && oe.vida.fr;
       if (!ft || !ft.st) return;
       let Rt = ft.dano;
-      ft.dano = Math.min(1, ft.dano + Ce * oe.vida.cg(ft).fr);
+      ft.dano = Math.min(1, ft.dano + Ce * oe.vida.cg(ft).fr * (temP('bolsa') ? 0.5 : 1));
       tt && Math.floor(ft.dano * 12) > Math.floor(Rt * 12) && oe.diz(tt, 3);
     },
     poe_ = null,
@@ -4614,6 +4614,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     PORCO = /^(suino|leitao|matriz)$/,
     VIVO = /^(frango|suino|leitao|matriz)$/,
+    temP = k => !!(oe && oe.c.tn && oe.c.tn.i && oe.c.tn.i[k]), // peca instalada no tuning
     alvoV = () => {
       let Ce = oe.vida && oe.vida.fr;
       if (!Ce) return null;
@@ -5079,7 +5080,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           // segura mais quanto mais alto o giro. Peso acima do limite passa do que ele aguenta
           let r = k_Pr((((me / Rt.r) * 60 * Rt.g[J.mar - 1] * Rt.f) / (2 * k_vi) - ft.est.lenta) / (En - ft.est.lenta), 0, 1.1),
             ex = oe.vida && oe.vida.fr && oe.vida.fr.st ? (oe.vida.fr.ex || 0) * 1e3 : 0;
-          return (fmF = (Rt.m - ex) * (0.35 + 0.75 * r) * k_Pr(me / 5, 0, 1));
+          return (fmF = (Rt.m - ex) * (temP('freiomotor') ? 1.75 : 1) * (0.35 + 0.75 * r) * k_Pr(me / 5, 0, 1));
         };
       /* o eixo de tras so rola, nao anda de lado: o caminhao gira em volta dele e quem abre e a
          frente. eT = distancia do meio do caminhao ate esse eixo (no truck, o meio dos dois) */
@@ -5088,17 +5089,17 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         eT = -lR.reduce((a, b) => a + b, 0) / lR.length,
         // pesado nao faz curva no limite do pneu
         lC = Wn && Rt.m > 3500 ? 0.76 : 1.28,
-        tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|leitao|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav);
+        tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|leitao|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav) * (temP('feixe') ? 1.1 : 1) * (temP('bolsa') ? 1.04 : 1);
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
         F += k_Pr($e - F, -Dn * (qt ? 2.4 : 5.2), Dn * (qt ? 2.4 : 5.2));
         let Xe = Nt.jogo * 0.26;
         F - I > Xe ? (I = F - Xe) : I - F > Xe && (I = F + Xe);
-        let Je = J.mu * (Gn ? 0.68 : terra ? Math.min(0.97, 0.8 * (oe.mc.ch || 1)) : 1) * (1 - 0.12 * oe.mc.quica),
+        let Je = J.mu * (Gn ? 0.68 : terra ? Math.min(0.97, 0.8 * (oe.mc.ch || 1) * (temP('bloqueio') ? 1.2 : 1)) : 1) * (1 - 0.12 * oe.mc.quica),
           lt = Je * Ua,
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
-          vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
+          vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (temP('reforc_lona') ? 1.15 : 1) * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
           // carregado, devagar ele nao deixa virar a ponto de tombar; correndo, deixa
           ct = Math.min(0.76, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.92 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
           yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
@@ -5122,7 +5123,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
             (me = Math.max(0, me + ((ln - gn - xt) / (Rt.m * 1.05) - (me > 0.3 || yn < 0 ? Ua * yn * (oe.vida ? (yn < 0 ? 0.5 + 0.3 * k_Pr((Rt.m - Rt.m0) / 6e3, 0, 1) : 0.5 + 0.35 * cgT * k_Pr(2 - yn / 0.08, 0, 1)) : 0.15) : 0)) * Dn)));
           {
             // descendo carregado a lona nao tem folga para esfriar
-            let cal = ((xt * me) / (Rt.m0 * 900 + (Rt.m - Rt.m0) * 250)) * (yn < -0.035 && Rt.m > Rt.m0 * 1.2 ? 4.5 : 1);
+            let cal = ((xt * me) / (Rt.m0 * 900 + (Rt.m - Rt.m0) * 250)) * (yn < -0.035 && Rt.m > Rt.m0 * 1.2 ? 4.5 : 1) * (temP('retarder') ? 0.42 : 1) * (temP('reforc_lona') ? 0.72 : 1);
             calor += cal * Dn;
             tFr = oe.vida ? k_Pr(tFr + (cal - tFr * (0.012 + me * 0.0009)) * Dn, 0, 1.1) : 0;
           }
@@ -5278,7 +5279,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Gn || (Ue = 0));
       {
         let De = oe.c,
-          $e = R(De.mod),
+          $e = R(De.mod) * (temP('tanque') ? 1.6 : 1),
           Xe = oe.vida ? 6.1 : C[Wn ? 'd' : 'g'],
           cb0 = De.comb;
         if (
@@ -5488,7 +5489,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       const _t = k_Pr((Z * me) / 9.8, -1, 1),
         pes = Wn && Rt.m0 > 3500 ? 1 : 0,
-        qk = k_Pr(oe.mc.quica, 0, 1);
+        qk = k_Pr(oe.mc.quica, 0, 1) * (temP('bolsa') ? 0.4 : 1);
       // ---- tombar: so carregado, correndo e com a curva apertada por tempo que da para corrigir
       {
         const la = Math.abs(_t);

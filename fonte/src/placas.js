@@ -19,7 +19,7 @@ function rosto(tex, linhas, cor, w, hr) {
     K = 0.62,
     H = Math.round((W * hr * linhas.length) / w),
     u = H / linhas.length,
-    [bg, fg] = cor == 'b' ? ['#f3f1e6', '#1d3a2a'] : cor == 'm' ? ['#6b4226', '#fff'] : ['#0b6a3d', '#fff'],
+    [bg, fg] = cor == 'b' ? ['#f3f1e6', '#1d3a2a'] : cor == 'm' ? ['#6b4226', '#fff'] : cor == 'y' ? ['#f2b71f', '#191917'] : ['#0b6a3d', '#fff'],
     m = new THREE.MeshStandardMaterial({
       roughness: 0.45,
       map: tex(Math.round(W * K), Math.round(H * K), c => {

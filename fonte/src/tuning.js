@@ -50,12 +50,26 @@ const PT = {
     p: 280,
     so: 'diesel',
   },
+  filtro: { n: 'Filtro de ar esportivo', d: 'Tubo mais largo e filtro lavável. Ganha 3% e o motor puxa o ar com mais som.', p: 380, so: 'diesel' },
+  bicos: { n: 'Bicos injetores maiores', d: 'Jogam mais óleo em cada injetada. Mais força do meio do giro para cima, 7% a mais.', p: 900, so: 'diesel' },
+  govern: { n: 'Governador aberto', d: 'O motor passa do limite de fábrica: mais 300 giros antes de cortar. Bom para embalar na subida.', p: 450, so: 'diesel' },
+  intercooler: { n: 'Intercooler', d: 'Esfria o ar que sai da turbina. 8% a mais de força, e o motor trabalha mais frio na serra.', p: 1700, so: 'diesel' },
+  turbinao: { n: 'Turbina maior', d: 'Demora mais para encher, fraca embaixo e muito forte em cima: 15% a mais de potência.', p: 3200, so: 'diesel' },
+  reforco: { n: 'Pistões e bielas reforçados', d: 'O motor aguenta mais pressão sem bater e demora mais para gastar.', p: 2800, so: 'diesel' },
+  freiomotor: { n: 'Freio motor de cabeçote', d: 'As válvulas seguram o caminhão na descida, e não só a borboleta do escape. Segura quase o dobro.', p: 2200, so: 'diesel' },
+  bloqueio: { n: 'Bloqueio do diferencial', d: 'As duas rodas puxam juntas. Agarra 20% mais na estrada de chão e na subida com barro.', p: 1700, so: 'diesel', cat: 2 },
+  reforc_lona: { n: 'Tambor ventilado e lona pesada', d: 'Freia 15% mais e esquenta bem menos.', p: 1900, so: 'diesel', cat: 1 },
+  retarder: { n: 'Retarder no cardã', d: 'Ajuda a frear sem usar a lona: em descida longa o freio esquenta menos da metade.', p: 4200, so: 'diesel', cat: 1 },
+  feixe: { n: 'Feixe de molas reforçado', d: 'Mais lâminas atrás. O caminhão deita menos na curva quando está carregado.', p: 1700, so: 'diesel', cat: 1 },
+  bolsa: { n: 'Suspensão a ar', d: 'Bolsas no lugar das molas de trás. Balança menos, e a carga sofre a metade nas pancadas.', p: 3200, so: 'diesel', cat: 1 },
+  tanque: { n: 'Tanque suplementar', d: 'Mais um tanque na lateral: 60% a mais de diesel.', p: 1100, so: 'diesel', cat: 1 },
   pneu: { n: 'Pneu esportivo', d: 'Agarra 15% mais na largada.', p: 1200, g: 'pne' },
   slick: { n: 'Pneu de arrancada', d: 'Agarra 40% mais. S\xF3 para prova.', p: 2600, g: 'pne' },
   cambio: { n: 'Diferencial curto', d: 'Sai mais forte e perde velocidade final.', p: 1400 },
   alivio: { n: 'Al\xEDvio de peso', d: 'Bancos leves e nada sobrando: 8% mais leve.', p: 650 },
 };
-const cabeD = (k, t) => ['escape', 'direto', 'bomba', 'pente', 'cambio'].includes(k) || (k == 'turbo1' && !TURBO(t));
+// valmet: trator nao leva as pecas de caminhao
+const cabeD = (k, t) => ['escape', 'direto', 'bomba', 'pente', 'cambio', 'cabecote'].includes(k) || (PT[k].so == 'diesel' && k != 'bomba' && k != 'pente') || (k == 'turbo1' && !TURBO(t));
 const cabe = (k, t) => (DIESEL(t) ? cabeD(k, t) : PT[k].so != 'diesel' && (!PT[k].so || INJ(t)));
 const nomeT = (k, t) => (DIESEL(t) && k == 'turbo1' ? 'Kit turbo diesel' : typeof PT[k].n == 'string' ? PT[k].n : PT[k].n[t]);
 const RODAS = {
@@ -129,9 +143,10 @@ function prepDe(c) {
   const i = T.i,
     B = DADOS[VARIANTE[c.mod]],
     on = k => !!i[k];
-  if (!Object.keys(i).some(k => i[k] && !['pneu', 'slick', 'cambio', 'alivio'].includes(k)) && !T.mist && !T.pont) return null;
+  if (!Object.keys(i).some(k => i[k] && !['pneu', 'slick', 'cambio', 'alivio'].includes(k) && !PT[k].cat) && !T.mist && !T.pont) return null;
   const tb = on('turbo1') ? 'turbo1' : on('turbo2') ? 'turbo2' : '',
     bar = tb ? Math.min(T.bar, PT[tb].bar) : 0,
+    sopra = !!tb || TURBO(c.t),
     di = DIESEL(c.t),
     lib = di ? on('bomba') : !INJ(c.t) || on('remap') || on('fulltech'),
     mist = lib ? T.mist : 0,
@@ -144,7 +159,7 @@ function prepDe(c) {
     kn = cl(
       di
         ? lib
-          ? Math.max(0, dp - 4) / 7 + Math.max(0, bar - 0.95) * 1.5
+          ? Math.max(0, dp - 4) / 7 + Math.max(0, bar - (on('reforco') ? 1.3 : 0.95)) * 1.5
           : 0
         : (Math.max(0, dp - 2.5) / 6 + Math.max(0, -dm - 0.18) * 1.6) * (tb ? 1 : 0.6) + Math.max(0, bar - lim) * 2.2,
       0,
@@ -153,7 +168,7 @@ function prepDe(c) {
     prot = 0;
   on('fulltech') && kn > 0.22 && ((kn = 0.15), (fp *= 0.8), (prot = 1));
   const rm0 = B.rpmMax,
-    rm = rm0 + (on('comando') ? 700 : 0) + (on('fulltech') ? 200 : 0) + (on('remap') ? 200 : 0) + (di && on('bomba') ? 250 : 0),
+    rm = rm0 + (on('comando') ? 700 : 0) + (on('fulltech') ? 200 : 0) + (on('remap') ? 200 : 0) + (di && on('bomba') ? 250 : 0) + (di && on('govern') ? 300 : 0),
     pk = B.torqueMax.rpm,
     tor = [];
   for (let r = 0; r <= rm + 1500; r += 250) {
@@ -172,6 +187,10 @@ function prepDe(c) {
       on('admissao') && (m += 0.1 * sm(0.3, 0.75, u)),
       on('bomba') && (m += 0.17 * sm(0.25, 0.55, u)),
       on('cabecote') && (m += 0.09 * sm(0.35, 0.85, u)),
+      on('filtro') && (m += 0.03 * sm(0.25, 0.6, u)),
+      on('bicos') && (m += 0.07 * sm(0.3, 0.6, u)),
+      on('intercooler') && sopra && (m += 0.08 * sm(0.3, 0.6, u)),
+      on('turbinao') && sopra && (m += 0.17 * sm(0.45, 0.78, u) - 0.05 * sm(0.5, 0.3, u) * sm(0.1, 0.2, u)),
       on('remap') && (m += 0.05 * sm(0.2, 0.5, u)),
       on('fulltech') && (m += 0.06 * sm(0.2, 0.5, u)),
       tor.push([r, q > 0 ? q * m : q]));
@@ -191,7 +210,7 @@ function prepDe(c) {
     furo: on('direto') ? 0.75 : on('escape') ? 0.3 : 0,
     flut: comFlut(c),
     pente: on('pente') ? 1 : 0,
-    asp: on('admissao') ? 1 : on('comando') ? 0.4 : 0,
+    asp: on('admissao') ? 1 : on('filtro') ? 0.6 : on('comando') ? 0.4 : 0,
   };
 }
 function ganho(c) {
@@ -809,7 +828,7 @@ function criaTuning(X) {
     ABA = [
       ['motor', 'Motor'],
       ['cambio', 'C\xE2mbio'],
-      ['susp', 'Pneus e altura'],
+      ['susp', DIESEL_ => (DIESEL_ ? 'Chassi' : 'Pneus e altura')],
       ['vis', 'Visual'],
     ],
     relH = (c, t) => {
@@ -877,12 +896,11 @@ function criaTuning(X) {
     (man !== 1 && limpa(), X.modo('tuning'), X.vista(0.72));
     const c = X.C,
       t = T();
-    cat == 'susp' && DIESEL(c.t) && (cat = 'motor');
     topo('Tuning', c.nome, () => {
       (limpa(), X.casa());
     });
     const nv = {},
-      nav = `<div class="${DIESEL(c.t) ? 'g3' : 'g4'}" style="margin-bottom:12px">${ABA.filter(([k]) => k != 'susp' || !DIESEL(c.t)).map(([k, n]) => `<button id="tu_${k}" class="${cat == k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      nav = `<div class="g4" style="margin-bottom:12px">${ABA.map(([k, n]) => `<button id="tu_${k}" class="${cat == k ? 'on' : ''}">${typeof n == 'string' ? n : n(DIESEL(c.t))}</button>`).join('')}</div>`;
     for (const [k] of ABA)
       nv['tu_' + k] = () => {
         ((cat = k), tela());
@@ -900,7 +918,7 @@ function criaTuning(X) {
         nav +
           lista() +
           Object.keys(PT)
-            .filter(k => !['pneu', 'slick', 'cambio'].includes(k) && (k != 'alivio' || !DIESEL(c.t)) && (k != 'pente' || TURBO(c.t) || t.i.turbo1) && cabe(k, c.t))
+            .filter(k => !['pneu', 'slick', 'cambio'].includes(k) && !PT[k].cat && (k != 'alivio' || !DIESEL(c.t)) && (!/^(pente|intercooler|turbinao)$/.test(k) || TURBO(c.t) || t.i.turbo1) && cabe(k, c.t))
             .map(it)
             .join('') +
           (t.i.turbo1 || t.i.turbo2
@@ -908,6 +926,7 @@ function criaTuning(X) {
             : '') +
           '<button id="din" class="p big" style="width:100%">Ir para o dinam\xF4metro</button>',
       );
+    else if (cat == 'susp' && DIESEL(c.t)) (folha(nav + lista() + Object.keys(PT).filter(k => PT[k].cat == 1).map(it).join('')), X.vista(1.5));
     else if (cat == 'susp') {
       (folha(
         nav +
@@ -919,7 +938,7 @@ function criaTuning(X) {
       ),
         X.vista(1.5));
     } else if (cat == 'cambio') {
-      (folha(nav + lista() + relH(c, t) + '<h3 style="margin-top:18px">Diferencial</h3>' + it('cambio')),
+      (folha(nav + lista() + relH(c, t) + '<h3 style="margin-top:18px">Diferencial</h3>' + it('cambio') + (DIESEL(c.t) ? it('bloqueio') : '')),
         X.vista(1.5),
         REL.forEach(
           (_, i) =>
@@ -1016,7 +1035,7 @@ function criaTuning(X) {
             tela());
         };
         if (['remap', 'alivio'].includes(k)) return pos2();
-        X.aperta(nomeT(k, c.t), k == 'cabecote' || k == 'forjado' ? 2 : 1, pos2, () => peca(k));
+        X.aperta(nomeT(k, c.t), /^(cabecote|forjado|reforco|turbinao)$/.test(k) ? 2 : 1, pos2, () => peca(k));
       },
     });
   }

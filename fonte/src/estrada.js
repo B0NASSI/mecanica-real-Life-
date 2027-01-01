@@ -111,7 +111,7 @@ export function criaEstrada(X) {
     pesado(c) && (ch(c).pastilha = Math.min(ch(c).pastilha, Math.max(l, 0.04)));
     vida && (fl(c).oleo.q = Math.max(0.05, fl(c).oleo.q - (km / 500) * dura(c, 'oleo')));
     c.mg = Math.max(0.03, pega.mg(c) - km / (vida ? 300 : 85));
-    if (vida) for (const k in c.p) c.p[k] = Math.max(0.2, c.p[k] - km / 600);
+    if (vida) for (const k in c.p) c.p[k] = Math.max(0.2, c.p[k] - km / (c.tn && c.tn.i && c.tn.i.reforco ? 1000 : 600));
     if (R() < km * 0.022) {
       const L = LUZ.filter(k => rl(c).el.lam[k] >= 0.5);
       L.length && (rl(c).el.lam[L[(R() * L.length) | 0]] = 0);
@@ -135,7 +135,7 @@ export function criaEstrada(X) {
         pt = k => c.p[k] ?? 1,
         r = Math.min(pt('radiador'), pt('bomba_agua'), pt('correia')),
         z = f.agua.n < 0.62 || f.agua.q < 0.3 ? 1 : g(r);
-      if (R() < km * (0.05 + 3.2 * z) * (o.fr && o.fr.st ? 1.5 : 1)) return quebra('ferve');
+      if (R() < km * (0.05 + 3.2 * z) * (c.tn && c.tn.i && c.tn.i.intercooler ? 0.5 : 1) * (o.fr && o.fr.st ? 1.5 : 1)) return quebra('ferve');
     }
   }
   function quebra(t) {
