@@ -1,3 +1,4 @@
+import { LIM, pode, sem_ } from './banco.js';
 /* Frota da transportadora: outros caminhoes do jogador, com motorista contratado.
    O motorista escolhe carga, anda pela mesma estrada e traz dinheiro enquanto o jogador dirige.
    Tudo fica em S.vida.fr: [{ c: caminhao, m: motorista ou nada, v: viagem, tr: total trazido, ul: ultimas }] */
@@ -87,7 +88,8 @@ export function criaFrota(X) {
       ex = az == 'pneu' ? X.estrada.custoPneu(f.c) : az == 'multa' ? 195 : 0,
       l = bruto - sal - die - ex;
     X.S.m += l;
-    X.S.m < 0 && ((V().div -= X.S.m), (X.S.m = 0));
+    // prejuizo da viagem que passa do limite da conta vira divida
+    X.S.m < -LIM && ((V().div -= X.S.m + LIM), (X.S.m = -LIM));
     (m.n_++, (f.tr = (f.tr || 0) + l), (f.nv = (f.nv || 0) + 1));
     m.t == 0 && m.n_ >= 20 && ((m.t = 3), diz(`${m.n.split(' ')[0]} pegou experiência: agora entrega mais rápido e erra menos.`, 6));
     X.estrada.roda(f.c, km, t.ga);
@@ -166,7 +168,7 @@ export function criaFrota(X) {
     ev({
       fok: () => (f.m ? X.tela() : contrata(f)),
       frv() {
-        if (X.S.m < cr) return diz(`Falta ${din(cr - X.S.m)}.`, 4);
+        if (!pode(X.S, cr)) return diz(sem_(X.S, din), 5);
         X.S.m -= cr;
         (X.saude(f.c) < 0.75 && X.arruma(f.c), X.estrada.renova(f.c), (f.av = 0), (f.es = 0), X.grana(), X.guarda(), ef('torque'));
         ficha(f, '<p><b>Caminhão revisado.</b></p>');

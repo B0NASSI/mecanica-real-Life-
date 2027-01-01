@@ -11,6 +11,7 @@ import { criaVida } from './vida.js';
 import { criaAla, criaRuaFrente, PORTA_A } from './ala.js';
 import { cargaAberta } from './carga.js';
 import { criaEstrada, dura, marcaPeca } from './estrada.js';
+import { LIM, pode, sem_ } from './banco.js';
 import { defModo, estR, impedeR, rl, DENT, real, rodou, ATROPELA, pistaR, quebraDent } from './real.js';
 import { k_l6, k__1 } from './conjunto.js';
 import { criaNoite } from './noite.js';
@@ -2581,8 +2582,8 @@ const LAUDO = {
   sensor_rot: 'Sem sinal.',
 };
 function compraP(id, pr, q, o, g, vo) {
-  if (S.m < pr) {
-    diz('Falta dinheiro para essa pe\xE7a.');
+  if (!pode(S, pr)) {
+    diz(S.vida ? sem_(S, din) : 'Falta dinheiro para essa pe\xE7a.', 5);
     return;
   }
   ((S.m -= Math.round(pr)),
@@ -4499,7 +4500,7 @@ function ruaJa(t, e) {
     diz: diz,
     ef: ef,
     uso: usoR,
-    grana: () => Math.max(0, S.m),
+    grana: () => Math.max(0, S.m + (S.vida ? LIM : 0)),
     paga(f) {
       ((S.m -= f), ($('gr').innerHTML = `${din(S.m)}<small>\u2605 ${S.fama}</small>`));
     },

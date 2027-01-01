@@ -4,6 +4,7 @@ import { PRECO, INJ, DIESEL, TURBO, V24, NCIL } from './dados.js';
 import { real, DENT, rl, ATROPELA, CARDA, NG, nomeR, folgaOk, VENTEL, luz, PREL, revisao } from './real.js';
 import { criaCambio } from './cambio3d.js';
 import { CAMBIO } from './pista.js';
+import { pode, sem_ } from './banco.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const PI = Math.PI;
@@ -15,7 +16,7 @@ const FT = '"Barlow Condensed","Avenir Next",sans-serif';
 function criaReal(X) {
   let { ef: ef, diz: diz, folha: folha, topo: topo, ev: ev, din: din, dois: dois } = X,
     pr = (k, m = 1) => Math.max(4, Math.round(((PRECO['#' + k.replace(/\d+$/, '')] || 60) * X.fator(X.C) * m) / 5) * 5),
-    paga = p => (X.S.m < p ? (diz('Falta dinheiro.'), 0) : ((X.S.m -= p), (X.C.gasto = (X.C.gasto || 0) + p), ef('moeda'), 1)),
+    paga = p => (!pode(X.S, p) ? (diz(sem_(X.S, din), 5), 0) : ((X.S.m -= p), (X.C.gasto = (X.C.gasto || 0) + p), ef('moeda'), 1)),
     ln = (a, b, ok) => `<div class="ln"><span>${a}</span><b class="${ok == null ? '' : ok ? 'ok' : 'no'}">${b}</b></div>`,
     tq = '<div id="tq"><i style="width:0"></i></div>',
     btn = t => `<button id="sg" class="p big" style="width:100%">${t}</button>`,

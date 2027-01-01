@@ -4,6 +4,7 @@ import { DIESEL } from './dados.js';
 import { fl, ch } from './mecanica.js';
 import { rl } from './real.js';
 import { placa } from './placas.js';
+import { pode, sem_, bolso } from './banco.js';
 import { criaMalha, criaPessoa } from './gente.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -61,7 +62,7 @@ export function criaEstrada(X) {
     cobra = (v, k) => {
       v = din0(v);
       const S = X.S,
-        a = Math.min(Math.max(0, S.m), v);
+        a = k == 'ma' ? v : Math.min(Math.max(0, S.m), v); // peca e oleo usam o limite da conta
       S.m -= a;
       V() && v > a && (V().div += v - a);
       (anota(k, v), X.grana());
@@ -774,7 +775,7 @@ export function criaEstrada(X) {
         .join('')}<button class="it" id="rv_luz" style="padding:12px"${ok && L.length ? '' : ' disabled'}><div><b>Luzes</b><small>${L.length ? `${L.length} queimada${L.length > 1 ? 's' : ''}. A polícia multa.` : 'Todas acesas'}</small></div><b>${L.length ? din(T.luz * L.length) : ''}</b></button><button class="it" id="rv_agua" style="padding:12px"${ok && fl(c).agua.n < 0.9 ? '' : ' disabled'}><div><b>Água do radiador</b><small>${fl(c).agua.n < 0.62 ? 'Baixa, ferve na subida' : fl(c).agua.n < 0.9 ? 'Um pouco baixa' : 'No nível'}</small></div><b>${fl(c).agua.n < 0.9 ? din(T.agua) : ''}</b></button><button class="it" id="rv_este" style="padding:12px"${ok && (c.este ?? 1) < 1 ? '' : ' disabled'}><div><b>Estepe</b><small>${(c.este ?? 1) < 1 ? 'Sem estepe' : 'Cheio e no lugar'}</small></div><b>${(c.este ?? 1) < 1 ? din(T.este) : ''}</b></button>${mesHtml()}`,
     );
     const paga = (v, f) => () => {
-      if (X.S.m < v) return diz(`Falta dinheiro. Custa ${din(v)}.`, 3);
+      if (!pode(X.S, v)) return diz(sem_(X.S, din), 5);
       (cobra(v, 'ma'), f(), X.atual(), X.guarda(), ef('torque'), revisao(sai));
     };
     for (const k of ['pneu', 'lona', 'oleo']) h['rv_' + k] = () => escolhe(k, sai);
@@ -791,11 +792,11 @@ export function criaEstrada(X) {
       n3 = k == 'pneu' ? ['Novos, originais', 'Recapados', 'Usados'] : k == 'oleo' ? ['Óleo original', 'Óleo paralelo'] : ['Original', 'Paralela', 'Usada'],
       d3 = ['Dura mais.', 'Mais barato, gasta quase no dobro da velocidade.', k == 'pneu' ? 'Já vem gasto e fura mais.' : 'Já vem gasta e acaba logo.'],
       h = {};
-    topo(nm, `${din(X.S.m)} no bolso`, () => revisao(sai));
+    topo(nm, bolso(X.S, din), () => revisao(sai));
     folha(P.map((p, i) => `<button class="it" id="es${i}" style="padding:12px"><div><b>${n3[i]}</b><small>${d3[i]}</small></div><b>${din(p)}</b></button>`).join(''));
     P.forEach((p, i) => {
       h['es' + i] = () => {
-        if (X.S.m < p) return diz(`Falta dinheiro. Custa ${din(p)}.`, 3);
+        if (!pode(X.S, p)) return diz(sem_(X.S, din), 5);
         (cobra(p, 'ma'), poe[k](c, [1, 0.92, 0.6][i]), marcaPeca(c, k, G3[i][0], P[0]), X.atual(), X.guarda(), ef('torque'), revisao(sai, `<p><b>${nm}: feito.</b></p>`));
       };
     });
