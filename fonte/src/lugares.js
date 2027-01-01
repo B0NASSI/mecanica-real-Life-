@@ -111,7 +111,9 @@ export function criaLugares(MR) {
       mede.size > 5 && mede.delete(mede.keys().next().value);
       mede.set(k, MR.mede(p.x, p.z));
     }
-    return mede.get(k);
+    const c = mede.get(k); // o usado agora vai para o fim da fila
+    (mede.delete(k), mede.set(k, c));
+    return c;
   }
   return {
     monta,

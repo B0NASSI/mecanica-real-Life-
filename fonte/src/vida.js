@@ -129,7 +129,8 @@ export function criaVida(X) {
     let t = R() * w.reduce((a, b) => a + b, 0);
     return L[w.findIndex(v => (t -= v) <= 0)] || L[L.length - 1];
   };
-  function oferta(key, onde) {
+  // veto: diz se o par ja esta na lista, antes de medir a estrada
+  function oferta(key, onde, veto) {
     const g = CG[key],
       k = cam();
     let a, b;
@@ -147,7 +148,7 @@ export function criaVida(X) {
         N_ = G.filter(q => LU().perto(pt(a), pt(q)) < 9e3);
       N_.length ? (b = puxa(key, N_)) : i < 14 ? 0 : G.length ? (b = puxa(key, G)) : i > 8 && L.length && (b = pick(L));
     }
-    return b ? conta(key, a, b, onde) : null;
+    return b && !(veto && veto({ c: key, a, b })) ? conta(key, a, b, onde) : null;
   }
   // peso, valor e prazo de uma carga no caminhao de agora. cheio: sem sorteio
   function conta(key, a, b, onde, cheio) {
@@ -156,7 +157,7 @@ export function criaVida(X) {
       A = pt(a),
       B = pt(b),
       km = dist(A, B) / 1e3,
-      vz = dist(onde, A) / 1e3,
+      vz = dist(A, onde) / 1e3,
       S = X.S.vida,
       t = Math.round(Math.min(k.t, g.max || 99) * (cheio || R() < 0.6 ? 1 : 0.75 + R() * 0.25) * 2) / 2,
       nota = S.n ? S.est / S.n : 4,
@@ -174,10 +175,10 @@ export function criaVida(X) {
     let r = [];
     for (let i = 0; i < 80 && o.length < 5 && L.length; i++) {
       r.length || (r = [...L]);
-      const q = oferta(r.splice((R() * r.length) | 0, 1)[0], onde);
+      const q = oferta(r.splice((R() * r.length) | 0, 1)[0], onde, q => o.some(v => (v.a == q.a && i < (L.length < 4 ? 8 : 30)) || (v.c == q.c && v.a == q.a && v.b == q.b)));
       if (!q) continue;
       // cada frete sai de um lugar diferente, enquanto houver lugar
-      o.some(v => (v.a == q.a && i < (L.length < 4 ? 8 : 30)) || (v.c == q.c && v.a == q.a && v.b == q.b)) || o.push(q);
+      o.push(q);
     }
     // de vez em quando oferecem mais do que o caminhao pode levar
     V.n >= 2 &&
@@ -222,7 +223,7 @@ export function criaVida(X) {
       const g = CG[o.c],
         A = pt(o.a),
         B = pt(o.b),
-        vz = onde ? dist(onde, A) / 1e3 : 0,
+        vz = onde ? dist(A, onde) / 1e3 : 0,
         at = i < 0, // o frete que ja e meu: so mostra
         tg = at ? 'div' : 'button',
         jt = at ? X.sala.mesmos(o) : [],
@@ -367,7 +368,7 @@ export function criaVida(X) {
         const k = T[c.mod],
           L = Object.keys(CG).filter(q => q != 'mud' && q != 'festa' && serve(q, c, k) && listas(q)[0].length && listas(q)[1].length),
           O = [];
-        for (let i = 0; i < 12 && O.length < 2 && L.length; i++) { const o = oferta(pick(L), p); o && O.push({ ...o, vz: dist(p, pt(o.a)) / 1e3 }); }
+        for (let i = 0; i < 12 && O.length < 2 && L.length; i++) { const o = oferta(pick(L), p); o && O.push({ ...o, vz: dist(pt(o.a), p) / 1e3 }); }
         return O.sort((a, b) => b.pay / (b.km + b.vz + 1.5) - a.pay / (a.km + a.vz + 1.5))[0] || null;
       } finally {
         vez = null;
