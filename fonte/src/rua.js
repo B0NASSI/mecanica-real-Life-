@@ -4809,6 +4809,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     get terra() {
       return terra;
     },
+    get cambio() {
+      return { mar: J.mar, sai: J.sai, slip: J.slip, rpm: oe.eng.rpm, lim: oe.dados.rpmMax };
+    },
     get molas() {
       return { tb: { ...tb }, cg: cgT, lat: (Z * me) / 9.8 };
     },
@@ -4997,6 +5000,17 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         if (ot > 0.1 && Math.abs(me) < 1 && (avP -= Ce) < 0) ((avP = 6), oe.diz(oe.pd.classList.contains('tc') ? 'Freio de parada puxado. Aperte P para soltar.' : 'Freio de parada puxado. Toque no P para soltar.', 3));
         ot = 0;
       } else avP = 0;
+      // P 93: sobrando forca, pula uma marcha em vez de trocar de segundo em segundo
+      const pulaMarcha = n => {
+        const g = Rt.g[n + 1];
+        if (!Rt.pula || !g) return 0;
+        const gi = ((me / Rt.r) * 60 * g * Rt.f) / (2 * k_vi);
+        if (gi < 990) return 0;
+        const sub = (k_Sa(ve + Math.cos($) * 6, G - Math.sin($) * 6) - k_Sa(ve - Math.cos($) * 6, G + Math.sin($) * 6)) / 12;
+        const F = (ft.torqueEm(gi, 1) * 0.95 * g * Rt.f * 0.9) / Rt.r,
+          Re_ = 0.6 * Rt.cx * Rt.A * me * me + Rt.m * 9.81 * (0.02 + Math.max(0, sub));
+        return F - Re_ > Rt.m * 0.28;
+      };
       // o pedal que parou o caminhao so segura; para dar re, solta e aperta de novo
       gt ? Math.abs(me) > 0.25 && !rt && (fz = 1) : (fz = 0);
       hd = ot > 0.03 || (rt && gt) ? 0 : (gt && !rt) || (rt && !gt) || solto ? (Math.abs(me) < 0.4 ? 1 : hd) : hd;
@@ -5013,9 +5027,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           $e = Rt.g,
           Xe = J.mar;
         J.man ? 0 : Xe
-          ? De > En * (ot > 0.5 ? 0.86 : 0.7) && ot && Xe < $e.length && me > (Wn ? 0.4 : 3)
-            ? (J.marcha(1, me), (pe = 0.7))
-            : Xe > J.sai && De < En * 0.46 && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.82
+          ? De > En * (ot > 0.5 ? (Rt.pula ? 0.89 : 0.86) : 0.7) && ot && Xe < $e.length && me > (Wn ? 0.4 : 3)
+            ? (J.marcha(pulaMarcha(Xe) ? 2 : 1, me), (pe = Rt.pula ? 0.9 : 0.7))
+            : Xe > J.sai && De < En * (Rt.pula ? 0.43 : 0.46) && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.82
               ? (J.marcha(-1, me), (pe = 0.6))
               : oe.es && oe.es.fm && !ot && Xe > 2 && me > 6.5 && (De * $e[Xe - 2]) / $e[Xe - 1] < En * 0.9
                 ? (J.marcha(-1, me), (pe = 0.55))
