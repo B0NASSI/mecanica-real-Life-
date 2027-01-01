@@ -33,7 +33,7 @@ export function criaLugares(MR) {
         [u, v, r] = firma ? VAGA[f.t - 4] : f.t == 3 ? [6, 12, 17] : [f.t == 1 ? -12 : f.t == 2 ? 4 : -18, 11, 22],
         [x, z] = RO.mundo(f, u, v),
         [px, pz] = RO.mundo(f, f.ac, -f.g);
-      L.set(id, { x, z, r, n: f.t == 3 ? (/^Capela/.test(f.n) ? f.n : 'Comunidade ' + f.n) : f.n, li: f.li || '', mc: f.mc, terra: firma && f.t != 7 ? 0 : 1, nx: f.vx, nz: f.vz, fs: 5.2, px, pz, granja: f.t < 3 ? 1 : 0 });
+      L.set(id, { x, z, r, n: f.t == 3 ? (/^Capela/.test(f.n) ? f.n : 'Comunidade ' + f.n) : f.n, li: f.li || '', mc: f.mc, terra: firma && f.t != 7 ? 0 : 1, nx: f.vx, nz: f.vz, fs: 5.2, px, pz, granja: f.t < 3 ? 1 : 0, ch: (MR.D.ch || [])[f.i] || 0 });
       (G[f.t] ||= []).push(id);
       if (f.t == 4) for (const a of [-9, 0, 9]) for (const b of [1.4, 10.2, 19.4]) { const [X, Z] = RO.mundo(f, a, b); B.push({ x: X, z: Z }); }
     }

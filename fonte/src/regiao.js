@@ -2560,7 +2560,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
       for (const f of [...RO.F].sort((a, b) => (b.t == 3) - (a.t == 3))) {
         const n = f.t == 3 ? f.n : f.li;
         // de longe so as linhas principais; com zoom, todas
-        if (f.t > 3 || !n || (VZ.z < 4 && !(f.t == 3 && /Caravaggio|Guarani|Barra Fria|Lageado dos Pintos|Ouro|Água Verde|Taquaral|São Francisco/.test(n))) || ja.some(o => o[0] == n && hy(o[1] - f.cx, o[2] - f.cz) < 1100)) continue;
+        if (f.t > 3 || !n || (VZ.z < 4 && !(f.t == 3 && /Caravaggio|Tiradentes|Pinhal|Guarani|Barra Fria|Lageado dos Pintos|Ouro|Água Verde|Taquaral|São Francisco/.test(n))) || ja.some(o => o[0] == n && hy(o[1] - f.cx, o[2] - f.cz) < 1100)) continue;
         (ja.push([n, f.cx, f.cz]), ve(q(f.cx, f.cz)) && lj.add(n), tx(n, f.cx, f.cz, '#ecdca0', 18, 0));
       }
     }

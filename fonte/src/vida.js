@@ -122,6 +122,13 @@ export function criaVida(X) {
     o.c && S.carros.push(caminhao(...o.c));
   }
   const boas = () => `<p>${(INI[X.S.vida.ini] || INI[0]).f || ''} Ele est\xE1 no galp\xE3o da transportadora, na Rua Dr. Maruri. Pegue um frete e comece a trabalhar. A mec\xE2nica da estrada est\xE1 \xE0 venda por <b>R$ 50 mil</b>.</p>`;
+  // racao vai de preferencia para a granja que tem mais estrada de chao no caminho
+  const puxa = (key, L) => {
+    if (!/^(racao|saco)$/.test(key)) return pick(L);
+    const w = L.map(q => 0.25 + ((pt(q).ch || 0) / 1e3) ** 1.5);
+    let t = R() * w.reduce((a, b) => a + b, 0);
+    return L[w.findIndex(v => (t -= v) <= 0)] || L[L.length - 1];
+  };
   function oferta(key, onde) {
     const g = CG[key],
       k = cam();
@@ -138,7 +145,7 @@ export function criaVida(X) {
       const L = pa.filter(q => q != a && casa_(key, a, q)),
         G = L.filter(q => LU().perto(pt(a), pt(q)) >= 700),
         N_ = G.filter(q => LU().perto(pt(a), pt(q)) < 9e3);
-      N_.length ? (b = pick(N_)) : i < 14 ? 0 : G.length ? (b = pick(G)) : i > 8 && L.length && (b = pick(L));
+      N_.length ? (b = puxa(key, N_)) : i < 14 ? 0 : G.length ? (b = puxa(key, G)) : i > 8 && L.length && (b = pick(L));
     }
     return b ? conta(key, a, b, onde) : null;
   }
@@ -153,7 +160,7 @@ export function criaVida(X) {
       S = X.S.vida,
       t = Math.round(Math.min(k.t, g.max || 99) * (cheio || R() < 0.6 ? 1 : 0.75 + R() * 0.25) * 2) / 2,
       nota = S.n ? S.est / S.n : 4,
-      pay = Math.round((t * 240 * g.m * (0.55 + km * 0.13 + vz * 0.05) * (0.88 + nota * 0.03) * (cheio ? 1 : 0.94 + R() * 0.12)) / 10) * 10;
+      pay = Math.round((t * 240 * g.m * (0.55 + km * 0.13 + vz * 0.05 + ((A.ch || 0) + (B.ch || 0)) * 6e-5) * (0.88 + nota * 0.03) * (cheio ? 1 : 0.94 + R() * 0.12)) / 10) * 10;
     return { c: key, a, b, t, km, pay, prazo: g.pz ? Math.round(((km + vz) * 1e3) / 7.4 + 130) : 0 };
   }
   const serve = (key, c, k) => (k.cav ? !!CG[key].cr : (CG[key].b || '').includes(k.b || CARR[c.gr || 0].b));
@@ -220,7 +227,7 @@ export function criaVida(X) {
         tg = at ? 'div' : 'button',
         jt = at ? X.sala.mesmos(o) : [],
         lug = (p, id, r) => `<div><i>${r}</i><b>${p.n}</b><small>${[p.li, dono(id) == 'S' ? 'Sadia' : dono(id) ? 'Cop\xE9rdia' : ''].filter(Boolean).join(', ') || 'Conc\xF3rdia'}</small></div>`;
-      return `<${tg} class="fre"${at ? '' : ` id="f${i}"`}><div class="fc"><span><b>${g.n}</b><small>${ton(o.t)}</small></span><strong>${din(o.pay)}</strong></div><div class="fr">${lug(A, o.a, 'Carregar')}${lug(B, o.b, 'Entregar')}</div><div class="fi"><span>${nb(o.km)} km de viagem</span>${at ? '' : `<span>${vz < 0.1 ? 'carga aqui do lado' : `carga a ${nb(vz)} km`}</span>`}${A.terra || B.terra ? '<span>estrada de ch\xE3o</span>' : ''}${o.prazo ? `<span class="av">prazo ${relo(o.prazo - (at ? o.tempo || 0 : 0))}</span>` : ''}${g.fr > 1 ? '<span class="av">delicada</span>' : ''}${o.ex ? `<span class="no">${ton(o.ex)} acima do peso, a balan\xE7a multa</span>` : ''}${jt.length ? `<span>junto com ${esc(jt.join(' e '))}</span>` : ''}</div></${tg}>`;
+      return `<${tg} class="fre"${at ? '' : ` id="f${i}"`}><div class="fc"><span><b>${g.n}</b><small>${ton(o.t)}</small></span><strong>${din(o.pay)}</strong></div><div class="fr">${lug(A, o.a, 'Carregar')}${lug(B, o.b, 'Entregar')}</div><div class="fi"><span>${nb(o.km)} km de viagem</span>${at ? '' : `<span>${vz < 0.1 ? 'carga aqui do lado' : `carga a ${nb(vz)} km`}</span>`}${A.terra || B.terra ? `<span>${(A.ch || 0) + (B.ch || 0) > 300 ? `${nb(((A.ch || 0) + (B.ch || 0)) / 1e3)} km de ch\xE3o` : 'estrada de ch\xE3o'}</span>` : ''}${o.prazo ? `<span class="av">prazo ${relo(o.prazo - (at ? o.tempo || 0 : 0))}</span>` : ''}${g.fr > 1 ? '<span class="av">delicada</span>' : ''}${o.ex ? `<span class="no">${ton(o.ex)} acima do peso, a balan\xE7a multa</span>` : ''}${jt.length ? `<span>junto com ${esc(jt.join(' e '))}</span>` : ''}</div></${tg}>`;
     },
     evR = {
       vm: () => mecanica(),
