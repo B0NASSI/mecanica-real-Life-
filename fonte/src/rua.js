@@ -4441,8 +4441,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     aLo = 0, // aceleracao para frente, amaciada
     rug = 0, // quanto o chao balanca
     tXc = 0, // inclinacao da carreta para o lado
-    cgT = 0, // quao carregado: 0 a 1
-    giV = 0; // quanto o volante esta girado, em radianos
+    cgT = 0; // quao carregado: 0 a 1
   const zeraMolas = () => (mTr.zera(), mCa.zera(), (tb.on = tb.r = tb.t = 0), (vAn = me), (aLo = 0));
   let pausa = 0,
     solto = 0,
@@ -4711,9 +4710,6 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     get st() {
       return F;
     },
-    get giroVol() {
-      return giV;
-    },
     get pos() {
       return { X: ve, Z: G, psi: $, ix: K, saiu: ze, km: de, re: rt, v: me };
     },
@@ -4879,7 +4875,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         };
       }
       ((Ve = $),
-        (me = Z = F = I = giV = P = w = U = V = k = q = de = Te = Ue = rt = Ee = pe = ue = fe = xe = Re = D = Se = 0),
+        (me = Z = F = I = P = w = U = V = k = q = de = Te = Ue = rt = Ee = pe = ue = fe = xe = Re = D = Se = 0),
         (Pe = null),
         (_e = -1),
         oe.vida && oe.vida.fr && (oe.vida.fr.st || (oe.vida.cav && oe.vida.fr.c == 'frango')) && carrega(oe.vida.fr, oe.vida.fr.st ? 1 : 0),
@@ -5068,14 +5064,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         eT = -lR.reduce((a, b) => a + b, 0) / lR.length,
         // pesado nao faz curva no limite do pneu
         lC = Wn && Rt.m > 3500 ? 0.62 : 1.28,
-        // caminhao vira mais a roda que carro, e da mais volta no volante
-        estMax = Wn && Rt.m > 3500 ? 0.76 : 0.6,
-        vF = Rt.m > 3500 ? 3.6 : 5.2,
         tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav);
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
-        F += k_Pr($e - F, -Dn * (qt ? 2.4 : vF), Dn * (qt ? 2.4 : vF));
+        F += k_Pr($e - F, -Dn * (qt ? 2.4 : 5.2), Dn * (qt ? 2.4 : 5.2));
         let Xe = Nt.jogo * 0.26;
         F - I > Xe ? (I = F - Xe) : I - F > Xe && (I = F + Xe);
         let Je = J.mu * (Gn ? 0.68 : terra ? 0.8 : 1) * (1 - 0.12 * oe.mc.quica),
@@ -5083,7 +5076,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
           vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
           // carregado, devagar ele nao deixa virar a ponto de tombar; correndo, deixa
-          ct = Math.min(estMax, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.82 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
+          ct = Math.min(0.6, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.82 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
           yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
           ((me += k_Pr((gt ? -2.4 : 0) - me, -Dn * 1.1, Dn * 3)),
@@ -5434,9 +5427,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         let De = k_Zs('q5');
         De && (De.firstChild.style.height = k * 100 + '%');
         let $e = k_Zs('vo');
-        // parado, da mais de uma volta para cada lado; correndo, o mesmo arrasto gira menos
-        giV = F * (Rt.m > 3500 ? 7.3 : 5) * (0.28 + 0.72 * k_Pr(Math.atan((Lt * 5) / Math.max(me * me, 1)) / estMax, 0, 1));
-        $e && ($e.firstChild.style.transform = `rotate(${(giV * 57.3).toFixed(1)}deg)`);
+        $e && ($e.firstChild.style.transform = `rotate(${F * 100}deg)`);
         let Xe = k_Zs('q2');
         Xe &&
           ((Xe.disabled = J.mar >= Rt.g.length), (Xe.firstChild.textContent = '\u25B2 ' + (J.mar < Rt.g.length ? J.mar + 1 + '\xAA' : '')));
@@ -5448,7 +5439,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let Ie = Math.max(...rn.wheels.map(De => De.position.x));
       for (let De of rn.wheels)
         ((De.rotation.z -= (me / (De.userData.R || rn.wheelR)) * Ce),
-          De.position.x > Ie - 0.3 && (De.rotation.y = -I * k_Pr(Math.atan((Lt * lC * J.mu * Ua) / Math.max(me * me, 1)) * 1.1, 0.05, estMax)));
+          De.position.x > Ie - 0.3 && (De.rotation.y = -I * k_Pr(Math.atan((Lt * lC * J.mu * Ua) / Math.max(me * me, 1)) * 1.1, 0.05, 0.6)));
       ge += ((ve > 13.4 || ve < -70 || G > 15 || G < -45 ? k_zi : 0) - ge) * Math.min(1, Ce * 7);
       let at = oe.car,
         bt = Math.cos($),

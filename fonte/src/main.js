@@ -5192,7 +5192,7 @@ function cameraDentro(t, e, n, a = car, i = C) {
     c = o < s;
   ((t.fov = c ? 88 : 64),
     t.setViewOffset(o, s, 0, c ? $('pd').offsetHeight * 0.42 : s * 0.06, o, s),
-    k_Zo.gira(mode == 'rua' ? k_Oc.giroVol : (n || 0) * 1.75),
+    k_Zo.gira((n || 0) * 1.75),
     k_Zo.camera(t, t0, e, (n || 0) * 0.05, k_Ga.y, k_Ga.p + (c ? 0.1 : 0)));
 }
 let k_Ga = { y: 0, p: 0, on: 0, x: 0, z: 0, t: 0 };
