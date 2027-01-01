@@ -2925,7 +2925,7 @@ function criaPatio(t) {
     if (bt().length >= 3 || Date.now() - (L.chT || 0) < 12e4 || k_Sn() > 0.6) return;
     L.chT = Date.now();
     let se = At();
-    se && s(`Telefone: ${se.cli} ficou com o ${ut(se.mod)} quebrado ${se.lug}. O guincho est\xE1 no p\xE1tio de manobra.`, 10);
+    se && !(t.alug && t.alug()) && s(`Telefone: ${se.cli} ficou com o ${ut(se.mod)} quebrado ${se.lug}. O guincho est\xE1 no p\xE1tio de manobra.`, 10);
   }
   function sn() {
     let L = u();

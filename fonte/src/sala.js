@@ -117,7 +117,7 @@ export function criaSala(X) {
       m: (X.naRua() && X.carro() && X.carro().mod) || (c && c.mod) || 'm1113b',
       // as regras do banco so aceitam de 0 a 2: a carroceria 3 (climatizado) viaja como 1.5
       // e quem puxa para a Coperdia soma 0,25 no graneleiro e no cavalo
-      g: c && c.gr == 3 ? 1.5 : ((c && c.gr) || 0) + (c && (c.gr || 0) < 2 && S.vida && MARCA.m != 'sadia' ? 0.25 : 0),
+      g: c && c.gr == 4 ? 1.75 : c && c.gr == 3 ? 1.5 : ((c && c.gr) || 0) + (c && (c.gr || 0) < 2 && S.vida && MARCA.m != 'sadia' ? 0.25 : 0),
       c: /^#[0-9a-f]{6}$/i.test((c && (c.corNova || c.cor)) || '') ? c.corNova || c.cor : '#6fa9c4',
       t: (X.naRua() && car && car.userData.tipo) || '',
       q: at && at.st ? 1 : 0,
@@ -165,7 +165,7 @@ export function criaSala(X) {
           if (!g || typeof i.n != 'string') return;
           const novo = !g.i,
             fv = g.i ? g.i.f : '';
-          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.5 ? 3 : i.g | 0, mk: i.g % 1 == 0.25 ? 'coperdia' : 'sadia', c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '').split(',').slice(0, 3).join().replace(/^,+$/, ''), e: String(i.f || '').split(',').slice(3).join() };
+          g.i = { n: limpo(i.n) || 'Motorista', m: String(i.m), g: i.g == 1.75 ? 4 : i.g == 1.5 ? 3 : i.g | 0, mk: i.g % 1 == 0.25 ? 'coperdia' : 'sadia', c: /^#[0-9a-f]{6}$/i.test(i.c) ? i.c : '#6fa9c4', t: String(i.t || ''), q: i.q ? 1 : 0, f: String(i.f || '').split(',').slice(0, 3).join().replace(/^,+$/, ''), e: String(i.f || '').split(',').slice(3).join() };
           g.e != g.i.e && ((g.e = g.i.e), pinta(g));
           if (g.i.f != fv) {
             // guarda o que acabou de entregar, para o premio de quem chega junto
@@ -362,7 +362,7 @@ export function criaSala(X) {
       g.et = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: !0, depthWrite: !1, fog: !1 }));
       g.nm = i.n;
     }
-    g.f && g.f(i.q);
+    g.f && g.f(i.q, String(i.f || '').split(',')[0]);
     const cena = rua().cena;
     for (const o of [g.o, g.r, g.et]) o && o.parent != cena && cena.add(o);
   }

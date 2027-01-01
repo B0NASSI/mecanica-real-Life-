@@ -33,7 +33,11 @@ export function criaLugares(MR) {
         [u, v, r] = firma ? VAGA[f.t - 4] : f.t == 3 ? [6, 12, 17] : [f.t == 1 ? -12 : f.t == 2 ? 4 : -18, 11, 22],
         [x, z] = RO.mundo(f, u, v),
         [px, pz] = RO.mundo(f, f.ac, -f.g);
-      L.set(id, { x, z, r, n: f.t == 3 ? (/^Capela/.test(f.n) ? f.n : 'Comunidade ' + f.n) : f.n, li: f.li || '', mc: f.mc, terra: firma && f.t != 7 ? 0 : 1, nx: f.vx, nz: f.vz, fs: 5.2, px, pz, granja: f.t < 3 ? 1 : 0, ch: (MR.D.ch || [])[f.i] || 0 });
+      L.set(id, { x, z, r, n: f.t == 3 ? (/^Capela/.test(f.n) ? f.n : 'Comunidade ' + f.n) : f.n, li: f.li || '', mc: f.mc, terra: firma && f.t != 7 ? 0 : 1, nx: f.vx, nz: f.vz, fs: 5.2, px, pz, granja: f.t < 3 ? 1 : 0, mat: f.mat, ch: (MR.D.ch || [])[f.i] || 0 });
+      if (f.t == 1) {
+        const [X, Z] = RO.mundo(f, -37, 15.6);
+        L.get(id).rp = { x: X, z: Z, r: 5, re: [-f.vx, -f.vz] };
+      }
       (G[f.t] ||= []).push(id);
       if (f.t == 4 || f.t == 16) for (const a of f.t == 4 ? [-9, 0, 9] : [7, 16, 25]) for (const b of [1.4, 10.2, 19.4]) { const [X, Z] = RO.mundo(f, a, b); B.push({ x: X, z: Z }); }
     }
@@ -66,6 +70,7 @@ export function criaLugares(MR) {
   function mesa() {
     const g = (...t) => t.flatMap(k => G[k] || []).filter(ok),
       ok = id => L.has(id),
+      mat = v => g(1).filter(id => !!L.get(id).mat == !!v),
       c = (...q) => q.map(k => 'r:' + k).filter(ok),
       merc = c('caita', 'passa', 'scop', 'nacoes', 'xtra', 'luca', 'melo', 'msea', 'csea', 'mita', 'mara', 'mper', 'mcas', 'msan', 'mpla'),
 
@@ -96,13 +101,15 @@ export function criaLugares(MR) {
         saco: [RA, g(1, 2)],
         mud: [[...c('hotel', 'scop'), ...g(3)], [...g(3), ...c('luz')]],
         frango: [g(0), c('aba')],
-        suino: [g(1), [...c('aba'), ...g(5)]],
+        // maternidade cria o leitao; a granja de engorda recebe e depois manda para o abate
+        leitao: [mat(1), mat(0)],
+        suino: [mat(0), [...c('aba'), ...g(5)]],
         leite: [g(2), g(10)],
       };
     // bicho e racao respeitam a empresa da granja
     m.combina = (k, a, b) => {
       const A = L.get(a), D = L.get(b);
-      if (/^(racao|farelo|saco|suino)$/.test(k)) return !D.granja && !A.granja ? !(A.mc && D.mc && A.mc != D.mc) : A.mc == D.mc;
+      if (/^(racao|farelo|saco|suino|leitao)$/.test(k)) return !D.granja && !A.granja ? !(A.mc && D.mc && A.mc != D.mc) : A.mc == D.mc;
       return 1;
     };
 

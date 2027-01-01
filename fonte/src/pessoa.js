@@ -506,6 +506,8 @@ function criaPessoaEu(t) {
         ge('eletrica', 'El\xE9trica', -1.4, 1.15, -7.35, t.eletrica, 1.7),
         xe.dono == 'meu' && ge('revis', 'Caderneta de revis\xE3o', 4.6, 1.12, -7, t.revis, 1.7)),
       t.patio.pontos(ge),
+      // mecanica ainda nao comprada: mexe no proprio caminhao; o resto e do dono
+      t.alug && t.alug() && B.forEach(q => /^(motor|lata|roda|porta|radio|quadro|cartaz|dino|cambio|eletrica|revis|ubx|lcb.*|p[io]\d)$/.test(q.id) || (q.f = t.compra)),
       (re = t.dica()),
       (Q = B)
     );

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { placa as placaE } from './placas.js';
 import { marcaSadia, marcaCop } from './marcas.js';
+import { bando } from './porco.js';
 import { viva } from './empresa.js';
 import { TAMF, FAZF, BATEF, LONGEF, pecasF, letreiros, placaFirma } from './firmas.js';
 
@@ -53,7 +54,10 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       if (t < 3) {
         // li: a linha onde fica, para achar no mapa
         f.li = D.n[li] || '';
-        f.n = f.n.split(' ')[0] + ' ' + (FIXO[f.n] || FAM[nf++ % FAM.length]);
+        const fx = FIXO[f.n], k1 = f.t == 1 && D.g.slice(0, i).filter(q => q[7] == 1).length % 8;
+        // uma em cada quatro granjas de porco e maternidade, metade de cada empresa
+        f.mat = !fx && (k1 === 2 || k1 === 5) ? 1 : 0;
+        f.n = (f.mat ? 'Maternidade' : f.n.split(' ')[0]) + ' ' + (fx || FAM[nf++ % FAM.length]);
       }
       poe(cel, f.cx, f.cz, f.r + 28, f);
       return f;
@@ -312,9 +316,16 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
           cx(L + 0.6, 0.24, W + 1.4, '#b7b2a3', u, 0.1, v);
           for (const s of [-1, 1]) {
             const V_ = v + (s * W) / 2;
-            (cx(L, 1.05, 0.18, '#e6e1d2', u, 0.7, V_), cx(L - 0.3, 0.75, 0.06, '#f4f3ec', u, 1.55, V_ + s * 0.06, 0, 'galp', 1.3), cx(L - 0.4, 0.5, 0.04, '#23282a', u, 2.2, V_ - s * 0.03));
+            if (s < 0) {
+              // do lado da estrada a cortina fica erguida e a baia e de grade: aparecem os porcos
+              (cx(L, 0.3, 0.18, '#e6e1d2', u, 0.34, V_), cx(L - 0.3, 0.22, 0.16, '#f4f3ec', u, 2.42, V_ - 0.05));
+              for (const y of [0.66, 0.84, 1.02]) cx(L - 0.2, 0.05, 0.05, '#8d9498', u, y, V_);
+            } else (cx(L, 1.05, 0.18, '#e6e1d2', u, 0.7, V_), cx(L - 0.3, 0.75, 0.06, '#f4f3ec', u, 1.55, V_ + 0.06, 0, 'galp', 1.3), cx(L - 0.4, 0.5, 0.04, '#23282a', u, 2.2, V_ - 0.03));
             for (let i = 0; i <= 7; i++) cx(0.2, 2.6, 0.24, '#d8d2c0', u - L / 2 + 0.1 + (i * (L - 0.2)) / 7, 1.3, V_);
           }
+          // baias e cochos
+          for (let i = 1; i < 7; i++) cx(0.1, 0.8, W - 0.4, '#b9b4a6', u - L / 2 + 0.1 + (i * (L - 0.2)) / 7, 0.62, v);
+          cx(L - 0.6, 0.35, 0.4, '#8f8a7c', u, 0.4, v - 0.4);
           for (const s of [-1, 1]) (cx(0.18, 2.6, W, '#e6e1d2', u + (s * L) / 2, 1.3, v), cx(0.08, 2, 1.1, '#6a3d26', u + s * (L / 2 + 0.1), 1, v));
           p.va == 2 ? p.agua2(L, W, '#c3caca', u, 2.6, v, 0.34, 'galp', '#e6e1d2') : p.agua2(L, W, '#f2cdb8', u, 2.6, v, 0.42, 'telha', '#e6e1d2');
           p.silo(u - L / 2 - 2.2, v - 3.2, 1.2, 2.9, [u - L / 2 + 0.4, 2.9, v]);
@@ -334,8 +345,10 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       for (let i = 0; i <= 4; i++) cx(0.18, 2.9, 0.18, '#7a5b3c', -18.8 + i * 4.4, 1.45, 5.7);
       for (let i = 0; i < 3; i++) cx(2.6, 1.1, 2.4, '#e7e2d0', -16 + i * 3, 0.65, 2.8);
       trator(p, -4.5, 3.5);
-      // lavoura pequena adubada com o dejeto
-      for (let i = 0; i < 4; i++) cx(24, 0.5, 0.45, i % 2 ? '#5f8a2e' : '#71992f', 24, 0.25, 1.8 + i * 1.15);
+      // piquete de barro na frente, com casinha: e o que se ve da estrada
+      (p.terra(12, 1, 36, 6.2, 0.05), p.cerca([[12, 0.9], [36, 0.9], [36, 6.3], [12, 6.3], [12, 0.9]]));
+      for (const u of [17, 31]) (p.agua2(3.2, 2.4, '#b9beb9', u, 1.1, 4.6, 0.3, 'galp', '#8d8577'), cx(3, 1.1, 0.1, '#8d8577', u, 0.55, 5.7), [-1.5, 1.5].forEach(o => cx(0.1, 1.1, 2.2, '#8d8577', u + o, 0.55, 4.6)));
+      cx(4, 0.3, 0.6, '#8f8a7c', 24, 0.16, 5.3);
       (p.casa(-53, 42, ...[['#dfe6da', '#5c6e4a'], ['#f0e2b8', '#9a6a30'], ['#e2d2c6', '#7d3f34']][p.va]), escritorio(p, -53.6, 22), arco(p, -46), p.poste(-56.5, 6), cercaLote(p, 118, 66, -46));
     },
     // leite: galpao das vacas, ordenha com tanque, silagem, piquetes e acude
@@ -653,6 +666,25 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       for (const [u, v] of [[W / 2 - 3, 4], [-W / 2 + 3, P * 0.55]]) arv(u, v, 0.8 + R() * 0.4);
     } else for (const [u, v] of [[-32, 40], [-6, 42], [2, 40], [32, 42], [-34, 28], [34, 14], [-24, 5]]) arv(u, v, 1.2 + R() * 0.5);
     if (f.t == 0 && f.va == 1) for (let i = 0; i < 18; i++) arv(-18 + (i % 9) * 7.4, 41 + (i > 8 ? 9 : 0) + R(), 0.62 + R() * 0.14);
+    if (f.t == 1) {
+      // porcos nas baias e no piquete. Maternidade: matriz com a leitegada; engorda: porco grande
+      const L = [],
+        poe = (u, v, y, a, s) => { const [x, z] = mundo(f, u, v); L.push([x, f.y + CH + y, z, a, s]); },
+        fam = (u, v, y, n) => { const a = R() * 6.28; poe(u, v, y, a, 1.35); for (let i = 0; i < n; i++) poe(u + (R() - 0.5) * 2.2, v + 0.35 + R() * 0.9, y, a + (R() - 0.5) * 2, 0.4 + R() * 0.1); };
+      for (const v of LEVE ? [26] : [26, 46])
+        for (const u of f.va == 1 && v == 46 ? [22] : [-10, 22])
+          for (let i = 0; i < 7; i++) {
+            const c = u - 14 + 2.05 + i * 3.97;
+            if (f.mat) fam(c, v - 4.4, 0.24, LEVE ? 3 : 5);
+            else for (let k = 0; k < (LEVE ? 2 : 4); k++) poe(c + (k % 2 ? 0.85 : -0.85) + R() * 0.3, v - 4.6 + (k >> 1) * 1.4 + R() * 0.4, 0.24, R() * 6.28, 1 + R() * 0.2);
+          }
+      if (f.mat) for (const u of [14.5, 20.5, 26.5, 33.5]) fam(u, 2.6, 0.06, 5);
+      else for (let i = 0; i < 9; i++) poe(13.4 + i * 2.5 + R(), 1.9 + R() * 1.7, 0.06, R() * 6.28, 1 + R() * 0.25);
+      // esperando o caminhao, em cima da rampa
+      for (let i = 0; i < 5; i++) poe(-37 + (i % 2 ? 0.7 : -0.7), 21.4 + i * 0.85, 1.26, R() * 6.28, f.mat ? 0.5 : 1.1);
+      const I = bando(L);
+      ((I.castShadow = false), (I.userData.fixo = 1), g.add(I));
+    }
     if (f.t == 2) {
       const L = [],
         CV = ['#ffffff', '#ffffff', '#f2ddc4', '#b9805a', '#e9e6e0'];

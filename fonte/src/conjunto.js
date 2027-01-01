@@ -3,6 +3,7 @@ import { buildCar } from './cars.js';
 import { criaMalha } from './gente.js';
 import { cabeSadia, cabeCop } from './marcas.js';
 import { brasaoNovo, quadro, brasao } from './pesados2.js';
+import { porcadeiro, cargaPorco } from './porco.js';
 import { k_Kn, k_bl, k_Hu, k_mi, k_pa, k_qo } from './chao.js';
 
 function k_x1(t, e) {
@@ -644,6 +645,8 @@ function medeEixos(t) {
 }
 // empresa para quem o jogador puxa racao: a marca vai nos lados e atras do graneleiro
 const MARCA = { m: 'sadia' };
+// celular: menos bicho na carroceria
+const poucos = typeof matchMedia == 'function' && matchMedia('(pointer: coarse)').matches;
 function k__1(t, e, n, gr = 1, mc = 'sadia') {
   let a = k_KS[t.userData.id],
     p9 = t.userData.id == 'p93t';
@@ -659,7 +662,7 @@ function k__1(t, e, n, gr = 1, mc = 'sadia') {
     for (let c of [-0.43, 0.43]) i.cx(o, 0.16, 0.1, '#2a2f33', s, a[3] - 0.05, c);
     for (let c = a[1] + 0.6; c < a[2]; c += 1.15) i.cx(0.1, 0.1, 1.1, '#2a2f33', c, a[3] - 0.1, 0);
   }
-  gr == 0 ? k_YI(i, a[1], a[2], a[3]) : gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, p9 ? 4.45 : 3.9, mc));
+  gr == 0 ? k_YI(i, a[1], a[2], a[3]) : gr == 2 ? frangueira(t, i, a[1], a[2], a[3], e) : gr == 3 ? climatizado(t, i, a[1], a[2], a[3], e) : gr == 4 ? (porcadeiro(t, i, a[1], a[2], a[3], poucos), baixoTruck(t, i, a[1], a[2], a[3], (a[1] + a[2]) / 2, p9 ? 4.45 : 3.9)) : (t.userData.lg = faixaBau(t, i, a[1], a[2], a[3], e, p9 ? 4.45 : 3.9, mc));
   // bau frigorifico: marca da empresa dos lados e atras. Os antigos ficam com a marca velha da Sadia
   if (gr == 0) {
     const xm = (a[1] + a[2]) / 2, y = a[3] + 1.5, vh = mc == 'sadia' && /^(m1113b|fnm180)$/.test(t.userData.id);
@@ -817,6 +820,7 @@ function criaCarreta(t, { tex: e, fr: n = 'rodo', liv: a = 0, mc = 'coperdia' })
     for (let x of [-1.2, 0, 1.2]) o.cx(0.07, 2.95, 0.07, b, k_pa + 0.03, p + 1.5, x);
     for (let x = k_pa + m / 4; x < k_mi - 1; x += m / 4) o.cx(0.04, 1.3, 2.46, _, x, p + 0.72, 0);
     o.cx(0.3, 2.4, 0.5, '#b9bec3', k_pa + 0.2, p + 1.4, 1);
+    r.frg = cargaPorco(i, k_pa + 0.45, k_mi - 0.15, [p + 0.04, p + 1.51], poucos);
   } else if (t == 'tanq') {
     let b = new THREE.CylinderGeometry(1, 1, m - 0.5, 40, 1);
     (b.rotateZ(k_Kn / 2), s.p(b, u, h, p + 1.02, 0, 0, 0, 0, [1, 1, 1.2]));
@@ -1187,7 +1191,7 @@ function k_eA(t, e, n, a, mc) {
     /^fx/.test(f.name) &&
       ((f.material = f.material.clone()), f.material.color.set(f.name == 'fx1' ? (d ? '#e9e6dc' : '#1f7f73') : d ? '#e0b13a' : '#c02a68'));
   return (
-    e == 'porc' ? k_XI(u, o, s, c) : e == 'frango' ? (frangueira(i, u, o, s, c, n, 4.45), r.frg(1)) : e == 'fria' ? k_YI(u, o, s, c) : (r.lg = faixaBau(i, u, o, s, c, n, 4.45)),
+    e == 'porc' ? (k_XI(u, o, s, c), (r.frg = cargaPorco(i, o + 0.15, s - 0.1, [c + 0.13, c + 1.37], 1)), r.frg(1)) : e == 'frango' ? (frangueira(i, u, o, s, c, n, 4.45), r.frg(1)) : e == 'fria' ? k_YI(u, o, s, c) : (r.lg = faixaBau(i, u, o, s, c, n, 4.45)),
     i.add(u.fim({ roughness: 0.55, metalness: 0.15 })),
     e == 'fria' && marcaFrio(i, n, mc || 'sadia', (o + s) / 2, c + 1.5, 1.292, 4, o - 0.006, c),
     (r.length = 9.5),

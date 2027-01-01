@@ -404,8 +404,13 @@ export function solidifica(raiz) {
   const L = [];
   raiz.traverse(q => q.isInstancedMesh && q.visible && q.count && L.push(q));
   for (const q of L) {
-    const M = new THREE.Matrix4(), g = [];
-    for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, M); g.push(q.geometry.clone().applyMatrix4(M)); }
+    const M = new THREE.Matrix4(), g = [], k = new THREE.Color();
+    for (let i = 0; i < q.count; i++) {
+      q.getMatrixAt(i, M);
+      const c = q.geometry.clone().applyMatrix4(M), a = q.instanceColor && c.attributes.color;
+      if (a) { q.getColorAt(i, k); for (let j = 0; j < a.count; j++) a.setXYZ(j, a.getX(j) * k.r, a.getY(j) * k.g, a.getZ(j) * k.b); }
+      g.push(c);
+    }
     const m = new THREE.Mesh(mergeGeometries(g), q.material);
     (m.position.copy(q.position), m.quaternion.copy(q.quaternion), m.scale.copy(q.scale), q.parent.add(m), q.removeFromParent());
     g.forEach(k => k.dispose());

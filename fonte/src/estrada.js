@@ -532,7 +532,7 @@ export function criaEstrada(X) {
   }
   // barreira sanitaria: segura para lavar cada eixo
   function sanitaria() {
-    const f = o.fr && o.fr.st ? o.fr : null, viva = f && /^(frango|suino|pinto|ovos|matriz|leite|racao|cama|morto)$/.test(f.c);
+    const f = o.fr && o.fr.st ? o.fr : null, viva = f && /^(frango|suino|leitao|pinto|ovos|matriz|leite|racao|cama|morto)$/.test(f.c);
     titulo('Barreira sanitária');
     const lava = () => {
       let v = 0, on = 0, ap = 0;

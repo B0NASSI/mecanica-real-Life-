@@ -1003,7 +1003,7 @@ function poe(c) {
     (car = c.cjt ? PATIO.corpo(c, mat) : buildCar(c.mod, { paint: mat })),
     (c.gr || (c.gr === 0 && c.mod == 'p93t')) && (k__1(car, tex, 1, c.gr, MARCA.m), car.traverse(o => o.isMesh && !o.visible && (o.userData.oc = 1))),
     !c.gr && c.dono == 'meu' && vesteMarca(car, MARCA.m),
-    car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && /^(frango|pinto|ovos)$/.test(S.vida.at.c) ? 1 : 0),
+    car.userData.frg && car.userData.frg(S && S.vida && S.vida.at && S.vida.at.st && /^(frango|pinto|ovos|suino|leitao|matriz)$/.test(S.vida.at.c) ? 1 : 0, S && S.vida && S.vida.at && S.vida.at.c),
     S && S.vida && S.vida.at && S.vida.at.st && c.dono == 'meu' && cargaAberta(car, c.mod, S.vida.at.c, 1, tex),
     car.userData.setCor && car.userData.setCor(c.corNova || c.cor),
     car.userData.pintarBlusa && CAR_INFO[c.mod].blusa)
@@ -1370,7 +1370,10 @@ function telaFora() {
   VIDA.tela();
 }
 function telaBox() {
-  if (S && VIDA.sem()) return S.vida.box ? telaAlugada() : telaFora();
+  if (S && VIDA.sem()) {
+    if (!S.vida.box) return telaFora();
+    if (!meuGrande()) return ((S.vida.box = 0), telaFora());
+  }
   if (ESTR.temReclama() >= 0) {
     (MEC.fecha(), RE.fecha(), saiMotor(), $('pd').classList.add('hide'), (mode = 'lista'), (seg = null));
     return ESTR.reclama(telaBox);
@@ -1583,25 +1586,30 @@ const DES = {
 };
 const tijolo = (id, d, n, s) =>
   `<button id="${id}" class="tl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DES[d]}</svg><span>${n}${s ? `<small>${s}</small>` : ''}</span></button>`;
-// box alugado: quem ainda nao comprou a mecanica entra com o proprio caminhao e mexe nele
-function telaAlugada() {
-  (MEC.fecha(), RE.fecha(), saiMotor(), $('pd').classList.add('hide'), (seg = null), PES.liga(0), (PES.lig = 0));
-  let c = C && C.dono == 'meu' && VIDA.T[C.mod] ? C : S.carros.find(a => a.dono == 'meu' && VIDA.T[a.mod]);
-  if (!c) return ((S.vida.box = 0), telaFora());
+// o caminhao do jogador no box, pronto para mexer. Vale para quem ainda nao comprou a mecanica
+function meuGrande() {
+  const c = C && C.dono == 'meu' && VIDA.T[C.mod] ? C : S.carros.find(a => a.dono == 'meu' && VIDA.T[a.mod]);
+  if (!c) return 0;
   ((c.fora = 0), (S.ativo = S.carros.indexOf(c)));
   foraCena(0);
   c !== C && (tiraCarro(), (C = null), poe(c));
-  (guarda(), (mode = 'menu'), vistaCarro());
-  topo('Mec\xE2nica', c.nome, () => ((S.vida.box = 0), telaFora()));
+  return 1;
+}
+// menu da mecanica que ainda nao e dele: a mesma oficina, so os clientes e que sao do dono
+function telaAlugada() {
+  const c = C;
+  ((mode = 'menu'), guarda());
+  topo('Mec\xE2nica', c.nome, telaBox);
   folha(
-    `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div><div class="tls">${tijolo('a9', 'relogio', 'Revis\xE3o', '\xF3leo, pneu, freio')}${tijolo('a1', 'motor', 'Motor')}${tijolo('t1', 'turbo', 'Tuning')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') : ''}${tijolo('a2', 'lata', 'Lataria')}</div><button class="it" id="vm" style="padding:12px"><div><b>Comprar a mec\xE2nica</b></div><b>${din(5e4)}</b></button><div class="pe g2"><button id="v1" class="big">Fretes</button><button id="a3" class="p big">Sair dirigindo</button></div>`,
+    `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div><div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${tijolo('a6', 'cambio', 'C\xE2mbio')}${tijolo('a7', 'raio', 'El\xE9trica')}${tijolo('t1', 'turbo', 'Tuning', 'dinam\xF4metro')}${tijolo('a9', 'relogio', 'Revis\xE3o', '\xF3leo, pneu, freio')}${tijolo('t2', 'taca', 'Eventos')}</div><button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button><button class="it" id="vm"><div><b>Comprar a mec\xE2nica</b><small>Com ela, voc\xEA atende clientes, compra carros e usa o p\xE1tio</small></div></button><div class="pe g2"><button id="sai" class="l big w">Sair daqui</button><button id="a3" class="p big w">Dirigir</button></div>`,
   );
   ev({
-    a1: motorTela, a2: lataTela, a5: () => MEC.chassi(), a6: () => RE.cambio(), a7: () => RE.eletrica(), t1: TU.tela,
-    a9: () => ESTR.revisao(telaBox),
+    a1: motorTela, a2: lataTela, a5: () => MEC.chassi(), a6: () => RE.cambio(), a7: () => RE.eletrica(), t1: TU.tela, t2: TU.entra,
+    a9: () => ESTR.revisao(casa),
     v1: () => VIDA.tela(),
     vm: () => VIDA.mecanica(),
     a3: () => VIDA_dirigir(),
+    sai: () => ((S.vida.box = 0), telaFora()),
   });
 }
 // guarda tudo e volta para a capa, de onde da para continuar ou trocar de modo
@@ -1617,7 +1625,7 @@ function menuInicial() {
   (folha(''), $('capa').classList.remove('hide'), (mode = 'capa'), capa());
 }
 function casa() {
-  if (S && VIDA.sem()) return S.vida.box ? telaAlugada() : telaFora();
+  if (S && VIDA.sem()) return S.vida.box && meuGrande() ? telaAlugada() : telaFora();
   mode = 'menu';
   let c = C;
   (topo(c ? c.nome : 'Oficina', c ? (c.dono == 'cliente' ? `Ve\xEDculo de ${c.ped.cli}` : 'Seu ve\xEDculo') : 'Vaga livre', telaBox),
@@ -1626,7 +1634,7 @@ function casa() {
         ? (c.dono == 'cliente'
             ? `${guia('casa') || k_rN(dicaNelson(c))}${htmlMecanico(c)}<p><b>${c.ped.cli}:</b> \u201C${c.ped.fala}\u201D</p>${TU.lista()}`
             : `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div>`) +
-          `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}</div><div class="sec">Oficina</div>`
+          `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) || S.vida ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}</div><div class="sec">Oficina</div>`
         : '<p>O box est\xE1 livre. Escolha um cliente ou compre um carro para restaurar.</p>') +
         (nProntos() ? `<button id="prm" class="a big w" style="width:100%;margin-bottom:10px">Serviços prontos (${nProntos()})</button>` : '') +
         (S.vida ? `<button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button>` : '') +
@@ -1836,6 +1844,7 @@ function k_lN() {
           : 'motor';
 }
 let PATIO = criaPatio({
+  alug: () => !!(S && VIDA && VIDA.sem()),
   get SOL() {
     return k_xT;
   },
@@ -1957,7 +1966,9 @@ let PES = criaPessoaEu({
   get car() {
     return car;
   },
-  real: real,
+  real: c => real(c) || !!(S && S.vida),
+  alug: () => !!(S && VIDA.sem()),
+  compra: () => VIDA.mecanica(),
   di: t => DIESEL(t.t),
   lugar: () => lugarMotor(),
   livre: () => mode == 'casa' && performance.now() > trava,
@@ -1965,7 +1976,7 @@ let PES = criaPessoaEu({
   motor: () => motorTela(),
   lata: () => lataTela(),
   chassi: () => MEC.chassi(),
-  andar: () => ruaTela(),
+  andar: () => (S.vida && C && C.dono == 'meu' && VIDA.T[C.mod] ? VIDA_dirigir() : ruaTela()),
   dono: conversaDono,
   conversa: conversaCliente,
   nelson: avisoCasa,
@@ -4513,7 +4524,7 @@ function ruaJa(t, e) {
     reg: 1,
     es: (ESTR.entra(o, !!vg && !r && !n && C.dono == 'meu'), ESTR),
     vida: vg,
-    patio: vg && vg.cav && vg.fr && (vg.fr.st || vg.fr.c == 'frango') ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
+    patio: vg && vg.cav && vg.fr && (vg.fr.st || /^(frango|suino|leitao|matriz)$/.test(vg.fr.c)) ? [-0.5, -19.9, 0] : n ? [PATIO.GP.x, PATIO.GP.z, PATIO.GP.psi] : r ? [-0.5, -19.9, 0] : null,
     gp: n,
     reboque: i,
     ...(r && !n && !r.cj

@@ -47,14 +47,15 @@ const CG = {
     calc: { n: 'Calc\xE1rio', b: 'c', de: ['Cop\xE9rdia'], pa: ['guarani', 'catarina', 'sluiz', 'carav', 'tverm', 'sbras'], m: 1, fr: 0.2 },
     morto: { n: 'Animais mortos', b: 'c', de: GR, pa: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], m: 1.35, fr: 0.2 },
     osso: { n: 'Ossos e restos do abate', b: 'c', de: ['sadia'], pa: ['frig'], m: 1.25, fr: 0.2 },
-    matriz: { n: 'Matrizes de su\xEDno', cr: 'porc', de: ['Embrapa Su\xEDnos e Aves'], pa: GR, m: 1.7, fr: 1.4, pz: 1 },
+    matriz: { n: 'Matrizes de su\xEDno', b: 's', cr: 'porc', de: ['Embrapa Su\xEDnos e Aves'], pa: GR, m: 1.7, fr: 1.4, pz: 1 },
     festa: { n: 'Carne para a festa da linha', b: 'f', de: ['sadia'], pa: ['s:pinhal', 's:carav', 's:guarani', 's:catarina', 's:suruvi'], m: 1.45, fr: 0.6, pz: 1, min: 2, max: 7 },
     pinto: { n: 'Pintinhos de um dia', b: 'p', de: ['Incubat\xF3rio Sadia'], pa: ['Avi\xE1rio Biasi', 'pinhal', 'vitoria', 'outubro'], m: 2.4, fr: 1.6, pz: 1, max: 3 },
     ovos: { n: 'Ovos f\xE9rteis', b: 'p', de: ['Avi\xE1rio Engel', 'Avi\xE1rio Sartoretto'], pa: ['Incubat\xF3rio Sadia'], m: 1.9, fr: 1.5, pz: 1, max: 4 },
     saco: { n: 'Ra\xE7\xE3o ensacada', b: 'm', de: RA, pa: [...GR, 'guarani', 'sluiz'], m: 1.1, fr: 0.3 },
     mud: { n: 'Mudan\xE7a', b: 'm', de: ['Vila Oper\xE1ria', 'm:pinhal', 'm:suruvi'], pa: ['m:guarani', 'm:carav', 'm:catarina', 'Vila Oper\xE1ria'], m: 2.2, fr: 1.4, min: 0, max: 3.5 },
     frango: { n: 'Frango vivo', b: 'v', cr: 'frango', de: AV, pa: ['frig', 'frig', 'sadia'], m: 1.4, fr: 1.1, pz: 1 },
-    suino: { n: 'Su\xEDnos vivos', cr: 'porc', de: GR, pa: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], m: 1.3, fr: 1.2, pz: 1 },
+    leitao: { n: 'Leit\xF5es da maternidade', b: 's', cr: 'porc', de: GR, pa: GR, m: 1.75, fr: 1.3, pz: 1, max: 8 },
+    suino: { n: 'Porcos para o abate', b: 's', cr: 'porc', de: GR, pa: ['frig', 'Frigor\xEDfico Cop\xE9rdia'], m: 1.3, fr: 1.2, pz: 1 },
     leite: { n: 'Leite cru', cr: 'tanq', de: ['guarani', 'sluiz'], pa: ['Latic\xEDnio Serrano'], m: 1.35, fr: 0.8, pz: 1 },
     tora: { n: 'Madeira serrada', b: 'm', cr: 'gran', de: ['suruvi'], pa: ['Madeireira Arauc\xE1ria'], m: 1.1, fr: 0.3 },
   },
@@ -68,6 +69,7 @@ const CG = {
     { b: 'g', n: 'graneleiro', t: 'Graneleiro', d: 'S\xF3 ra\xE7\xE3o, gr\xE3os e farelo.' },
     { b: 'v', n: 'frangueiro', t: 'Frangueiro', d: 'Frango vivo, do avi\xE1rio ao frigor\xEDfico.' },
     { b: 'p', n: 'climatizado', t: 'Ba\xFA climatizado', d: 'Pintinhos de um dia e ovos f\xE9rteis. Carga delicada.' },
+    { b: 's', n: 'porcadeiro', t: 'Porcadeiro', d: 'Leit\xF5es da maternidade para a granja e porcos prontos para o abate. Carrega de r\xE9, na rampa.' },
   ],
   tag = c => c.id + CARR[c.gr || 0].b + 8,
   MECA = 5e4,
@@ -558,7 +560,7 @@ export function criaVida(X) {
           q = V.esc ? k[1] : 0.66 + R() * 0.32,
           c = caminhao(m, q, cl(1.02 - q, 0.05, 0.4)),
           a = ANO[m];
-        T[m].cav || T[m].b || (c.gr = V.esc ? 1 : (R() * 4) | 0);
+        T[m].cav || T[m].b || (c.gr = V.esc ? 1 : (R() * 5) | 0);
         nome(c);
         ((c.dono = 'loja'), (c.ano = 1900 + a[0] + ((R() * (a[1] - a[0] + 1)) | 0)), (c.km = Math.round((1.05 - q) * 9e5 + 9e4 + R() * 5e4)));
         const e = X.estrada.poeEstado;

@@ -2850,6 +2850,8 @@ function moldes({ tex: d, LEVE: u }) {
           ['p93t', '#17663c', 'fria', 'coperdia'],
           ['p93t', '#a3191a', '*v', 'sadia'],
           ['m1113b', '#e6b01e', '*v', 'sadia'],
+          ['fnm180', '#8a2f2a', '*p', 'sadia', 'suino'],
+          ['m1113b', '#e9e6dc', '*p', 'sadia', 'leitao'],
           ['fnm180', '#2f6b3f', '*r'],
           ['m1113b', '#2c5a86', '*r'],
           ['f4000', '#3f7f5a', '*o', 'sadia', 'saco'],
@@ -2875,7 +2877,7 @@ function moldes({ tex: d, LEVE: u }) {
         }
         if (ve == 'p93t') {
           let U = k_eA(G, $ == '*v' ? 'frango' : $, d, null, mc);
-          $ == '*v' && solidifica(U);
+          ($ == '*v' || $ == 'porc') && solidifica(U);
           return { luz: pontosLuz(U), G: juntaPorMaterial([U]), L: 9.45, W: 2.5, cx: -1.35, v: 16.5, tipo: 1, rac: $ == 'racao', porc: $ == 'porc' };
         }
         let me = $ && $[0] == '*' ? k_J2(ve, G) : k_x1(ve, G),
@@ -2885,6 +2887,7 @@ function moldes({ tex: d, LEVE: u }) {
           I = 0,
           luz = pontosLuz(me);
         if ($ == '*c') return (criaGuincho(me, G), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 15, tipo: 1 });
+        if ($ == '*p') return (k__1(me, d, 0, 4, mc), me.userData.frg(1, cl), solidifica(me), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16, tipo: 1, porc: 1 });
         if ($ == '*v') return (k__1(me, d, 0, 2, mc), me.userData.frg(1), solidifica(me), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1 });
         if ($ == '*o' || $ == '*l') {
           const a = ABERTA[ve];
@@ -2895,7 +2898,7 @@ function moldes({ tex: d, LEVE: u }) {
           let U = criaCarreta($, { tex: d, fr: 'rodo', liv: 0, mc }),
             V = { jacare: 1.72, s113: 1.72, fnm210: 1.6, m1113: 1.72 }[ve] || 1.7;
           ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0), Z.push(U));
-          $ == 'frango' && (U.userData.frg(1), solidifica(U));
+          ($ == 'frango' || $ == 'porc') && (U.userData.frg(1), solidifica(U));
           // graneleira rodando carregada: lona alta amarrada
           cl && (U.userData.lona && U.userData.lona.removeFromParent(), U.add(lonaAlta([k_pa + 0.05, k_mi - 0.05, 1.3, 2.35, 4.05], cl, lt, d)));
           let k = new THREE.Group();
@@ -2925,7 +2928,7 @@ function moldes({ tex: d, LEVE: u }) {
     // sa: pintado de Sadia, nao entra na fila da Coperdia
     pinta = ve => {
       let G = _(...ve);
-      G && (G.sa = /p93t/.test(ve[0]) || /\*r|porc|racao/.test(ve[2] || '') ? 1 : 0);
+      G && (G.sa = /p93t/.test(ve[0]) || /\*r|\*p|porc|racao/.test(ve[2] || '') ? 1 : 0);
       return G;
     },
     x = A.map(pinta).filter(Boolean).map(leveLonge),
@@ -4523,11 +4526,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     // caixas do frangueiro: v de 0 a 1
     caixas = v => {
       let Ce = vCr || (oe && oe.car);
-      Ce && Ce.userData.frg && Ce.userData.frg(v);
+      Ce && Ce.userData.frg && Ce.userData.frg(v, oe && oe.vida && oe.vida.fr && oe.vida.fr.c);
       oe && !oe.vida?.cav && ABERTA[oe.c.mod] && cargaAberta(oe.car, oe.c.mod, oe.vida && oe.vida.fr && oe.vida.fr.c, v, e);
     },
     // cargas que enchem e esvaziam a vista
-    aVista = Ce => /^(frango|pinto|ovos)$/.test(Ce) || (!oe.vida.cav && !!ABERTA[oe.c.mod]),
+    aVista = Ce => /^(frango|pinto|ovos|suino|leitao|matriz)$/.test(Ce) || (!oe.vida.cav && !!ABERTA[oe.c.mod]),
     // so cavalo anda com carreta
     tiraCarreta = () => {
       if (!vCr) return;
@@ -4609,9 +4612,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       for (const q of L) { const d = Math.hypot(q[0] - X, q[1] - Z); d < m && ((m = d), (p = q)); }
       if ((jor.visible = m < 4)) (jor.position.set(p[0], k_zi + k_Sa(...p) + 3.6, p[1]), (jor.rotation.y += 0.7), jor.scale.setScalar(1).setX(0.85 + Math.random() * 0.3));
     },
+    PORCO = /^(suino|leitao|matriz)$/,
+    VIVO = /^(frango|suino|leitao|matriz)$/,
     alvoV = () => {
       let Ce = oe.vida && oe.vida.fr;
-      return Ce ? ponto(Ce.st ? Ce.b : Ce.a) : null;
+      if (!Ce) return null;
+      // porco entra e sai pela rampa da granja, de re
+      const q = ponto(Ce.st ? Ce.b : Ce.a);
+      return q.rp && !oe.vida.cav && PORCO.test(Ce.c) ? { ...q, ...q.rp } : q;
     },
     vidaPasso = (Ce, tt) => {
       let ft = oe.vida,
@@ -4642,9 +4650,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (vMk.position.set(Nt.x, k_zi + k_Sa(Nt.x, Nt.z) + Math.sin(Ne * 3) * 0.3, Nt.z), (vMk.rotation.y += Ce * 2));
         Rt.tempo += Ce;
         // carreta frangueira vai vazia buscar a carga
-        Rt.c == 'frango' && ft.cav && !vCr && carrega(Rt, Rt.st ? 1 : 0);
+        VIVO.test(Rt.c) && ft.cav && !vCr && carrega(Rt, Rt.st ? 1 : 0);
         let rn = x(ve - Nt.x, G - Nt.z) < Nt.r;
-        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(cS ? 'Chegou. Pare ao lado do silo, com a traseira perto dele.' : Rt.st ? 'Chegou. Pare e toque em Descarregar.' : Nt.re && !oe.carreta ? 'Chegou. Encoste de ré na doca.' : 'Chegou. Pare e toque em Carregar.', 5));
+        rn && !vAv[Rt.st] && ((vAv[Rt.st] = 1), oe.diz(cS ? 'Chegou. Pare ao lado do silo, com a traseira perto dele.' : Rt.st ? 'Chegou. Pare e toque em Descarregar.' : Nt.re && !oe.carreta ? `Chegou. Encoste de ré na ${Nt.rp ? 'rampa' : 'doca'}.` : 'Chegou. Pare e toque em Carregar.', 5));
         if (vz > 0) {
           St = 8;
           if (Math.abs(me) > 0.8 || !rn) ((vz = 0), aVista(Rt.c) && caixas(Rt.st ? 1 : 0), oe.diz('Fique parado durante a carga.', 3));
@@ -4665,7 +4673,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           }
         } else if (rn && Nt.re && !oe.carreta && Math.cos($) * Nt.re[0] - Math.sin($) * Nt.re[1] < 0.9) {
           // doca: so carrega com a traseira encostada
-          vAv.re || ((vAv.re = 1), oe.diz('Aqui é de ré: manobre e encoste a traseira na doca.', 5));
+          vAv.re || ((vAv.re = 1), oe.diz(`Aqui é de ré: manobre e encoste a traseira na ${Nt.rp ? 'rampa' : 'doca'}.`, 5));
         } else rn && Math.abs(me) < 0.7 && !Pe && (St = 7);
         if (Rt.st) {
           // carga comum aguenta curva; so os pintinhos sentem, e com aviso antes
@@ -4894,7 +4902,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (me = Z = F = I = P = w = U = V = k = q = de = Te = Ue = rt = Ee = pe = ue = fe = xe = Re = D = Se = 0),
         (Pe = null),
         (_e = -1),
-        oe.vida && oe.vida.fr && (oe.vida.fr.st || (oe.vida.cav && oe.vida.fr.c == 'frango')) && carrega(oe.vida.fr, oe.vida.fr.st ? 1 : 0),
+        oe.vida && oe.vida.fr && (oe.vida.fr.st || (oe.vida.cav && VIVO.test(oe.vida.fr.c))) && carrega(oe.vida.fr, oe.vida.fr.st ? 1 : 0),
         (oe.vida && oe.vida.fr && oe.vida.fr.st) || caixas(0),
         oe.c.comb == null && (oe.c.comb = 0.6),
         (Ne = 0),
@@ -5080,7 +5088,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         eT = -lR.reduce((a, b) => a + b, 0) / lR.length,
         // pesado nao faz curva no limite do pneu
         lC = Wn && Rt.m > 3500 ? 0.76 : 1.28,
-        tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav);
+        tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|leitao|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav);
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
         let $e = k_Pr(P + qt, -1, 1);
