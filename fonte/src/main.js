@@ -4839,7 +4839,7 @@ cv.addEventListener(
 document.addEventListener(
   'touchmove',
   e => {
-    e.target.closest('#sh') || e.preventDefault();
+    e.target.closest('#sh,#gpsL,#gpsC,.rola') || e.preventDefault();
   },
   { passive: !1 },
 );

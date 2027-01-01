@@ -4211,6 +4211,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     [8.9, 9.35, 9.1, 27.2],
     [-9.3, 9.3, 26.8, 27.3],
   ];
+  const XP = [...X.slice(2), [-9.7, 9.5, -9.35, -8.3], [-9.6, -9, -9, 27.3]];
   function re(Ce) {
     if (!MR.ativo) return;
     if (MR.ativo) {
@@ -5063,7 +5064,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         lR = rn.wheels.filter(De => De.position.x < xR + 2).map(De => De.position.x),
         eT = -lR.reduce((a, b) => a + b, 0) / lR.length,
         // pesado nao faz curva no limite do pneu
-        lC = Wn && Rt.m > 3500 ? 0.62 : 1.28,
+        lC = Wn && Rt.m > 3500 ? 0.76 : 1.28,
         tbL = limiteTomba(cgT, oe.vida && oe.vida.fr && /^(racao|frango|suino|matriz|marav|leite|cong|carne|geral)$/.test(oe.vida.fr.c), oe.vida && oe.vida.cav);
       for (let De = 0; De < oa; De++) {
         k += k_Pr(V - k, -Dn * (q ? 9 : 2.3), Dn * 14);
@@ -5076,7 +5077,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
           vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
           // carregado, devagar ele nao deixa virar a ponto de tombar; correndo, deixa
-          ct = Math.min(0.6, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.82 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
+          ct = Math.min(0.76, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.92 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
           yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
           ((me += k_Pr((gt ? -2.4 : 0) - me, -Dn * 1.1, Dn * 3)),
@@ -5156,8 +5157,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           Je =
             ve < 15 && G > -46 && G < 40
               ? [
-                  ...X,
-                  ...(oe.gp ? [] : [[8.5, 11.1, -32.9, -24.1]]),
+                  // as duas primeiras sao o muro do patio antigo, que nao existe no mapa novo
+                  ...(rg && !oe.gp ? XP : X),
+                  ...(oe.gp || rg ? [] : [[8.5, 11.1, -32.9, -24.1]]),
                   ...(oe.carreta ? [[8.9, 9.35, -3.2, 3.2]] : []),
                   ...(ve < 9.5 ? n.cxs : []),
                 ]
@@ -5439,7 +5441,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       let Ie = Math.max(...rn.wheels.map(De => De.position.x));
       for (let De of rn.wheels)
         ((De.rotation.z -= (me / (De.userData.R || rn.wheelR)) * Ce),
-          De.position.x > Ie - 0.3 && (De.rotation.y = -I * k_Pr(Math.atan((Lt * lC * J.mu * Ua) / Math.max(me * me, 1)) * 1.1, 0.05, 0.6)));
+          De.position.x > Ie - 0.3 && (De.rotation.y = -I * k_Pr(Math.atan((Lt * lC * J.mu * Ua) / Math.max(me * me, 1)) * 1.1, 0.05, 0.76)));
       ge += ((ve > 13.4 || ve < -70 || G > 15 || G < -45 ? k_zi : 0) - ge) * Math.min(1, Ce * 7);
       let at = oe.car,
         bt = Math.cos($),
@@ -5468,8 +5470,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       {
         const la = Math.abs(_t);
         if (!tb.on) {
-          tb.r = cgT > 0.35 && me > 8 && la > tbL ? tb.r + Ce * k_Pr((la / tbL - 1) * 4.5, 0.1, 1.5) : Math.max(0, tb.r - Ce * 0.9);
-          (tb.av -= Ce) < 0 && cgT > 0.35 && me > 8 && la > tbL * 0.97 && ((tb.av = 5), oe.diz('Vai tombar! Alivie o p\xE9 e abra a curva.', 3));
+          tb.r = cgT > 0.35 && me > 8 && la > tbL * 1.05 ? tb.r + Ce * k_Pr((la / tbL - 1.05) * 4.5, 0.1, 1.5) : Math.max(0, tb.r - Ce * 0.9);
+          // so avisa quando ja esta indo: metade do caminho ate tombar
+          (tb.av -= Ce) < 0 && tb.r > 0.5 && ((tb.av = 15), oe.diz('Vai tombar! Alivie o p\xE9.', 2));
           if (tb.r >= 1) ((tb.on = 1), (tb.t = 0), (tb.s = -Math.sign(_t) || 1), oe.ef('pneu'));
         } else {
           const a = tb.t;
