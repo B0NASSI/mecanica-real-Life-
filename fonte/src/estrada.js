@@ -335,9 +335,9 @@ export function criaEstrada(X) {
   }
   const BLZ_LAT = 6.9;
   /* blitz movel: viatura, cones e policiais montados na beira da pista, cada vez num lugar */
-  let mv = null,
-    andou = 0,
-    prox = 3500 + R() * 3500;
+  const BLZ_KM = 20e3, // uma a cada 20 km rodados; a conta fica no jogo salvo
+    PARA = 1 / 3; // e a chance de mandarem encostar
+  let mv = null;
   function montaBlitz(k, d) {
     const r = X.rua(),
       T = r.transito;
@@ -380,12 +380,12 @@ export function criaEstrada(X) {
     const [x, z, t] = W(k, 0);
     (mv.g.position.set(x, r.alto(x, z), z), (mv.g.rotation.y = Math.atan2(-t.z * d, t.x * d)), (mv.g.visible = true));
     const [ax, az] = W(k, BLZ_LAT * d);
-    ((po = { k, d, x: ax, z: az, st: 0, t: 0, mv: 1, d0: d }), (andou = 0), (prox = 5500 + R() * 5000));
+    ((po = { k, d, x: ax, z: az, st: 0, t: 0, mv: 1, d0: d }), (X.S.blzm = 0));
   }
   // de tempos em tempos aparece uma, longe da base, das balancas e da cidade
   function talvezBlitz(p) {
-    andou += p.dist || 0;
-    if (andou < prox || !po || po.mv || po.st || !p.naPista || q) return;
+    X.S.blzm = (X.S.blzm || 0) + (p.dist || 0);
+    if (X.S.blzm < BLZ_KM || !po || po.mv || po.st || !p.naPista || q) return;
     const n = eixo().N,
       i = nv() ? eixo().perto(p.x, p.z) : X.rua().pos.ix;
     if (i < 0) return;
@@ -402,8 +402,8 @@ export function criaEstrada(X) {
         const w = W((((k + Math.round(m / passoK())) % n) + n) % n, 0)[2];
         return w.x * W(k, 0)[2].x + w.z * W(k, 0)[2].z > 0.985;
       });
-    if (nv() && !eixo().serve(i, k)) return void (andou -= 60);
-    if (!reto || !longe(PRF, 650) || BAL.some(a => !longe(a, 260)) || hy(x, z) < 200 || (!nv() && X.rua().LI.perto(x, z).d < 45) || Math.abs(X.rua().alto(...W(k, 9 * d).slice(0, 2)) - X.rua().alto(x, z)) > 0.6) return void (andou -= 60);
+    if (nv() && !eixo().serve(i, k)) return void (X.S.blzm -= 60);
+    if (!reto || !longe(PRF, 650) || BAL.some(a => !longe(a, 260)) || hy(x, z) < 200 || (!nv() && X.rua().LI.perto(x, z).d < 45) || Math.abs(X.rua().alto(...W(k, 9 * d).slice(0, 2)) - X.rua().alto(x, z)) > 0.6) return void (X.S.blzm -= 60);
     montaBlitz(k, d);
   }
   // cada passagem pela base sorteia de novo se mandam encostar
@@ -568,13 +568,12 @@ export function criaEstrada(X) {
       (po.mv ? mv.L : obras.luz).forEach((l, i) => (l.visible = ((po.t * 5) | 0) % 2 == i % 2));
       if (po.st == 0 && d < 165 && ind > 0 && p.naPista) {
         const c = X.C,
-          t = W(po.k, 0)[2],
-          sus = luzes(c).length || pega.pneu(c) < 0.25 ? 0.6 : 0.2;
+          t = W(po.k, 0)[2];
         if (po.mv && p.hx * t.x * po.d0 + p.hz * t.z * po.d0 < 0) return null;
         po.d = p.hx * t.x + p.hz * t.z > 0 ? 1 : -1;
         [po.x, po.z] = W(po.k, BLZ_LAT * po.d);
-        // a blitz manda parar mais ou menos um em cada tres; luz queimada ou pneu careca chama atencao
-        if (R() < (po.mv ? sus * 0.75 + 0.2 : sus + 0.1)) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz(po.mv ? 'Blitz! Encoste \u00e0 direita e pare perto do policial.' : 'PRF: encoste e pare embaixo da cobertura.', 7));
+        // mandam parar um em cada tres, na blitz e na base
+        if (R() < PARA) ((po.st = 1), ef('buzina', { tipo: 'ohv', dur: 0.25, g: 0.5 }), diz(po.mv ? 'Blitz! Encoste \u00e0 direita e pare perto do policial.' : 'PRF: encoste e pare embaixo da cobertura.', 7));
         else ((po.st = 2), diz(po.mv ? 'Blitz: o policial fez sinal para seguir. Passe devagar.' : `Base da PRF à frente. O limite é ${LIMITE} km/h.`, 4));
       }
       if (po.st > 0 && po.st < 3 && d < 90 && Math.abs(p.v) * 3.6 > LIMITE + 7 && !po.vel) {
@@ -949,7 +948,7 @@ export function criaEstrada(X) {
     },
     abordagem,
     montaBlitz,
-    apressa: () => (andou = 1e9),
+    apressa: () => (X.S.blzm = 1e9),
     get blitz() {
       return po && po.mv ? [Math.round(po.x), Math.round(po.z), po.d0] : null;
     },
