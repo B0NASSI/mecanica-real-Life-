@@ -82,8 +82,8 @@ export function criaPx(X) {
     tCor = 0,
     nivel = 0;
   const quem = new Map(),
-    // 0 quase nada, 50 o dobro de antes, 100 no limite do alto-falante
-    saida = () => 0.15 + 9 * Math.pow(pxVol() / 100, 1.5);
+    // 0 quase nada, 50 bem acima do motor, 100 no limite do alto-falante
+    saida = () => 0.15 + 20 * Math.pow(pxVol() / 100, 1.5);
   // ---- falar
   function pega(f, sr) {
     if (!falo) return;
@@ -169,7 +169,7 @@ export function criaPx(X) {
   }
   // ---- ouvir
   // com alguem falando, motor, radio e caminhoes dos outros baixam bastante
-  const abafa = () => X.abafa(falo ? 0.2 : [...quem.values()].some(q => q.on) ? 0.13 : 1);
+  const abafa = () => X.abafa(falo ? 0.2 : [...quem.values()].some(q => q.on) ? 0.06 : 1);
   function canal(q, c) {
     if (q.ctx == c) return;
     ((q.ctx = c), (q.t = 0));
