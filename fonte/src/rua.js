@@ -4567,7 +4567,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     vDc = '',
     vTi = null,
     vEl = null,
+    cF = 0, // painel em faixa fina (celular)
     vTx = '',
+    vAb = 0, // no celular o quadro do frete fica aberto ate esta hora
+    vKf = '',
     vCr = null,
     // rumo que sai da estrada para o fundo do terreno
     foraDe = q => {
@@ -4786,6 +4789,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           (vEl.style.cssText = `position:fixed;z-index:3;left:calc(144px + env(safe-area-inset-left,0px));top:calc(${innerHeight < 480 ? 78 : 140}px + env(safe-area-inset-top,0px));max-width:calc(100vw - 212px);min-height:44px;padding:5px 11px;border-radius:12px;background:#0b1c1ed0;color:#efe6d0;font:600 13px/1.25 "Barlow Condensed","Avenir Next",sans-serif;text-align:left;box-shadow:none;border:0`),
           document.body.append(vEl),
           (vEl.onclick = () => {
+            if (Math.min(innerWidth, innerHeight) < 500) {
+              const ab = performance.now() < vAb;
+              if (!ab || Math.abs(me) >= 1.2) return void ((vAb = ab ? 0 : performance.now() + 7e3), vEl.blur());
+            }
             Math.abs(me) < 1.2 ? ft.abre() : oe.diz('Pare o caminh\xE3o para ver os fretes.', 3);
           }));
       }
@@ -4795,7 +4802,14 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           : '<b style="font-size:15px">Sem carga</b><br>Pare e toque para ver fretes';
       (cS && vDc && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${vDc}</b>`), oe.es && oe.es.av && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${oe.es.av}</b>`),
         tFr > 0.55 && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ff8a5a">Freio quente: ${oe.es && oe.es.fm ? 'reduza a marcha' : 'use o freio motor'}</b>`),
-        Lt != vTx && ((vTx = Lt), (vEl.innerHTML = Lt)));
+        0);
+      // celular: so um "i"; abre ao tocar e quando o frete muda. Aviso importante aparece ao lado, numa linha
+      const pq = Math.min(innerWidth, innerHeight) < 500, kf = Rt ? [Rt.a, Rt.b, Rt.c, Rt.st].join() : '';
+      kf != vKf && ((vKf = kf), kf && (vAb = performance.now() + 5e3));
+      const mini = pq && performance.now() >= vAb;
+      if (mini) { const av = Lt.match(/<b style="color:#[^"]*">[^<]*<\/b>/); Lt = '<i>i</i>' + (av ? av[0] : ''); }
+      (vEl.classList.toggle('mini', mini), vEl.classList.toggle('so', mini && Lt == '<i>i</i>'), vEl.setAttribute('aria-label', mini ? 'Informações do frete' : ''));
+      Lt != vTx && ((vTx = Lt), (vEl.innerHTML = Lt));
       return St;
     };
   function Ze() {
@@ -5026,7 +5040,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         ft = 64;
       if (
         ((oe.pn.innerHTML = ''),
+        // celular: faixa fina colada no alto, no canto direito
+        (cF = Math.min(innerWidth, innerHeight) < 500 ? 1 : 0),
+        cF && ((tt = 204), (ft = 24)),
         (Ye = document.createElement('canvas')),
+        (Ye.className = cF ? 'fina' : ''),
         (Ye.width = tt * 2),
         (Ye.height = ft * 2),
         (Ye.style.cssText = `width:${tt}px;height:${ft}px;pointer-events:none`),
@@ -5715,7 +5733,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           tt.lookAt(ve + xn * 8, 1 + k_Sa(ve + xn * 8, G + jn * 8), G + jn * 8));
       }
       rg && MR.passo(ve, G, Zt);
-      let Cn = H,
+      let Cn = cF ? SEMD : H,
         L = Ye._w,
         se = oe.c.comb;
       (Cn.clearRect(0, 0, L, 64),
@@ -5728,7 +5746,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (Cn.font = '800 26px "Barlow Condensed","Avenir Next",sans-serif'),
         Cn.fillText(pk ? 'P' : rt ? 'R' : J.mar || 'N', L * 0.075, 36),
         Cn.fillText(Math.round(Math.abs(me) * 3.6), L * 0.235, 36),
-        (Cn.font = '600 11px "Barlow Condensed","Avenir Next",sans-serif'),
+        (Cn.font = (Math.min(innerWidth, innerHeight) < 500 ? '700 14px' : '600 11px') + ' "Barlow Condensed","Avenir Next",sans-serif'),
         Cn.fillText('marcha', L * 0.075, 52),
         Cn.fillText('km/h', L * 0.235, 52));
       let ee = GIRO[oe.c.t][0] || En * 1.1,
@@ -5783,10 +5801,26 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           L * 0.885,
           34,
         ),
-        (Cn.font = '600 11px "Barlow Condensed","Avenir Next",sans-serif'),
+        (Cn.font = (Math.min(innerWidth, innerHeight) < 500 ? '700 14px' : '600 11px') + ' "Barlow Condensed","Avenir Next",sans-serif'),
         Cn.fillText(rg && !(oe.vida && oe.vida.fr) ? (MR.alvo ? 'destino' : 'oficina') : z && !z.f ? 'chamado' : oe.vida && oe.vida.fr ? (oe.vida.fr.st ? 'entrega' : 'carregar') : ie ? 'entrega' : 'oficina', L * 0.885, 52));
+      cF && faixa(H, pk ? 'P' : rt ? 'R' : J.mar || 'N', Math.round(Math.abs(me) * 3.6), [Math.round(He / 50) * 50, k_Pr(He / ee, 0, 1)], He > En * 0.92, se, SEMD.u[0]);
     },
   };
+  // na faixa fina o painel grande nao desenha: so anota a distancia e o que ela e
+  const SEMD = { u: ['', ''], clearRect() {}, beginPath() {}, roundRect() {}, fill() {}, fillRect() {}, fillText(t) { this.u = [this.u[1], t]; } };
+  function faixa(c, mar, kmh, gi, verm, tq, dis) {
+    const F = (p, t) => (c.font = `${p} ${t}px "Barlow Condensed","Avenir Next",sans-serif`),
+      cr = '#efe6d0';
+    (c.clearRect(0, 0, 204, 24), (c.fillStyle = '#0b1c1ed8'), c.beginPath(), c.roundRect(0, -8, 204, 32, 7), c.fill());
+    ((c.fillStyle = cr), (c.textAlign = 'center'), F(800, 19), c.fillText(mar, 14, 18));
+    ((c.textAlign = 'right'), c.fillText(kmh, 49, 18), (c.textAlign = 'left'), F(600, 11), c.fillText('km/h', 51, 18));
+    const b = (x, l, k, cor, t) => {
+      ((c.fillStyle = '#ffffff2c'), c.fillRect(x, 4, l, 5), (c.fillStyle = cor), c.fillRect(x, 4, l * k, 5), (c.fillStyle = cr), (c.textAlign = 'center'), F(600, 11), c.fillText(t, x + l / 2, 19));
+    };
+    b(77, 38, gi[1], verm ? '#ff5a35' : '#f0b429', gi[0] + ' rpm');
+    b(122, 32, tq, tq < 0.12 ? '#ff5a35' : '#7be08f', 'tanque');
+    ((c.textAlign = 'right'), F(800, 15), c.fillText(dis, 199, 17));
+  }
   function qe() {
     (oe && oe.uso && !oe.carreta && (oe.uso(xe / 1e3, Re, J.gastoE, 0), (J.gastoE = 0)), (xe = Re = 0));
   }

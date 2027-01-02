@@ -2505,6 +2505,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
 #gpsC::-webkit-scrollbar{display:none}
 #gpsC button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px;font-size:15px;font-weight:700;background:#143b3f;color:#efe6d0;border:1px solid #ffffff22;white-space:nowrap}
 #gpsC button.on{background:#efe6d0;color:#14282b}
+#gpsC button.ja{background:#f5b91f;color:#14282b;border-color:#f5b91f}
 #gpsG .pt{flex:none;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #0a0f10}
 #gpsL{position:absolute;left:0;right:0;bottom:0;max-height:48%;overflow-y:auto;background:#0f2a2df7;display:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-top:1px solid #ffffff22}
 #gpsL button{display:flex;width:100%;align-items:center;gap:11px;min-height:50px;padding:6px 14px;background:none;border:0;border-bottom:1px solid #ffffff14;border-radius:0;color:#efe6d0;text-align:left;font-size:16px;font-weight:700}
@@ -2533,17 +2534,33 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     for (const b of [...mo.querySelectorAll('button'), li, de]) b.onpointerdown = e => e.stopPropagation();
     li.onwheel = e => e.stopPropagation();
     // os botoes de baixo sao a legenda: a cor do ponto no mapa e a lista daquele tipo
+    // atalho: o mais perto de onde estou, pela estrada
+    const perto = (t, c, f) => {
+      const b = document.createElement('button');
+      ((b.className = 'ja'), (b.innerHTML = `<i class="pt" style="background:${c}"></i>`), b.append(t));
+      b.onclick = () => {
+        if (!ult) return;
+        const m = mede(ult.X, ult.Z);
+        let o = null;
+        for (const d of f()) { const i = no(d.x, d.z), k = m.c[i] < 1e8 ? m.m[i] : 1e9; if (!o || k < o.k) o = { d, k }; }
+        o && vai(o.d);
+      };
+      return b;
+    };
+    const gb = []; // botoes dos tipos, na ordem de GRU
     fx.replaceChildren(
+      perto('Oficina mais perto', '#5cc3ff', () => ofics()),
+      perto('Borracharia mais perto', '#f4c81e', () => borrs()),
       ...GRU.map(([n, c], i) => {
         const b = document.createElement('button');
-        ((b.innerHTML = `<i class="pt" style="background:${c}"></i>`), b.append(n), (b.onclick = () => lista(gru == i ? -1 : i)));
+        ((b.innerHTML = `<i class="pt" style="background:${c}"></i>`), b.append(n), (b.onclick = () => lista(gru == i ? -1 : i)), (gb[i] = b));
         return b;
       }),
     );
     function lista(i) {
       if (i == gru && i < 0) return;
       gru = i;
-      [...fx.children].forEach((b, k) => b.classList.toggle('on', k == i));
+      gb.forEach((b, k) => b.classList.toggle('on', k == i));
       li.style.display = i < 0 ? 'none' : 'block';
       if (i >= 0) {
         ((bir.style.display = 'none'), (pino = null), (li.scrollTop = 0), (VZ.z = 1));

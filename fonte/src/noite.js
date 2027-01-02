@@ -255,7 +255,8 @@ gl_FragColor=vec4(o,1.);}`,
     // deitado: o mapa encolhe se for preciso para nao cair em cima do volante
     const G = document.getElementById('gps');
     if (G) {
-      const e = innerHeight < 480 && r && r.width ? lim((r.top - 8 - G.offsetTop) / G.offsetHeight, 0.55, 1) : 1;
+      const pq = Math.min(innerWidth, innerHeight) < 500 ? 0.84 : 1,
+        e = innerHeight < 480 && r && r.width ? lim((r.top - 8 - G.offsetTop) / G.offsetHeight, 0.55, pq) : pq;
       ((G.style.transformOrigin = '0 0'), (G.style.transform = e < 1 ? `scale(${e.toFixed(3)})` : ''));
     }
     // no computador, pelo teclado, nao ha volante na tela: canto de baixo, com a tecla escrita

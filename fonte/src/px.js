@@ -90,7 +90,7 @@ export function criaPx(X) {
     const r = sr / TX;
     let m = 0;
     for (; pos < f.length; pos += r) {
-      const i = Math.floor(pos), a = i ? f[i - 1] : ult, v = Math.tanh((a + (f[i] - a) * (pos - i)) * 1.8);
+      const i = Math.floor(pos), a = i ? f[i - 1] : ult, v = Math.tanh((a + (f[i] - a) * (pos - i)) * 1.35);
       (fila.push(v), (m = Math.max(m, Math.abs(v))));
     }
     ((pos -= f.length), (ult = f[f.length - 1]), (nivel = m));
@@ -174,7 +174,7 @@ export function criaPx(X) {
     if (q.ctx == c) return;
     ((q.ctx = c), (q.t = 0));
     const e = c.createGain(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), p = c.createBiquadFilter(), k = c.createDynamicsCompressor(), g = c.createGain(), u = c.createGain(), fi = c.createDynamicsCompressor();
-    ((h.type = 'highpass'), (h.frequency.value = 380), (l.type = 'lowpass'), (l.frequency.value = 2700), (p.type = 'peaking'), (p.frequency.value = 1500), (p.gain.value = 6), (k.threshold.value = -30), (k.ratio.value = 8), (g.gain.value = saida()), (u.gain.value = 0));
+    ((h.type = 'highpass'), (h.frequency.value = 300), (l.type = 'lowpass'), (l.frequency.value = 3400), (p.type = 'peaking'), (p.frequency.value = 1900), (p.gain.value = 5), (k.threshold.value = -26), (k.ratio.value = 4), (g.gain.value = saida()), (u.gain.value = 0));
     // segura o pico para a voz subir sem estourar
     ((fi.threshold.value = -4), (fi.knee.value = 3), (fi.ratio.value = 20), (fi.attack.value = 0.002), (fi.release.value = 0.12));
     (e.connect(h), h.connect(l), l.connect(p), p.connect(k), k.connect(g), g.connect(fi), fi.connect(c.destination), u.connect(l));
@@ -194,7 +194,7 @@ export function criaPx(X) {
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.004));
     ((o.buffer = b), (g.gain.value = 0.7), o.connect(g), g.connect(q.e), o.start(t));
     const u = q.u.gain;
-    (u.cancelScheduledValues(t), u.setValueAtTime(fecha ? 0.2 : 0.16, t + 0.01), u.setTargetAtTime(fecha ? 0 : q.fundo || 0, t + (fecha ? 0.16 : 0.12), 0.045));
+    (u.cancelScheduledValues(t), u.setValueAtTime(fecha ? 0.06 : 0.05, t + 0.01), u.setTargetAtTime(fecha ? 0 : q.fundo || 0, t + (fecha ? 0.16 : 0.12), 0.045));
   }
   const eu = { t: 0, fundo: 0 };
   function meu(fecha) {
@@ -233,11 +233,16 @@ export function criaPx(X) {
     canal(q, c);
     q.g.gain.value = saida();
     const ag = c.currentTime;
-    if (nova || !q.on) ((q.t = Math.max(q.t, ag + 0.45)), (q.ul = f[0]), (q.fundo = 0.022 + 0.06 * Math.min(1, (longe || 0) / 9e3)), clec(q, c, q.t - 0.2));
+    if (nova || !q.on) ((q.t = Math.max(q.t, ag + 0.45)), (q.ul = f[0]), (q.fundo = 0.002 + 0.008 * Math.min(1, (longe || 0) / 9e3)), (q.en = 0), clec(q, c, q.t - 0.2));
     else if (q.t < ag + 0.02) q.t = ag + 0.25;
     if (q.t > ag + 3) return; // fila longa demais: pula para nao falar atrasado
     // sobe para 24 mil: Safari antigo nao toca 8 mil
     const b = c.createBuffer(1, f.length * 3, TX * 3), d = b.getChannelData(0), o = c.createBufferSource();
+    // entre uma palavra e outra so sobra chiado do microfone: abaixa
+    for (let k = 0, e = q.en || 0; k < f.length; k++) {
+      const a = Math.abs(f[k]);
+      ((e += (a - e) * (a > e ? 0.06 : 0.0016)), (f[k] *= 0.12 + 0.88 * Math.min(1, (e / 0.022) ** 1.5)), (q.en = e));
+    }
     for (let k = 0; k < f.length; k++) {
       const a = k ? f[k - 1] : q.ul;
       for (let j = 0; j < 3; j++) d[k * 3 + j] = a + ((f[k] - a) * (j + 1)) / 3;
