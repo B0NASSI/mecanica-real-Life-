@@ -1,4 +1,4 @@
-import { LEVE } from './leve.js';
+import { MAX, LEVE } from './leve.js';
 import GRAVA from './diesel.bin';
 import FLUT from './flutter.bin';
 import PENTE from './pente.bin';
@@ -764,7 +764,7 @@ function vai(t, y, p, d, min, max) {
 function tela() {
   let w = innerWidth,
     h = innerHeight;
-  (rd.setPixelRatio(Math.min(devicePixelRatio || 1, k_Fa ? (LEVE ? 1 : 1.3) : 2) * ql),
+  (rd.setPixelRatio(Math.min(devicePixelRatio || 1, MAX ? 2.5 : LEVE ? 1.2 : 2) * ql),
     rd.setSize(w, h, !1),
     (cam.aspect = w / h),
     (cam.fov = k__T(w, h)),
@@ -772,6 +772,7 @@ function tela() {
     pista && pista.tela(w / h),
     circ && circ.tela(w / h));
 }
+const QMIN = LEVE ? 0.6 : 0.75; // nunca borra mais que isso
 let ql = 1;
 // nitidez automatica: desce quando o quadro atrasa e volta a subir quando sobra folga
 let nzA = 0,
@@ -790,10 +791,10 @@ function nitidez(dt) {
     if (nzP && m > nzP * 0.94 && m < 0.037) {
       if (++nzI > 1) return ((nzI = nzP = 0), (nzE = 25), muda(nzV));
     } else ((nzI = 0), nzP || (nzV = ql));
-    if (ql <= 0.5) return;
-    ((nzP = m), (nzE = 0), (nzM = Math.max(0.5, ql * 0.94)), muda(Math.max(0.5, ql * cl(Math.sqrt(0.0175 / m), 0.65, 0.9))));
+    if (ql <= QMIN) return;
+    ((nzP = m), (nzE = 0), (nzM = Math.max(QMIN, ql * 0.94)), muda(Math.max(QMIN, ql * cl(Math.sqrt(0.0175 / m), 0.65, 0.9))));
     try {
-      localStorage.setItem('mrlife-ql', ql.toFixed(2));
+      localStorage.setItem('mrlife-nit', ql.toFixed(2));
     } catch {}
   } else if (m < 0.0185) {
     ((nzP = nzI = 0), (nzE = 0));
@@ -806,7 +807,7 @@ let nzP = 0,
   nzE = 0,
   nzV = 1;
 try {
-  ql = nzV = cl(+localStorage.getItem('mrlife-ql') || 1, 0.5, 1);
+  ql = nzV = cl(+localStorage.getItem('mrlife-nit') || 1, QMIN, 1);
 } catch {}
 /* Aquecimento: enquanto a capa esta na tela, compila todos os efeitos e manda malhas e texturas
    da oficina, do galpao e do portao para a placa. Antes isso acontecia andando, em trancos. */

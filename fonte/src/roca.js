@@ -1,3 +1,4 @@
+import { verde } from './verde.js';
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { placa as placaE } from './placas.js';
@@ -721,13 +722,16 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
         map: tex(256, 256, (c, w, h) => {
           const R = sorte(31);
           (c.clearRect(0, 0, w, h), (c.fillStyle = '#5a4a38'), c.fillRect(119, 150, 15, 106), c.fillRect(96, 170, 8, 86), c.fillRect(158, 176, 7, 80));
-          for (let i = 0; i < 620; i++) {
+          // copa de varios galhos: bolas de folha de tamanho diferente, as de cima por ultimo
+          const G = [[128, 150, 62], [62, 138, 46], [196, 140, 46], [44, 100, 34], [212, 100, 36], [92, 92, 54], [166, 88, 52], [128, 52, 44], [78, 52, 30], [180, 50, 30]];
+          for (let i = 0; i < 2600; i++) {
             const a = R() * 6.283,
-              q = Math.sqrt(R()),
-              x = 128 + Math.cos(a) * q * 104,
-              y = 98 + Math.sin(a) * q * 84,
-              l = 1 - (y - 14) / 190 + (x - 128) / 900;
-            ((c.fillStyle = `hsl(${92 + R() * 26},${34 + R() * 16}%,${14 + l * 19 + R() * 7}%)`), c.beginPath(), c.ellipse(x, y, 9 + R() * 9, 7 + R() * 6, R() * 3, 0, 7), c.fill());
+              q = Math.sqrt(R()) * 1.06,
+              b = G[(i / 260) | 0],
+              x = b[0] + Math.cos(a) * q * b[2],
+              y = b[1] + Math.sin(a) * q * b[2] * 0.86,
+              l = 0.95 - (y - 14) / 260 - (Math.sin(a) * q + 0.3) * 0.34 + (x - 128) / 900;
+            ((c.fillStyle = `hsl(${92 + R() * 26},${34 + R() * 16}%,${14 + l * 19 + R() * 7}%)`), c.beginPath(), c.ellipse(x, y, 3.5 + R() * 4, 2 + R() * 2, R() * 3, 0, 7), c.fill());
           }
         }),
       }));
@@ -740,8 +744,6 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
   }
 
   // ---------- lavoura, reflorestamento, feno e pasto
-  let eucG = null,
-    ervG = null;
   function planta(l, g, chao) {
     const R = sorte(l.i * 331 + 9);
     if (l.t < 2 || l.t == 5) {
@@ -772,38 +774,20 @@ export function criaRoca({ tex, CH, LEVE, buf, quad, malha, cor }) {
       return;
     }
     if (l.t == 2) {
-      if (!eucG) {
-        const d = criaMalha();
-        (d.cil(0.09, 0.2, 11, '#b7a890', 0, 5.5, 0, 0, 0, 0, 5), d.p(new THREE.IcosahedronGeometry(1, 0), '#4e6e45', 0.2, 9.6, 0, 0.3, 0, 0, [1.25, 2.6, 1.25]), d.p(new THREE.IcosahedronGeometry(1, 0), '#5b7d4d', -0.15, 12.2, 0.1, 0, 1, 0, [0.95, 2.1, 0.95]));
-        eucG = d.fim().geometry;
-      }
       const L = [],
-        ps = LEVE ? 5.4 : 4;
+        ps = LEVE ? 5.4 : 4.6;
       for (let v = 2; v < l.p - 1; v += ps) for (let u = -l.w / 2 + 2; u < l.w / 2 - 1; u += ps) L.push([u + R() * 0.5, v + R() * 0.5]);
-      const m = new THREE.InstancedMesh(eucG, M.solo, L.length),
-        o = new THREE.Object3D();
-      L.forEach(([u, v], i) => {
-        const [x, z] = mundo(l, u, v);
-        (o.position.set(x, chao(x, z) + CH - 0.2, z), (o.rotation.y = R() * 6), o.scale.setScalar(0.85 + R() * 0.4), o.updateMatrix(), m.setMatrixAt(i, o.matrix));
-      });
-      (m.computeBoundingSphere(), (m.userData.fixo = 1), (m.castShadow = !LEVE), (m.receiveShadow = true), g.add(m));
+      verde(tex).poe('euc', L.map(([u, v]) => {
+        const [x, z] = mundo(l, u, v), k = 0.85 + R() * 0.35;
+        return [x, chao(x, z) + CH - 0.2, z, 0.9 + R() * 0.35, R() * 6, [k * (0.95 + R() * 0.15), k, k * 0.95]];
+      }), g);
       return;
     }
     if (l.t == 6) {
       // erva-mate: pe podado, em linha
-      if (!ervG) {
-        const d = criaMalha();
-        (d.cil(0.06, 0.09, 0.7, '#8c8474', 0, 0.35, 0, 0, 0, 0, 4), d.p(new THREE.IcosahedronGeometry(1, 0), '#3f6a2f', 0, 1.15, 0, 0.3, 0, 0, [0.85, 0.75, 0.85]), d.p(new THREE.IcosahedronGeometry(1, 0), '#4d7c38', 0.12, 1.6, 0.05, 0, 0.5, 0, [0.6, 0.5, 0.6]));
-        ervG = d.fim().geometry;
-      }
-      const L = [], o = new THREE.Object3D();
+      const L = [];
       for (let v = 2; v < l.p - 1; v += 3) for (let u = -l.w / 2 + 1.5; u < l.w / 2 - 1; u += LEVE ? 3 : 2.2) L.push([u + R() * 0.3, v + R() * 0.3]);
-      const m = new THREE.InstancedMesh(ervG, M.solo, L.length);
-      L.forEach(([u, v], i) => {
-        const [x, z] = mundo(l, u, v);
-        (o.position.set(x, chao(x, z) + CH - 0.1, z), (o.rotation.y = R() * 6), o.scale.setScalar(0.8 + R() * 0.4), o.updateMatrix(), m.setMatrixAt(i, o.matrix));
-      });
-      (m.computeBoundingSphere(), (m.userData.fixo = 1), (m.receiveShadow = true), g.add(m));
+      verde(tex).poe('erv', L.map(([u, v]) => { const [x, z] = mundo(l, u, v), k = 0.9 + R() * 0.3; return [x, chao(x, z) + CH - 0.1, z, 0.8 + R() * 0.4, R() * 6, [k, k, k]]; }), g);
       return;
     }
     if (l.t == 3) {

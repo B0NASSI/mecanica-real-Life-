@@ -34,7 +34,7 @@ export function criaPneus(X) {
       h = {};
     topo(l, bolso(X.S, din), sai);
     folha(
-      `${aviso}<p>${ad ? '“Chegue, chegue. Aqui tem pneu para tudo que é estrada.”' : '“Opa, encoste aí. Furou ou vai trocar?”'}</p><div class="bl"><div class="ln"><span>No caminhão: ${pnt(c).n.toLowerCase()}</span><b>${pc(X.estrada.estado(c)[0])}</b></div></div><div class="sec">Jogo de pneus</div>${L.map(k => linha('pn_' + k, TP[k].n, TP[k].d, din(pr(k)))).join('')}<div class="sec">Serviços</div>${linha('pn_cal', 'Rodízio e calibragem', 'Troca os pneus de lugar. Recupera um pouco do que já gastou.', din(dez(n * 0.05)), c.rod && V() && V().n - c.rod < 3)}${linha('pn_est', 'Estepe', c.este === 0 ? 'Você está sem estepe' : 'O seu está bom', din(T.este), c.este !== 0)}${ad ? linha('pn_enc', 'Pneu do Paraguai', 'O Adelar conhece quem traz. Pergunte pelo Zucchi.', '') : ''}`,
+      `${aviso}<p>${ad ? '“Chegue, chegue. Aqui tem pneu para tudo que é estrada.”' : '“Opa, encoste aí. Furou ou vai trocar?”'}</p><div class="bl"><div class="ln"><span>No caminhão: ${pnt(c).n.toLowerCase()}</span><b>${pc(X.estrada.estado(c)[0])}</b></div></div><div class="sec">Jogo de pneus</div>${L.map(k => linha('pn_' + k, TP[k].n, TP[k].d, din(pr(k)))).join('')}<div class="sec">Serviços</div>${linha('pn_cal', 'Rodízio e calibragem', 'Troca os pneus de lugar. Recupera um pouco do que já gastou.', din(dez(n * 0.05)), c.rod && V() && V().n - c.rod < 3)}${linha('pn_est', 'Estepe', c.este === 0 ? 'Você está sem estepe' : 'O seu está bom', din(T.este), c.este !== 0)}${ad ? linha('pn_enc', 'Pneu do Paraguai', 'O Adelar conhece quem traz. Pergunte pelo Seu Muamba.', '') : ''}`,
     );
     const paga = (v, f, t) => () => {
       if (!pode(X.S, v)) return diz(sem_(X.S, din), 5);
@@ -54,13 +54,13 @@ export function criaPneus(X) {
     topo('Pneu do Paraguai', bolso(X.S, din), sai);
     folha(
       e
-        ? `<h2>A encomenda está na estrada</h2><p>${e.q == 1 ? 'Um jogo' : e.q + ' jogos'} de pneu. O Zucchi prometeu para ${e.n - v.n <= 1 ? 'o próximo frete' : `daqui a ${e.n - v.n} fretes`}, se a polícia não pegar antes.</p>`
+        ? `<h2>A encomenda está na estrada</h2><p>${e.q == 1 ? 'Um jogo' : e.q + ' jogos'} de pneu. O Seu Muamba prometeu para ${e.n - v.n <= 1 ? 'o próximo frete' : `daqui a ${e.n - v.n} fretes`}, se a polícia não pegar antes.</p>`
         : `<p>“Trago de Ciudad del Este. Paga adiantado, demora uns fretes e, se a polícia pegar, perdemos os dois.”</p>${ENC.map(([q, r], i) => linha('ec' + i, q == 1 ? 'Um jogo' : q + ' jogos', `${r < 0.25 ? 'Carga pequena, chama pouca atenção' : r < 0.4 ? 'Já dá para desconfiar' : 'Carga grande, risco alto'}`, din(u * q))).join('')}<p>O que chegar fica guardado na sede, na Rua Dr. Maruri.</p>`,
     );
     ENC.forEach(([q, r], i) => {
       h['ec' + i] = () => {
         if (!pode(X.S, u * q)) return diz(sem_(X.S, din), 5);
-        (X.estrada.cobra(u * q, 'ma'), (v.enc = { q, r, n: v.n + 2 + ((R() * 3) | 0) }), X.guarda(), ef('moeda'), diz('O Zucchi pegou o dinheiro e sumiu. Agora é esperar.', 5), encomenda(sai));
+        (X.estrada.cobra(u * q, 'ma'), (v.enc = { q, r, n: v.n + 2 + ((R() * 3) | 0) }), X.guarda(), ef('moeda'), diz('O Seu Muamba pegou o dinheiro e sumiu. Agora é esperar.', 5), encomenda(sai));
       };
     });
     ev(h);
@@ -71,10 +71,10 @@ export function criaPneus(X) {
       e = v && v.enc;
     if (!e || v.n < e.n) return '';
     delete v.enc;
-    if (R() < e.r) return `<p><b>A polícia pegou os pneus do Paraguai.</b> ${['Pararam o Zucchi na ponte.', 'Estavam debaixo de uma carga de cebola.', 'O cachorro achou o esconderijo.'][(R() * 3) | 0]} O dinheiro já era.</p>`;
+    if (R() < e.r) return `<p><b>A polícia pegou os pneus do Paraguai.</b> ${['Pararam o Seu Muamba na ponte.', 'Estavam debaixo de uma carga de cebola.', 'O cachorro achou o esconderijo.'][(R() * 3) | 0]} O dinheiro já era.</p>`;
     v.pn = v.pn || [];
     for (let i = 0; i < e.q; i++) v.pn.push(R() < 0.15 ? 'z' : 'p');
-    return `<p><b>Chegou a encomenda do Zucchi.</b> ${e.q == 1 ? 'Um jogo de pneu está guardado' : `${e.q} jogos de pneu estão guardados`} na sede.</p>`;
+    return `<p><b>Chegou a encomenda do Seu Muamba.</b> ${e.q == 1 ? 'Um jogo de pneu está guardado' : `${e.q} jogos de pneu estão guardados`} na sede.</p>`;
   }
   function guardados(naSede, sai) {
     const v = V(),
@@ -82,7 +82,7 @@ export function criaPneus(X) {
       n = (v.pn || []).length;
     topo('Pneus da sede', c.nome, sai);
     folha(
-      `<h2>${n ? (n == 1 ? 'Um jogo guardado' : n + ' jogos guardados') : 'Nenhum pneu guardado'}</h2><p>${n ? 'Pneu paraguaio, novo. Só dá para saber se veio bom depois de montar.' : 'O que você encomendar com o Zucchi fica aqui.'}</p><div class="bl"><div class="ln"><span>No caminhão: ${pnt(c).n.toLowerCase()}</span><b>${pc(X.estrada.estado(c)[0])}</b></div></div>${n ? `<div class="pe"><button id="pgm" class="p big w"${naSede ? '' : ' disabled'}>${naSede ? 'Montar um jogo no caminhão' : 'Guarde o caminhão na sede para montar'}</button></div>` : ''}<button class="it" id="pge"><div><b>${v.enc ? 'Ver a encomenda' : 'Encomendar mais'}</b></div></button>`,
+      `<h2>${n ? (n == 1 ? 'Um jogo guardado' : n + ' jogos guardados') : 'Nenhum pneu guardado'}</h2><p>${n ? 'Pneu paraguaio, novo. Só dá para saber se veio bom depois de montar.' : 'O que você encomendar com o Seu Muamba fica aqui.'}</p><div class="bl"><div class="ln"><span>No caminhão: ${pnt(c).n.toLowerCase()}</span><b>${pc(X.estrada.estado(c)[0])}</b></div></div>${n ? `<div class="pe"><button id="pgm" class="p big w"${naSede ? '' : ' disabled'}>${naSede ? 'Montar um jogo no caminhão' : 'Guarde o caminhão na sede para montar'}</button></div>` : ''}<button class="it" id="pge"><div><b>${v.enc ? 'Ver a encomenda' : 'Encomendar mais'}</b></div></button>`,
     );
     ev({
       pgm() {

@@ -1,3 +1,5 @@
+import { LEVE as FRACO, MAX } from './leve.js';
+import { verde } from './verde.js';
 import * as THREE from 'three';
 import { criaMalha } from './gente.js';
 import { k_WS, k_v0 } from './chao.js';
@@ -653,16 +655,13 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
          tep e a mesma terra sem trilha, para patio e encontro de linhas */
       ter: rua(rep(tex(512, 512, (c, w, h) => terraT(c, w, h, 1, R_))), -1.5),
       tep: rua(rep(tex(512, 512, (c, w, h) => terraT(c, w, h, 0, R_))), -1),
-      chao: new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 1,
-        map: rep(
-          tex(256, 256, (c, w, h) => {
-            ((c.fillStyle = '#d8d8d8'), c.fillRect(0, 0, w, h));
-            for (let i = 0; i < 7000; i++) ((c.fillStyle = `rgba(${R_() < 0.5 ? '60,60,50' : '255,255,250'},${R_() * 0.28})`), c.fillRect(R_() * w, R_() * h, 2, 3));
-          }),
-        ),
-      }),
+      // capim em duas escalas, para nao se ver a emenda do papel
+      chao: (m => (
+        (m.onBeforeCompile = s => (s.fragmentShader = '#define FOSCO\n' + s.fragmentShader.replace('#include <map_fragment>', `
+          vec3 pa = texture2D( map, vMapUv ).rgb, pb = texture2D( map, vMapUv * .113 + .37 ).rgb;
+          float pk = pb.g - .66;
+          diffuseColor.rgb *= pa * ( 1. + pk * 1.1 ) * vec3( 1. + pk * .5, 1., 1. - pk * .4 );`))), m
+      ))(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: k_v0('pasto.webp', 1) })),
       solo: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
       dois: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
       casa: jan(c => vid(c, 40, 40, 48, 40)),
@@ -1015,13 +1014,15 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     RO.materiais({ solo: M.solo, dois: M.dois, galp: M.galp, telha: M.telha, casa: M.casa, tep: M.tep, chao: M.chao, agua: M.agua });
     const usa = { get u() { return S.u; } };
     // terreno
+    let hG;
+    const VD = verde(tex);
     {
       const v = [],
         u = [],
         n = [],
         c = [],
         ix = [],
-        h = new Float32Array((N + 1) * (N + 1));
+        h = (hG = new Float32Array((N + 1) * (N + 1)));
       for (let b = 0; b <= N; b++) {
         for (let a = 0; a <= N; a++) {
           const x = x0 + a * C,
@@ -1086,7 +1087,8 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     yield;
     marcos(q, d, B, g, cid);
     postes(q, d);
-    const av = [];
+    const av = [],
+      ara = [];
     for (let k = 0; k < (LEVE ? 70 : 120) * (matoS(x0 + T / 2, z0 + T / 2) ? 2.4 : 1); k++) {
       const x = x0 + R0() * T,
         z = z0 + R0() * T,
@@ -1096,7 +1098,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
       const ms = matoS(x, z),
         m = ms || mato(x, z);
       if (!m && R0() > (cid ? 0.35 : 0.3)) continue;
-      m && R0() < 0.22 ? arauc(d, x, y + CH, z, 0.8 + R0() * 0.6, R0) : av.push([x, z, (m ? 1.1 : 0.8) + R0() * 0.8, y]);
+      m && R0() < 0.22 ? ara.push([x, y + CH - 0.2, z, 1 + R0() * 0.7, R0() * 6.28, [0.85 + R0() * 0.3, 0.9 + R0() * 0.25, 0.85]]) : av.push([x, z, (m ? 1.1 : 0.8) + R0() * 0.8, y]);
     }
     if (!cid) {
       const L = [],
@@ -1119,6 +1121,10 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     for (const l of RO.V) if (Math.floor(l.cx / T) == i && Math.floor(l.cz / T) == j) (RO.planta(l, g, chao), yield);
     for (const r of R) if (eAnel(r) && Math.floor(P[r.ids[0] * 3] / T) == i && Math.floor(P[r.ids[0] * 3 + 1] / T) == j) (pintaAnel(r, B, g), yield);
     av.length && g.add(k_WS(av, CH));
+    VD.poe('ara', ara, g);
+    FRACO || MAX || VD.sombra([...av.map(([x, z, e, y]) => [x - 0.5 * e, y + CH, z - 0.5 * e, e * 2.7]), ...ara.map(([x, y, z, e]) => [x - 1, y + 0.2, z - 1, e * 3.6])].map(([x, y, z, r]) => [x, Math.max(chao(x, z) + CH, y - 2) + 0.02, z, r, (chao(x - 2, z) - chao(x + 2, z)) / 4, (chao(x, z - 2) - chao(x, z + 2)) / 4]), g);
+    yield;
+    yield* capim(q, x0, z0, hG, R0, g);
     yield;
     if (!d.vazio) {
       const m = d.fim();
@@ -1133,6 +1139,43 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     avisos(g, i, j);
     return g;
   }
+  // capim alto na beira da estrada, da cor do pasto de tras
+  function* capim(q, x0, z0, h, R0, g) {
+    const N = Math.round(Math.sqrt(h.length)) - 1,
+      C = T / N,
+      L = [],
+      ps = FRACO ? 4 : MAX ? 0.9 : 1.5;
+    let n = 0;
+    for (const s of q.s) {
+      const dx = s.X - s.x,
+        dz = s.Z - s.z,
+        l = hy(dx, dz);
+      for (let t = R0() * ps; t < l; t += ps)
+        for (const a of [-1, 1]) {
+          const o = s.r.w + (s.r.t ? 1.3 : 2.6) + R0() * R0() * R0() * 11,
+            x = s.x + (dx * t) / l - (dz / l) * a * o,
+            z = s.z + (dz * t) / l + (dx / l) * a * o,
+            u = (x - x0) / C,
+            v = (z - z0) / C;
+          if (++n % 60 == 0) yield;
+          if (u < 0 || v < 0 || u >= N || v >= N) continue;
+          const y = chao(x, z);
+          if (S.u < (s.r.t ? 1 : 2.2) || y < D.agua + 0.5) continue;
+          const c = corChao(x, z, S.u, 0.1);
+          if (c[1] < c[0] * 0.72 || c == GRM || c == CALC || c == PATIO || rio(x, z).d < Q_.w + 2 || RO.em(x, z, 1) || RO.entrada(x, z, 2) || RO.lavoura(x, z, 1) || lote(x, z) < 2 || dentro(x, z, 1) || naPlanta(x, z) || naRotula(x, z)) continue;
+          const i = Math.floor(u),
+            j = Math.floor(v),
+            f = u - i,
+            e = v - j,
+            k = j * (N + 1) + i,
+            b = (h[k] * (1 - f) + h[k + 1] * f) * (1 - e) + (h[k + N + 1] * (1 - f) + h[k + N + 2] * f) * e,
+            m = 1.25 + R0() * 0.6;
+          L.push([x, Math.max(b, y) + CH, z, 0.5 + R0() * R0() * 0.9, R0() * 3, [c[0] * m * 1.25, c[1] * m, c[2] * m]]);
+        }
+    }
+    VD_(L, g);
+  }
+  const VD_ = (L, g) => verde(tex).poe('cap', L, g);
   /* Cruzamento: cada rua da um campo de distancia; ruas ligadas se fundem com curva. O campo e a
      grade valem para o mapa todo, entao cruzamentos vizinhos combinam sem calombo. Asfalto e terra
      sao dois campos separados: a terra encosta no asfalto e entra um pouco por baixo dele, e a rua
@@ -1754,6 +1797,21 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     };
   // espelho d'agua, com espuma onde desce; a margem sai do relevo
   let MR_ = null;
+  // ondinhas: soma de senos que emenda nas bordas
+  const onda = tex => {
+    const t = tex(128, 128, (c, w, h) => {
+      const I = c.createImageData(w, h), O = [];
+      for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 0.5 + 0.5, b = Math.sin(i * 47.3) * 0.5 + 0.5; O.push([Math.round(a * 14 - 7), Math.round(b * 18 - 9), i * 2.1]); }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let p = 0, q = 0;
+        for (const [a, b, f] of O) { const k = Math.cos(((a * x + b * y) / 128) * 6.2832 + f) / (1 + hy(a, b)); ((p += a * k), (q += b * k)); }
+        const i = (y * w + x) * 4;
+        ((I.data[i] = 128 + p * 16), (I.data[i + 1] = 128 + q * 16), (I.data[i + 2] = 235), (I.data[i + 3] = 255));
+      }
+      c.putImageData(I, 0, 0);
+    });
+    return ((t.wrapS = t.wrapT = THREE.RepeatWrapping), (t.colorSpace = THREE.NoColorSpace), t);
+  };
   function agua(r, g, ti, tj) {
     const B = buf(), n = r.p.length;
     let s = 0;
@@ -1767,7 +1825,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     }
     if (!B.ix.length) return;
     MR_ ||= new THREE.MeshStandardMaterial({
-      color: '#a9a888', vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide,
+      color: '#8f937a', vertexColors: true, roughness: 0.3, metalness: 0, envMapIntensity: 0.75, normalMap: onda(tex), normalScale: new THREE.Vector2(0.16, 0.16), side: THREE.DoubleSide,
       map: (() => {
         const t = tex(128, 128, (c, w, h) => {
           ((c.fillStyle = '#5d6a4d'), c.fillRect(0, 0, w, h));
@@ -1837,11 +1895,6 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
         caixa(B.solo, p[0], p[1] - 2, p[2], 1.6, 1, w * 1.8, a, CONCR);
       }
     }
-  }
-  function arauc(d, x, y, z, e, R0) {
-    const h = 9.5 * e;
-    d.cil(0.16 * e, 0.3 * e, h, '#5d4a3c', x, y + h / 2, z, 0, 0, 0, 5);
-    for (let k = 0; k < 3; k++) d.p(new THREE.CylinderGeometry((3.3 - k * 0.75) * e, (1.1 - k * 0.2) * e, 0.75 * e, 8), k == 1 ? '#2f4a2b' : '#27402a', x, y + h * 0.86 + k * 0.95 * e, z, 0, R0() * 6, 0);
   }
   // luminaria de rua no centro
   function postes(q, d) {
@@ -3155,7 +3208,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     async apronta(x, z, f) {
       for (let i = 0; i < 4000; i++) {
         if (monta1(x, z, 14)) break;
-        if (vivoP.size > 3 && !obra && [...vivoP.values()].length && !falta(x, z)) break;
+        if (vivoP.size > 3 && !falta(x, z)) break; // o que falta e so o horizonte, que monta andando
         i % 4 == 3 && (f && f(), await new Promise(r => setTimeout(r)));
       }
     },

@@ -1,6 +1,7 @@
 // dia e noite, farois, luz alta e buzina na estrada
 import { pontosLuz } from './luzes.js';
 import * as THREE from 'three';
+import { MAX } from './leve.js';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)),
   sv = (a, b, x) => ((x = lim((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
   mix = (a, b, k) => a + (b - a) * k;
@@ -302,13 +303,17 @@ gl_FragColor=vec4(o,1.);}`,
   const cF = new THREE.Color(),
     NB = new THREE.Color('#0b121c'),
     CR = new THREE.Color('#b8825c'),
+    CEUA = new THREE.Color('#bcd3ea'),
+    CEUD = new THREE.Color('#e6d9c4'),
+    DIA = new THREE.Color('#9db0b6'),
+    SOLD = new THREE.Color('#ffe3b8'),
     SD = new THREE.Color(),
     SN = new THREE.Color('#8ea6d6'),
     SC = new THREE.Color('#ff9a55');
   function entra() {
     ligada = 1;
     document.body.classList.add('rr');
-    ((X.SOL.parado = 1), (sol.shadow.intensity = spot.shadow.intensity = 0), (man.visible = true));
+    ((X.SOL.parado = MAX ? 0 : 1), (sol.shadow.intensity = MAX ? 1 : 0), (spot.shadow.intensity = 0), (man.visible = !MAX));
     base = { env: cena.environmentIntensity, bg: cena.backgroundIntensity, fog: cena.fog.color.clone(), sol: sol.intensity, solC: sol.color.clone(), sp: spot.position.clone(), st: spot.target.position.clone(), si: spot.intensity, sa: spot.angle, sd: spot.decay, sdi: spot.distance, spn: spot.penumbra, sc: spot.color.clone() };
     const nv = X.rua().MR.ativo;
     postes || nv || plantaPostes(X.rua());
@@ -321,7 +326,7 @@ gl_FragColor=vec4(o,1.);}`,
     ligada = 0;
     document.body.classList.remove('rr');
     ((X.SOL.parado = 0), (sol.shadow.intensity = 1), (sol.shadow.needsUpdate = spot.shadow.needsUpdate = true), (man.visible = false));
-    cena.environmentIntensity = 1.15;
+    (cena.environmentIntensity = 1.15), ceu.color.copy(CEUA);
     cena.backgroundIntensity = base.bg;
     cena.fog.color.copy(base.fog);
     (sol.color.copy(base.solC), (sol.intensity = base.sol));
@@ -351,13 +356,14 @@ gl_FragColor=vec4(o,1.);}`,
     crep += (cc - crep) * Math.min(1, dt * 3);
     // ceu e luz ambiente
     const amb = mix(1, X.dentro() ? 0.24 : 0.17, k);
-    cena.environmentIntensity = 1.15 * amb;
+    cena.environmentIntensity = (X.dentro() ? 1.1 : 0.92) * amb;
     cena.backgroundIntensity = (base.bg ?? 1) * mix(1, 0.035, Math.min(1, k * 1.1));
-    ceu.intensity = mix(0.6, 0.42, k);
+    ceu.intensity = mix(MAX ? 1.5 : 0.8, 0.42, k);
+    ceu.color.copy(CEUA).lerp(CEUD, 1 - k);
     l3.intensity *= mix(1, 0.35, k);
-    cena.fog.color.copy(base.fog).lerp(CR, crep * 0.6).lerp(NB, k * k * (3 - 2 * k));
-    sol.color.copy(base.solC).lerp(SC, crep * 0.85).lerp(SN, sv(0.55, 1, k));
-    sol.intensity = base.sol * mix(1, 0.2, k);
+    cena.fog.color.copy(DIA).lerp(CR, crep * 0.6).lerp(NB, k * k * (3 - 2 * k));
+    sol.color.copy(SOLD).lerp(SC, crep * 0.85).lerp(SN, sv(0.55, 1, k));
+    sol.intensity = mix(4.1, 0.6, k);
     ((domo.visible = k > 0.01), (U.k.value = k * k), (U.c.value = crep * 0.8), U.s.value.copy(sol.position).sub(sol.target.position));
     // meu farol
     const al = alta || piscou(pisca) ? 1 : 0,

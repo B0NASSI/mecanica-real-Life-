@@ -1,3 +1,4 @@
+import { MAX } from './leve.js';
 import { raleia, indexa } from './raleia.js';
 import * as THREE from 'three';
 import { placa as placaE, setaPara, dist as distE } from './placas.js';
@@ -3304,7 +3305,7 @@ function trocaLonge(g, d) {
 function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   let i = new THREE.Group();
   t.add(i);
-  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: k_Fa, noite: () => (window.oficina && oficina.NOITE ? oficina.NOITE.k : 0), amigos: () => (OUTROS ? OUTROS() : []) });
+  MR = criaRegiao({ cena: t, tex: e, CH: k_zi, LEVE: !MAX, noite: () => (window.oficina && oficina.NOITE ? oficina.NOITE.k : 0), amigos: () => (OUTROS ? OUTROS() : []) });
   let guard = null,
     LU = criaLugares(MR),
     b2 = null,

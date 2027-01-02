@@ -1,4 +1,4 @@
-import { LEVE } from './leve.js';
+import { LEVE, MAX } from './leve.js';
 import * as THREE from 'three';
 import { k_Ar } from './gente.js';
 
@@ -17,7 +17,7 @@ function k_v0(t, e) {
   });
   return (
     (n.wrapS = n.wrapT = THREE.RepeatWrapping),
-    (n.anisotropy = k_Fa ? 2 : 8),
+    (n.anisotropy = LEVE ? 2 : 8),
     e && (n.colorSpace = THREE.SRGBColorSpace),
     (k_pv[t] = n)
   );
@@ -360,10 +360,10 @@ let k_mv = (25 * Math.PI) / 180;
 let k_gv = new THREE.Vector3(Math.cos(k_mv) * Math.cos(k_DS), Math.sin(k_mv), Math.cos(k_mv) * Math.sin(k_DS));
 function luzGalpao(t, e = []) {
   let n = new THREE.DirectionalLight('#ffe9c9', LEVE ? 1.3 : 3);
-  ((n.castShadow = !LEVE), n.shadow.mapSize.set(k_Fa ? 1024 : 2048, k_Fa ? 1024 : 2048));
+  ((n.castShadow = !LEVE), n.shadow.mapSize.set(MAX ? 4096 : 1024, MAX ? 4096 : 1024));
   {
     let o = n.shadow.camera;
-    ((o.left = o.bottom = -30), (o.right = o.top = 30), (o.near = 1), (o.far = 260));
+    ((o.left = o.bottom = MAX ? -62 : -30), (o.right = o.top = MAX ? 62 : 30), (o.near = 1), (o.far = 260));
   }
   ((n.shadow.bias = -6e-4), (n.shadow.normalBias = 0.06), (n.shadow.radius = 2.5), (n.shadow.autoUpdate = !1));
   let a = new THREE.HemisphereLight('#bcd3ea', '#5f6a45', 0.5);
@@ -380,11 +380,12 @@ function luzGalpao(t, e = []) {
       ((a.intensity += ((c ? 0.6 : 0.5) - a.intensity) * d),
         e.forEach((m, h) => (m.intensity += (r[h] * (c ? 0.12 : 1) - m.intensity) * d)));
       let u = Math.round(s.position.x / 2) * 2,
-        f = Math.round(s.position.z / 2) * 2;
-      (n.target.position.set(u, 0, f),
-        n.position.set(u + k_gv.x * 130, k_gv.y * 130, f + k_gv.z * 130),
+        f = Math.round(s.position.z / 2) * 2,
+        y = MAX ? Math.round(s.position.y / 2) * 2 : 0;
+      (n.target.position.set(u, y, f),
+        n.position.set(u + k_gv.x * 130, y + k_gv.y * 130, f + k_gv.z * 130),
         n.target.updateMatrixWorld(),
-        this.parado || i++ % (l ? (k_Fa ? 3 : 1) : k_Fa ? 30 : 6) == 0 && (n.shadow.needsUpdate = !0));
+        this.parado || i++ % (l ? (MAX ? 1 : 3) : k_Fa ? 30 : 6) == 0 && (n.shadow.needsUpdate = !0));
     },
   };
 }

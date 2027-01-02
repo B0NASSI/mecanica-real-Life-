@@ -1,10 +1,14 @@
 import { ShaderChunk, MeshStandardMaterial } from 'three';
 /* Contas de luz mais curtas. Superficie fosca (parede, piso, lona, mato) nao faz conta de brilho,
    face de costas para a luz nao consulta sombra. Pintura, cromado e vidro seguem completos. */
-let LEVE = 0;
+// 0 bonito, 1 leve, 2 maximo. Computador comeca no maximo; celular e tablet, no bonito.
+let NIVEL = 0;
 try {
-  LEVE = +localStorage.getItem('mrlife-leve') || 0;
+  const g = localStorage.getItem('mrlife-leve');
+  NIVEL = g == null ? (matchMedia('(pointer: fine)').matches && !navigator.maxTouchPoints ? 2 : 0) : +g || 0;
 } catch {}
+const LEVE = NIVEL == 1 ? 1 : 0,
+  MAX = NIVEL == 2;
 function troca(k, a, b) {
   ShaderChunk[k].includes(a) ? (ShaderChunk[k] = ShaderChunk[k].replaceAll(a, b)) : console.error('leve: ' + k);
 }
@@ -65,16 +69,16 @@ MeshStandardMaterial.prototype.customProgramCacheKey = function () {
 function caixaLeve(sh, guarda) {
   sh.insertAdjacentHTML(
     'beforeend',
-    `<h3>Gr\u00e1ficos</h3><div class="g2"><button id="gB" class="${LEVE ? 'l' : 'on'}">Bonito</button><button id="gL" class="${LEVE ? 'on' : 'l'}">Leve</button></div><p style="margin-top:8px">Se travar, use Leve: tira a sombra do sol e desenha menos detalhe. Agora: <b id="gF">medindo</b>.</p>`,
+    `<h3>Gr\u00e1ficos</h3><div class="g2" style="grid-template-columns:repeat(3,1fr)"><button id="gM" class="${MAX ? 'on' : 'l'}">Máximo</button><button id="gB" class="${NIVEL ? 'l' : 'on'}">Bonito</button><button id="gL" class="${LEVE ? 'on' : 'l'}">Leve</button></div><p style="margin-top:8px">O Máximo liga a sombra de verdade na estrada, mais árvores e imagem mais nítida. Se travar, use Leve: tira a sombra do sol e desenha menos detalhe. Agora: <b id="gF">medindo</b>.</p>`,
   );
   const muda = v => {
-    if (v == LEVE) return;
+    if (v == NIVEL) return;
     try {
-      (localStorage.setItem('mrlife-leve', v), localStorage.removeItem('mrlife-ql'));
+      (localStorage.setItem('mrlife-leve', v), localStorage.removeItem('mrlife-nit'));
     } catch {}
     (guarda(), location.reload());
   };
-  ((document.getElementById('gB').onclick = () => muda(0)), (document.getElementById('gL').onclick = () => muda(1)));
+  ((document.getElementById('gM').onclick = () => muda(2)), (document.getElementById('gB').onclick = () => muda(0)), (document.getElementById('gL').onclick = () => muda(1)));
   let n = 0,
     t = performance.now();
   const f = a => {
@@ -85,4 +89,4 @@ function caixaLeve(sh, guarda) {
   };
   requestAnimationFrame(f);
 }
-export { LEVE, caixaLeve };
+export { LEVE, MAX, caixaLeve };
