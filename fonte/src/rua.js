@@ -2750,7 +2750,12 @@ function juntaRodando(L) {
     a.updateMatrixWorld(!0);
     a.traverse(o => {
       const u = o.userData, R = [];
-      for (const w of Array.isArray(u.wheels) ? u.wheels : []) R.push([w, w.userData.R || u.wheelR || 0.5]);
+      for (const w of Array.isArray(u.wheels) ? u.wheels : []) {
+        const r = w.userData.R || u.wheelR || 0.5;
+        R.push([w, r]);
+        // segundo eixo de tras pendurado na roda do primeiro: vira um eixo so dele
+        for (const c of w.children) c.name == 'truque' && R.push([c, r]);
+      }
       for (const k in u.est || {}) for (const n of ['rext', 'rint', 'tambor', 'cubo']) u.est[k] && u.est[k][n] && u.est[k][n].isObject3D && R.push([u.est[k][n], 0.52]);
       for (const [w, r] of R) {
         if (ja.has(w) || !w.visible || !w.parent) continue;
@@ -2761,6 +2766,7 @@ function juntaRodando(L) {
     });
   }
   const S = [];
+  for (const W of E.values()) for (const q of W) q.w.removeFromParent();
   for (const W of E.values()) {
     const g = new THREE.Group(), n = W.length, cx = W.reduce((a, q) => a + q.x, 0) / n, cy = W.reduce((a, q) => a + q.y, 0) / n;
     for (const { w, M } of W) (w.removeFromParent(), (w.matrixAutoUpdate = !1), w.matrix.copy(M), g.add(w));
