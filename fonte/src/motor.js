@@ -452,8 +452,8 @@ export function criaNucleo(sr) {
 }
 
 const FONTE = () => 'const criaNucleo=' + criaNucleo.toString() + `;
-registerProcessor('oficina-motor',class extends AudioWorkletProcessor{constructor(){super();this.n=criaNucleo(sampleRate);this.port.onmessage=e=>{const d=e.data;if(d.b)this.n.banco(d.b);if(d.f)this.n.som2(d.f);if(d.g)this.n.som3(d.g);if(d.p)this.n.param(d.p);if(d.e)for(const x of d.e)this.n.aciona(x);};}
-process(i,o){const s=o[0];if(s&&s[0])this.n.bloco(s[0],s[1]||s[0],s[0].length);return true;}});`;
+registerProcessor('oficina-motor',class extends AudioWorkletProcessor{constructor(){super();this.n=criaNucleo(sampleRate);this.port.onmessage=e=>{const d=e.data;if(d.x)this.x=1;if(d.b)this.n.banco(d.b);if(d.f)this.n.som2(d.f);if(d.g)this.n.som3(d.g);if(d.p)this.n.param(d.p);if(d.e)for(const x of d.e)this.n.aciona(x);};}
+process(i,o){if(this.x)return false;const s=o[0];if(s&&s[0])this.n.bloco(s[0],s[1]||s[0],s[0].length);return true;}});`;
 
 /* ===================== DADOS ===================== */
 // torque = curva líquida no volante [rpm, Nm] com motor perfeito e borboleta toda aberta.
@@ -832,6 +832,18 @@ export class Som {
     no.onaudioprocess = ev => { const o = ev.outputBuffer, L = o.getChannelData(0), R = o.getChannelData(1); nu.bloco(L, R, L.length); };
     this._manda = m => { if (m.p) nu.param(m.p); if (m.e) m.e.forEach(nu.aciona); };
     no.connect(ctx.destination); this.no = no; this.modo = 'reserva'; this._par({ vol: this._mudo ? 0 : 1, sala: this._sala });
+  }
+  // outro motor tocando no mesmo aparelho (o caminhao do amigo): devolve { no, manda } ou null
+  outro() {
+    const ctx = this.ctx; if (!ctx || ctx.state === 'closed' || !this.no) return null;
+    if (this.modo === 'worklet') {
+      const no = new AudioWorkletNode(ctx, 'oficina-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+      if (Som.banco) no.port.postMessage({ b: Som.banco, f: Som.flut, g: Som.pente }); return { no, manda: m => no.port.postMessage(m) };
+    }
+    if (this.modo !== 'reserva') return null;
+    const nu = criaNucleo(ctx.sampleRate), no = ctx.createScriptProcessor(4096, 0, 2); if (Som.banco) { nu.banco(Som.banco); if (Som.flut) nu.som2(Som.flut); if (Som.pente) nu.som3(Som.pente); }
+    no.onaudioprocess = ev => { const o = ev.outputBuffer; nu.bloco(o.getChannelData(0), o.getChannelData(1), o.length); };
+    return { no, manda: m => { if (m.p) nu.param(m.p); if (m.e) m.e.forEach(nu.aciona); } };
   }
   _par(p) { if (this._manda) this._manda({ p }); }
   // chame uma vez por quadro, depois de motor.passo(dt). atualizar(null) silencia o motor (tela sem motor).

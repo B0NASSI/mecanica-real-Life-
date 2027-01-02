@@ -161,6 +161,10 @@ export function criaLugares(MR) {
     get borrs() {
       return monta() ? [...(G[15] || []), ...(G[16] || [])].map(id => ({ ...L.get(id), ad: (G[16] || []).includes(id) ? 1 : 0 })) : [];
     },
+    // oficinas da beira da estrada
+    get ofics() {
+      return monta() ? (G[18] || []).map(id => L.get(id)) : [];
+    },
     get bombas() {
       return monta() ? B : [];
     },

@@ -48,6 +48,23 @@ const sessao = t => {
     navigator.audioSession && (navigator.audioSession.type = t);
   } catch {}
 };
+// volume so do PX, de 0 a 100
+export const pxVol = () => {
+  try {
+    const v = localStorage.getItem('mrlife-pxv');
+    return v == null ? 50 : lim(+v || 0, 0, 100);
+  } catch {
+    return 50;
+  }
+};
+export function caixaPx(sh) {
+  sh.insertAdjacentHTML('beforeend', `<h3>Volume do PX</h3><input type="range" id="pxv" min="0" max="100" step="5" value="${pxVol()}" aria-label="Volume do PX" style="width:100%;height:44px"><div class="ln"><span>Baixo</span><b>Bem alto</b></div><p style="margin-top:8px">Só a voz dos amigos. Quando alguém fala, o motor e o rádio baixam sozinhos.</p>`);
+  sh.querySelector('#pxv').oninput = e => {
+    try {
+      localStorage.setItem('mrlife-pxv', e.target.value);
+    } catch {}
+  };
+}
 /* X: manda(texto), som() -> Som do jogo, diz, abafa(0..1), muda() */
 export function criaPx(X) {
   let mic = null, // {ctx, st, no}
@@ -64,7 +81,9 @@ export function criaPx(X) {
     ult = 0,
     tCor = 0,
     nivel = 0;
-  const quem = new Map();
+  const quem = new Map(),
+    // 0 quase nada, 50 o dobro de antes, 100 no limite do alto-falante
+    saida = () => 0.15 + 9 * Math.pow(pxVol() / 100, 1.5);
   // ---- falar
   function pega(f, sr) {
     if (!falo) return;
@@ -149,13 +168,16 @@ export function criaPx(X) {
     (guarda(), abafa(), X.muda());
   }
   // ---- ouvir
-  const abafa = () => X.abafa(falo ? 0.25 : [...quem.values()].some(q => q.on) ? 0.4 : 1);
+  // com alguem falando, motor, radio e caminhoes dos outros baixam bastante
+  const abafa = () => X.abafa(falo ? 0.2 : [...quem.values()].some(q => q.on) ? 0.13 : 1);
   function canal(q, c) {
     if (q.ctx == c) return;
     ((q.ctx = c), (q.t = 0));
-    const e = c.createGain(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), p = c.createBiquadFilter(), k = c.createDynamicsCompressor(), g = c.createGain(), u = c.createGain();
-    ((h.type = 'highpass'), (h.frequency.value = 380), (l.type = 'lowpass'), (l.frequency.value = 2700), (p.type = 'peaking'), (p.frequency.value = 1500), (p.gain.value = 6), (k.threshold.value = -30), (k.ratio.value = 8), (g.gain.value = 1.5), (u.gain.value = 0));
-    (e.connect(h), h.connect(l), l.connect(p), p.connect(k), k.connect(g), g.connect(c.destination), u.connect(l));
+    const e = c.createGain(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), p = c.createBiquadFilter(), k = c.createDynamicsCompressor(), g = c.createGain(), u = c.createGain(), fi = c.createDynamicsCompressor();
+    ((h.type = 'highpass'), (h.frequency.value = 380), (l.type = 'lowpass'), (l.frequency.value = 2700), (p.type = 'peaking'), (p.frequency.value = 1500), (p.gain.value = 6), (k.threshold.value = -30), (k.ratio.value = 8), (g.gain.value = saida()), (u.gain.value = 0));
+    // segura o pico para a voz subir sem estourar
+    ((fi.threshold.value = -4), (fi.knee.value = 3), (fi.ratio.value = 20), (fi.attack.value = 0.002), (fi.release.value = 0.12));
+    (e.connect(h), h.connect(l), l.connect(p), p.connect(k), k.connect(g), g.connect(fi), fi.connect(c.destination), u.connect(l));
     const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0), s = c.createBufferSource();
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     ((s.buffer = b), (s.loop = !0), s.connect(u), s.start());
@@ -209,6 +231,7 @@ export function criaPx(X) {
     const s = X.som(), c = s && s.ctx, f = abre(m[3]);
     if (!f || !c || c.state == 'closed' || s._mudo) return;
     canal(q, c);
+    q.g.gain.value = saida();
     const ag = c.currentTime;
     if (nova || !q.on) ((q.t = Math.max(q.t, ag + 0.45)), (q.ul = f[0]), (q.fundo = 0.022 + 0.06 * Math.min(1, (longe || 0) / 9e3)), clec(q, c, q.t - 0.2));
     else if (q.t < ag + 0.02) q.t = ag + 0.25;

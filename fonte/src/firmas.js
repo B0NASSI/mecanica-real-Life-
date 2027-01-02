@@ -5,16 +5,17 @@ import { faixa, cartao } from './empresa.js';
    madeireira, incubatório, revenda, laticínio, transportadora e fábrica de farinhas.
    (u, v): u ao longo da estrada, v para dentro do lote. */
 // tipo a partir de 4, na mesma ordem do gerador (geo/fret.py)
-export const FIRMA = ['posto', 'frigc', 'graos', 'madeira', 'incub', 'revenda', 'leite', 'transp', 'farinha', 'prf', 'base', 'borr', 'saoj', 'graxa'];
+export const FIRMA = ['posto', 'frigc', 'graos', 'madeira', 'incub', 'revenda', 'leite', 'transp', 'farinha', 'prf', 'base', 'borr', 'saoj', 'graxa', 'ofic'];
 export const TAMF = [
   [84, 46, -32], [118, 66, -46], [118, 66, -46], [118, 66, -46], [118, 66, -46], [84, 46, -32], [118, 66, -46], [118, 66, -46], [118, 66, -46],
   [54, 26, 0], // recuo da base da PRF, montada em estrada.js
   [42, 30, -7], // a nossa transportadora, na Rua Dr. Maruri
   [34, 26, -9], [118, 66, -46],
   [60, 40, -20], // graxaria da Sadia, no fundo da descida
+  [46, 34, -13], // oficina da beira da estrada
 ];
 // onde o caminhão para: u, v e raio
-export const VAGA = [[4, 9, 14], [8, 24, 24], [-2, 22, 20], [6, 20, 22], [6, 24, 22], [-18, 9, 16], [16, 24, 22], [4, 20, 24], [6, 24, 22], [0, 8, 14], [-7, 12, 14], [1, 7, 10], [-33, 35, 15], [8, 9, 8]];
+export const VAGA = [[4, 9, 14], [8, 24, 24], [-2, 22, 20], [6, 20, 22], [6, 24, 22], [-18, 9, 16], [16, 24, 22], [4, 20, 24], [6, 24, 22], [0, 8, 14], [-7, 12, 14], [1, 7, 10], [-33, 35, 15], [8, 9, 8], [2, 8.5, 13]];
 
 const VD = '#17703f', AZ = '#1f4f8f', CZ = '#8f999c', BR = '#eceee9', ASF = '#5b5f60', CON = '#a9aaa2';
 
@@ -359,6 +360,32 @@ export const FAZF = [
     for (let i = 0; i < 7; i++) cil(0.32, 0.32, 0.95, i % 3 ? '#2b5b8c' : '#c23a1e', -26 + (i % 4) * 0.75, 0.48, 29 + (i > 3) * 0.8, 10);
     (p.guarita(-26, 4, '#c8281f'), p.tela(60, 40, -20, '#5f7d68'), p.poste(28, 4), p.poste(-28, 24), p.gramado(60, 40));
   },
+  // oficina da beira da estrada: tres boxes abertos, escritorio e patio
+  p => {
+    const { cx, d, m } = p, K = ['#1f4f8f', '#b8261a', '#1d6a4a'][p.va], AM = '#f0b429', H = 5.8, u0 = 5, v0 = 23, W = 27, P = 13, vf = v0 - P / 2;
+    (p.piso(-22, -0.4, 22, 16.5, '#66696a'), p.piso(u0 - W / 2, vf, u0 + W / 2, v0 + P / 2, '#9b9c96', 0.07));
+    (cx(W, H, 0.25, BR, u0, H / 2, v0 + P / 2, 0, 'galp', 1.4), cx(0.25, H, P, BR, u0 - W / 2, H / 2, v0, 0, 'galp', 1.4), cx(0.25, H, P, BR, u0 + W / 2, H / 2, v0, 0, 'galp', 1.4));
+    (cx(W - 0.3, 1.5, 0.1, K, u0, 0.75, v0 + P / 2 - 0.18), cx(0.1, 1.5, P - 0.3, K, u0 - W / 2 + 0.17, 0.75, v0), cx(0.1, 1.5, P - 0.3, K, u0 + W / 2 - 0.17, 0.75, v0));
+    p.agua2(W, P, '#a7aeb0', u0, H, v0, 0.18, 'galp', BR);
+    (cx(W + 0.4, 1.7, 0.35, K, u0, H - 0.5, vf - 0.1), cx(W + 0.44, 0.2, 0.4, AM, u0, H - 1.42, vf - 0.1));
+    for (const u of [-W / 2, -W / 6, W / 6, W / 2]) (cx(0.4, H - 1.3, 0.4, '#3a464c', u0 + u, (H - 1.3) / 2, vf), cx(0.58, 0.9, 0.58, AM, u0 + u, 0.45, vf));
+    for (const v of [v0 - 3, v0 + 2.5]) cx(W - 1, 0.08, 0.3, '#fffbe8', u0, H - 0.5, v);
+    // valeta de troca de oleo no box do meio, com borda amarela
+    (p.piso(u0 - 0.55, vf + 1.5, u0 + 0.55, v0 + 3.6, '#1b1e20', 0.085), p.piso(u0 - 0.75, vf + 1.5, u0 - 0.55, v0 + 3.6, AM, 0.09), p.piso(u0 + 0.55, vf + 1.5, u0 + 0.75, v0 + 3.6, AM, 0.09));
+    // bancada, painel de ferramentas, prateleira, tambores e compressor
+    (cx(7, 0.1, 0.9, '#7a5230', u0 - 8.8, 0.95, v0 + 5.7), cx(6.8, 0.8, 0.7, '#5d3d23', u0 - 8.8, 0.45, v0 + 5.7), cx(6.4, 1.5, 0.06, '#c9ced1', u0 - 8.8, 2.2, v0 + 6.3));
+    for (let i = 0; i < 12; i++) cx(0.08, 0.35 + (i % 4) * 0.16, 0.05, i % 3 ? '#4a5255' : '#b8261a', u0 - 11.6 + i * 0.5, 2.35, v0 + 6.24);
+    (cx(1.1, 1.15, 0.6, '#b8261a', u0 - 3.9, 0.58, v0 + 5.8), cx(4.6, 0.08, 0.8, '#6b523a', u0 + 9.5, 1.5, v0 + 5.9), cx(4.6, 0.08, 0.8, '#6b523a', u0 + 9.5, 2.5, v0 + 5.9));
+    for (let i = 0; i < 9; i++) cx(0.36, 0.42, 0.34, ['#f0b429', '#1f4f8f', '#e9ebe8'][i % 3], u0 + 7.6 + i * 0.47, 1.75 + (i % 2), v0 + 5.9);
+    for (let i = 0; i < 4; i++) d.cil(0.3, 0.3, 0.9, i % 2 ? '#1f4f8f' : '#c23a1e', m * (u0 + 7.4 + i * 0.68), 0.45, v0 + 5.9, 0, 0, 0, 14);
+    // talha de motor: cavalete, corrente e o motor pendurado
+    (cx(3.2, 0.16, 0.16, AM, u0 - 9, 3.1, v0 + 1.5), cx(0.14, 3.1, 0.14, AM, u0 - 10.5, 1.55, v0 + 1.5), cx(0.14, 3.1, 0.14, AM, u0 - 7.5, 1.55, v0 + 1.5), cx(0.05, 1.1, 0.05, '#8d9295', u0 - 9, 2.5, v0 + 1.5), cx(0.62, 0.72, 1.15, '#59656b', u0 - 9, 1.6, v0 + 1.5), cx(0.34, 0.24, 1.05, '#8a5433', u0 - 9, 2.05, v0 + 1.5));
+    // um caminhao no conserto e a carreta esperando
+    p.caminhao(u0 + 9, v0 - 1, ['#a3191a', '#1f5fa8', '#e6b01e'][p.va], '#8b6a45');
+    // escritorio
+    (cx(8, 3.3, 7, '#f1efe6', -15.5, 1.65, 21.5), cx(8.4, 0.2, 7.4, '#9c5a40', -15.5, 3.4, 21.5), cx(8.1, 0.5, 7.1, K, -15.5, 2.95, 21.5), cx(1, 2.1, 0.08, '#23303a', -13, 1.05, 17.96), p.janelas(-16.8, 1.7, 17.94, 2, 3.8, 1.5, 1.1));
+    (pilhas(p, -20, 15.4, 3, 6), emPe(p, 17.6, 15.6, 3), cx(1.9, 0.5, 0.5, '#7a5230', -15.5, 0.45, 16.8), p.poste(21, 3), p.poste(-21.4, 14), p.gramado(46, 34));
+  },
 ];
 
 // caixas de batida: u, v, largura, fundo
@@ -378,6 +405,7 @@ export const BATEF = [
   [[4, 23.4, 17, 0.5], [-4.5, 18.5, 0.5, 10], [12.5, 18.5, 0.5, 10], [-10.5, 18.5, 6, 5.5], [4, 13.5, 0.5, 0.5], [-2.9, 12.2, 3.4, 1.1], [10.5, 12.2, 3.4, 1.1], [4.7, 1.6, 8, 0.6]],
   [[12, 34, 24, 9], [16, 5.6, 27, 1.3], [16, 14.8, 27, 1.3], [-33, 55.4, 30, 0.5], [-48, 49.5, 0.5, 12], [-18, 49.5, 0.5, 12], [-33, 43.5, 0.5, 0.5], [-50.2, 41.4, 4.8, 2.4], [-15.8, 42, 4.6, 1.1], [-10, 54, 8, 8], [8, 44, 2.6, 9], [14, 44, 2.6, 9], [20.5, 46, 2.6, 13], [-46, 29.2, 9, 0.6]],
   [...[0.6, 8, 15.4].flatMap(u => [5.2, 12.8].map(v => [u, v, 0.7, 0.7])), [6, 34.5, 26, 9], [-15.5, 35, 9, 4], [25, 34, 7.5, 3.6], [17.3, 9.6, 1.2, 7.4], [-26, 4, 3.2, 2.8], [11.2, 20, 2.4, 0.4], [-25, 29.4, 3, 1.6]],
+  [[5, 29.5, 27, 0.5], [-8.5, 23, 0.5, 13], [18.5, 23, 0.5, 13], [0.5, 16.5, 0.6, 0.6], [9.5, 16.5, 0.6, 0.6], [14, 22, 2.6, 9], [-4, 24.5, 3.4, 1.4], [-3.8, 28.7, 7.2, 1.2], [14, 28.9, 6, 1.2], [-15.5, 21.5, 8, 7], [-18.9, 15.4, 3.4, 1.1], [18.8, 15.6, 3.4, 0.7]],
 ];
 // de longe: u, v, largura, fundo, altura, telhado, parede
 export const LONGEF = [
@@ -395,6 +423,7 @@ export const LONGEF = [
   [[4, 18.5, 17, 10, 4.7, '#a7aeb0', BR], [-10.5, 18.5, 6, 5.5, 3, '#9c5a40', '#e8dcc0']],
   [[16, 10.2, 34, 15, 5.8, '#f3f4f0', '#dfe3e2'], [12, 34, 24, 9, 4, '#c6cbca', '#f1efe6'], [-33, 49.5, 30, 12, 4.7, '#a7aeb0', BR]],
   [[8, 9, 16, 8, 11, '#a7aeb0', '#a39d90'], [6, 34.5, 26, 9, 7.5, '#8c8272', '#9c6a50']],
+  [[5, 23, 27, 13, 5.8, '#a7aeb0', BR], [-15.5, 21.5, 8, 7, 3.3, '#9c5a40', '#f1efe6']],
 ];
 
 const FT = z => `800 ${z}px "Barlow Condensed","Arial Narrow",Arial`,
@@ -409,6 +438,7 @@ export function letreiros(f) {
     t = k => (c, W, H) => (fundo(c, W, H, k[0]), escreve(c, W, H, k[2] || [N], k[1])),
     cop = l => (c, W, H) => (fundo(c, W, H, '#ffffff'), marcaCop(c, W * 0.06, H * 0.1, W * 0.42), escreve(c, W * 0.46, H, l, VD, W * 0.74)),
     sad = l => (c, W, H) => (fundo(c, W, H, '#ffffff'), marcaSadia(c, W * 0.05, H * 0.12, W * 0.36), escreve(c, W * 0.5, H, l, '#17181a', W * 0.72));
+  if (f.t == 18) return [[5, 5.3, 16.26, 22, 1.45, t([['#1f4f8f', '#b8261a', '#1d6a4a'][f.va], '#ffffff'])], [-15.5, 2.62, 17.9, 6.4, 0.62, t(['#f1efe6', '#1b1e20', ['PEÇAS E ESCRITÓRIO']])]];
   return [
     [[0, 5.65, 2.6, 15, 0.85, t([f.va == 1 ? '#c4261d' : f.va == 2 ? '#0f7a46' : '#e2a21c', f.va == 0 ? '#1b1e20' : '#ffffff'])], [-4, 4.05, 29.3, 11, 0.9, t(['#f1efe6', '#1b1e20', ['CONVENIÊNCIA E LANCHONETE']])], [26, 4.2, 29.3, 9, 0.8, t(['#6b7275', '#ffffff', ['BORRACHARIA']])]],
     [[4, 7.1, 34.75, 22, 2.1, cop(['FRIGORÍFICO'])], [45, 11, 34.7, 14, 2.8, cop(['CÂMARA FRIA'])]],
@@ -429,9 +459,9 @@ export function letreiros(f) {
 // placa de entrada na beira da estrada
 export function placaFirma(f) {
   if (f.t == 14) return Object.assign((c, W, H, e) => cartao(c, W, H, e, 'TRANSPORTES'), { viva: 'totem' });
-  const k = [['#1b1e20', '#ffffff'], ['#ffffff', VD], ['#ffffff', VD], ['#3a2a1c', '#f0d9a8'], ['#ffffff', '#17181a'], ['#d9651c', '#ffffff'], [AZ, '#ffffff'], ['#1b6b3a', '#ffffff'], ['#3a2a22', '#f3efe4'], 0, [AZ, '#ffffff'], ['#f4c81e', '#17181a'], ['#1f4f8f', '#ffffff'], ['#ffffff', '#17181a']][f.t - 4],
+  const k = f.t == 18 ? [['#1f4f8f', '#b8261a', '#1d6a4a'][f.va], '#ffffff'] : [['#1b1e20', '#ffffff'], ['#ffffff', VD], ['#ffffff', VD], ['#3a2a1c', '#f0d9a8'], ['#ffffff', '#17181a'], ['#d9651c', '#ffffff'], [AZ, '#ffffff'], ['#1b6b3a', '#ffffff'], ['#3a2a22', '#f3efe4'], 0, [AZ, '#ffffff'], ['#f4c81e', '#17181a'], ['#1f4f8f', '#ffffff'], ['#ffffff', '#17181a']][f.t - 4],
     m = f.t == 5 || f.t == 6 ? marcaCop : f.t == 8 || f.t == 17 ? marcaSadia : null,
-    s = ['DIESEL E GASOLINA', 'FRIGORÍFICO', 'ARMAZÉM DE GRÃOS', 'MADEIRA E MARAVALHA', 'INCUBATÓRIO', 'COMPRA, VENDA E TROCA', 'RECEPÇÃO DE LEITE', 'CARGA E DESCARGA', 'FARINHA DE CARNE E OSSO', '', 'TRANSPORTES', 'PNEU, RODA E ESTEPE', 'BORRACHARIA DO ADELAR NOS FUNDOS', 'GRAXARIA E RESTOS'][f.t - 4];
+    s = ['DIESEL E GASOLINA', 'FRIGORÍFICO', 'ARMAZÉM DE GRÃOS', 'MADEIRA E MARAVALHA', 'INCUBATÓRIO', 'COMPRA, VENDA E TROCA', 'RECEPÇÃO DE LEITE', 'CARGA E DESCARGA', 'FARINHA DE CARNE E OSSO', '', 'TRANSPORTES', 'PNEU, RODA E ESTEPE', 'BORRACHARIA DO ADELAR NOS FUNDOS', 'GRAXARIA E RESTOS', 'MECÂNICA, PINTURA E MOLAS'][f.t - 4];
   return (c, W, H) => {
     ((c.fillStyle = k[0]), c.fillRect(0, 0, W, H), (c.textAlign = 'center'), (c.textBaseline = 'middle'), (c.fillStyle = k[1]));
     if (m) (m(c, W * 0.24, H * 0.05, W * 0.52), (c.fillStyle = k[1]));

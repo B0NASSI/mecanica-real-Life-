@@ -14,7 +14,8 @@ export const FAIXAS = ['Sem faixa', 'Reta', 'Dupla', 'Onda'];
 export const PCH = [['Original', ''], ['Cromado', '#dfe3e6'], ['Branco', '#efeee8'], ['Amarelo', '#e9b01c'], ['Preto', '#17191b']];
 export const FRASES = ['Deus é fiel', 'Devagar também é pressa', 'Saudade não tem freio', 'Na descida, freio motor', 'Não me siga, também estou perdido', 'Orgulho de Concórdia', 'Se está lendo, está perto demais', 'Pé na estrada, fé na vida'];
 // traseira alta: quanto o eixo de tras sobe, em metros
-export const MOLA = [['Original', 0], ['Um pouco alta', 0.09], ['Alta', 0.17], ['No talo', 0.25]];
+export const ALT = [0, 0.07, 0.14, 0.21, 0.28, 0.36, 0.44, 0.52, 0.61, 0.7],
+  NALT = e => (e ? `${Math.round(ALT[e] * 100)} cm mais alta` : 'Original');
 // para-barro: fundo, letra e filete
 export const LAM = [['Sem', ''], ['Preto', '#17191a', '#f4f1e6', '#c3261c'], ['Branco', '#f1efe6', '#14294f', '#c3261c'], ['Vermelho', '#b3201c', '#ffffff', '#f0b429'], ['Azul', '#1b4a94', '#ffffff', '#f0b429'], ['Amarelo', '#edb324', '#15181a', '#15181a']];
 export const FLAM = ['CONCÓRDIA SC', 'PANORAMA', 'DEUS É FIEL', 'SCANIA', 'FÉ EM DEUS', 'SAUDADE', 'BRUTO', '153'];
@@ -25,7 +26,7 @@ export const limpaF = t => String(t || '').replace(/[<>~|"\u0000-\u001f]/g, '').
 export const limpaL = t => limpaF(t).slice(0, 12).trim().toUpperCase();
 // para mandar pela sala: doze algarismos, a frase e a letra do para-barro (o banco aceita ate 60 letras)
 const CAM = ['f', 'fc', 'p', 'm', 't', 'a', 'e', 'l', 'd', 'h', 'k', 'n'],
-  QT = [4, 8, 5, 2, 2, 3, 4, 6, 10, 2, 2, 6];
+  QT = [4, 8, 5, 2, 2, 3, 10, 6, 10, 2, 2, 6];
 export const visCod = v => (v ? CAM.map(k => v[k] || 0).join('') + '|' + limpaF(v.s) + '|' + (v.l ? limpaL(v.lt) : '') : '');
 export const visLe = t => {
   const L = String(t || '').split('|'), o = {};
@@ -228,12 +229,17 @@ export function enfeita(car, v, semFrase) {
       (add(b, pm, tx - 0.1, y + 0.025, z), add(g, lm, tx - 0.09, y + 0.05, z));
     }
   }
+  // antena do PX: presa no para-choque, longa, caindo para a frente como vara de pesca
   if (v.a) {
-    const h = 1.7, g = new THREE.CylinderGeometry(0.0035, 0.009, h, 6).translate(0, h / 2, 0), b = new THREE.CylinderGeometry(0.02, 0.03, 0.09, 10), mo = new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8), m = new THREE.MeshStandardMaterial({ color: '#e9ecee', roughness: 0.3, metalness: 0.5 }), pm = pr();
+    const cu = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.5, 1.25, 0), new THREE.Vector3(1.45, 2.05, 0)),
+      g = new THREE.TubeGeometry(cu, 18, 0.0085, 6), po = new THREE.SphereGeometry(0.02, 10, 8), b = new THREE.CylinderGeometry(0.03, 0.036, 0.07, 12),
+      mo = new THREE.CylinderGeometry(0.021, 0.021, 0.16, 10).translate(0, 0.08, 0).rotateZ(-0.38), m = new THREE.MeshStandardMaterial({ color: '#eef0f0', roughness: 0.3, metalness: 0.4 }), pm = pr();
     for (const s of v.a > 1 ? [-1, 1] : [1]) {
-      const x = tx - 0.42, y = ty - 0.05, z = s * (tz - 0.12);
-      (add(b, pm, x, y + 0.03, z), add(mo, pm, x - 0.02, y + 0.14, z));
-      add(g, m, x, y + 0.06, z).rotation.z = 0.16;
+      let k = Math.round(1.02 / PX_), x;
+      for (; k > 8 && (x = M.cache.f4.get(s * k)) == null; k--);
+      x = Math.min(x ?? M.xb, M.xb) - 0.06;
+      const y = M.y1 + 0.03, z = s * (k * PX_ - 0.06);
+      (add(b, pm, x, y, z), add(mo, pm, x, y + 0.03, z), add(g, m, x + 0.055, y + 0.17, z), add(po, pm, x + 0.055 + 1.45, y + 0.17 + 2.05, z));
     }
   }
   // cornetas cromadas no teto, viradas para a frente
@@ -269,7 +275,7 @@ export function enfeita(car, v, semFrase) {
 }
 /* ---- traseira alta ---- a carroceria gira em volta do eixo da frente e as rodas descem de volta para o chao */
 export function empina(car, e) {
-  const W = car.userData.wheels, h = (MOLA[e || 0] || MOLA[0])[1];
+  const W = car.userData.wheels, h = ALT[e || 0] || 0;
   if (!W || !W.length || (!h && !car.userData.emp)) return;
   const xs = W.map(w => w.position.x), xf = Math.max(...xs), tr = xs.filter(x => x < xf - 1), xt = tr.reduce((a, b) => a + b, 0) / (tr.length || 1),
     p = tr.length ? -h / (xf - xt) : 0;
@@ -378,7 +384,8 @@ function cola(G, M, d, car) {
   }
 }
 /* ---- tela: ve antes, paga no fim ---- */
-export function telaVisual(X, volta) {
+/* parte: 'cor' = pintura e enfeites; 'mola' = feixe de molas e altura da rabeta */
+export function telaVisual(X, volta, parte = 'cor') {
   const { folha, topo, ev, diz, din } = X,
     c = X.C,
     de = { cor: c.cor, corNova: c.corNova, vis: { ...(c.vis || {}) } },
@@ -393,33 +400,79 @@ export function telaVisual(X, volta) {
       (q.cor != (c.corNova || c.cor) && ((c.cor = q.cor), delete c.corNova), (c.vis = { f: q.f || 0, fc: q.fc || 0, p: q.p || 0, m: q.m || 0, t: q.t || 0, a: q.a || 0, s: q.s || '', e: q.e || 0, l: q.l || 0, lt: q.lt || '', d: q.d || 0, h: q.h || 0, k: q.k || 0, n: q.n || 0 }));
     },
     sai = () => {
+      sh_.onscroll = null;
       ((c.cor = de.cor), de.corNova ? (c.corNova = de.corNova) : delete c.corNova, (c.vis = de.vis), X.poe(c), volta());
     },
     bola = (id, k, on) => `<button id="${id}" class="cr${on ? ' on' : ''}" aria-label="${k[0]}" style="background:${k[1]}!important"></button>`,
     op = (id, t, on) => `<button class="it${on ? ' on' : ''}" id="${id}"><div><b>${t}</b></div></button>`;
-  let sc = 0;
+  let sc = 0, foco = '', calma = 0;
+  const sh_ = document.getElementById('sh'),
+    OND = { cor: 'cor', f: 'f', fc: 'f', p: 'p', l: 'l', lt: 'l', d: 'd', h: 'h', k: 'h', t: 'h', n: 'n', m: 'm', a: 'a', s: 's' };
+  // pecas de mola que mudam como ele anda: ficam junto da altura
+  const PM = [['feixe', 'Feixe de molas reforçado', 'Mais lâminas. Deita menos na curva quando está carregado.', 1700], ['bolsa', 'Suspensão a ar', 'Balança menos e a carga sofre metade nas pancadas.', 3200]];
+  function molas(t) {
+    const T = X.tn(c), I = T.i, O = T.o, e = n.e || 0;
+    folha(
+      `<div class="sec" data-k="e">Altura da rabeta<small>${din(PRECO.e)}</small></div><div class="ln"><span>Traseira</span><b id="veN">${NALT(e)}</b></div><input type="range" id="veR" min="0" max="${ALT.length - 1}" step="1" value="${e}" aria-label="Altura da rabeta" style="width:100%;height:44px"><div class="ln"><span>Original</span><b>No talo</b></div>
+      <div class="sec">Molas</div>${PM.map(([k, a, d, v]) => `<button class="it${I[k] ? ' on' : ''}" id="pm_${k}"><div><b>${a}</b><small>${d}</small></div><b>${I[k] ? 'No caminhão' : O[k] ? 'Guardado' : din(v)}</b></button>`).join('')}
+      <div class="pe g2"><button id="vis0" class="l big">Desistir</button><button id="vis1" class="p big">${t ? `Fazer por ${din(t)}` : 'Pronto'}</button></div>`,
+    );
+    const h = {
+      vis0: sai,
+      vis1() {
+        if (X.S.m < t) return diz(`Falta ${din(t - X.S.m)}.`, 4);
+        ((X.S.m -= t), poeT(n), X.guarda(), X.grana(), X.ef(t ? 'vitoria' : 'encaixa'), (sh_.onscroll = null), X.foco('cor'), volta());
+      },
+    };
+    for (const [k, a, , v] of PM)
+      h['pm_' + k] = () => {
+        if (I[k]) I[k] = 0;
+        else {
+          if (!O[k]) {
+            if (X.S.m < v) return diz(`Falta ${din(v - X.S.m)}.`, 4);
+            ((X.S.m -= v), (O[k] = 1));
+          }
+          for (const [q] of PM) I[q] = q == k ? 1 : 0;
+        }
+        (X.ef('torque'), X.grana(), diz(I[k] ? `${a}: montado.` : `${a}: tirado e guardado.`, 3), mostra(0));
+      };
+    ev(h);
+    const b = document.getElementById('veR');
+    b.oninput = () => ((n.e = +b.value), (document.getElementById('veN').textContent = NALT(n.e)), X.car && empina(X.car, n.e));
+    b.onchange = () => ((n.e = +b.value), mostra(1), X.foco('e'));
+    foco != 'e' && X.foco((foco = 'e'));
+  }
   const mostra = refaz => {
     const el = document.getElementById('sh');
     refaz && (sc = el.scrollTop);
     if (refaz) (poeT(n), X.poe(c));
     const t = total();
-    topo('Personalizar', c.nome, sai);
+    topo(parte == 'mola' ? 'Feixe de molas e rabeta' : 'Pintura e visual', c.nome, sai);
+    if (parte == 'mola') return molas(t);
     folha(
-      `<div class="sec">Cor<small>${din(PRECO.cor)}</small></div><div class="crs">${CORT.map((k, i) => bola('vk' + i, k, n.cor == k[1])).join('')}</div><label class="it" style="display:flex;align-items:center;gap:12px;margin-top:10px"><div style="flex:1"><b>Outra cor</b><small>Escolha qualquer uma na paleta</small></div><input id="vkX" type="color" value="${/^#[0-9a-f]{6}$/i.test(n.cor) ? n.cor : '#1f5fa8'}" aria-label="Outra cor" style="width:64px;height:44px;padding:0;border:0;background:none"></label>
-      <div class="sec">Traseira<small>${din(PRECO.e)}</small></div><div class="op dois">${MOLA.map((k, i) => op('ve' + i, k[0], (n.e || 0) == i)).join('')}</div>
-      <div class="sec">Faixa na porta<small>${din(PRECO.f)}</small></div><div class="op">${FAIXAS.map((k, i) => op('vf' + i, k, (n.f || 0) == i)).join('')}</div>${n.f ? `<div class="crs" style="margin-top:12px">${CORF.map((k, i) => bola('vc' + i, k, (n.fc || 0) == i)).join('')}</div>` : ''}
-      <div class="sec">Para-choque<small>${din(PRECO.p)}</small></div><div class="op dois">${PCH.map((k, i) => op('vp' + i, k[0], (n.p || 0) == i)).join('')}</div>
-      <div class="sec">Para-barro com escrita<small>${din(PRECO.l)}</small></div><div class="op">${LAM.map((k, i) => op('vl' + i, k[0], (n.l || 0) == i)).join('')}</div>${n.l ? `<input id="vlT" class="cod" style="height:52px;font-size:18px;font-weight:600;font-family:inherit;margin:12px 0 10px;letter-spacing:0" maxlength="12" autocomplete="off" placeholder="Até 12 letras" value="${esc(n.lt || '')}"><div class="op dois">${FLAM.map((k, i) => op('vz' + i, k, n.lt == k)).join('')}</div>` : ''}
-      <div class="sec">Adesivo na porta<small>${din(PRECO.d)}</small></div><div class="op">${ADS.map((k, i) => op('vd' + i, k, (n.d || 0) == i)).join('')}</div>
-      <div class="sec">No teto</div><button class="it${n.h ? ' on' : ''}" id="vh"><div><b>Cornetas cromadas</b></div><b>${din(PRECO.h)}</b></button><button class="it${n.k ? ' on' : ''}" id="vq"><div><b>Climatizador</b></div><b>${din(PRECO.k)}</b></button>
-      <div class="sec">Luz embaixo do caminhão<small>${din(PRECO.n)}</small></div><div class="op">${LED.map((k, i) => op('vn' + i, k[0], (n.n || 0) == i)).join('')}</div>
-      <div class="sec">Luzes</div><button class="it${n.m ? ' on' : ''}" id="vm"><div><b>Farol de milha</b></div><b>${din(PRECO.m)}</b></button><button class="it${n.t ? ' on' : ''}" id="vt"><div><b>Luzes no teto</b></div><b>${din(PRECO.t)}</b></button>
-      <div class="sec">Antena do PX<small>${din(PRECO.a)} cada</small></div><div class="op">${['Nenhuma', 'Uma', 'Duas'].map((k, i) => op('va' + i, k, (n.a || 0) == i)).join('')}</div>
-      <div class="sec">Frase no para-choque de trás<small>${din(PRECO.s)}</small></div><input id="vsT" class="cod" style="height:52px;font-size:18px;font-weight:600;font-family:inherit;margin:0 0 10px;letter-spacing:0;text-transform:none" maxlength="34" autocomplete="off" placeholder="Escreva a sua frase" value="${esc(n.s || '')}"><button class="it" id="vsO"><div><b>Ver a frase no caminhão</b></div></button>${FRASES.map((k, i) => op('vs' + i, k, n.s == k)).join('')}${n.s ? op('vsN', 'Tirar a frase') : ''}
+      `<div class="sec" data-k="cor">Cor<small>${din(PRECO.cor)}</small></div><div class="crs">${CORT.map((k, i) => bola('vk' + i, k, n.cor == k[1])).join('')}</div><label class="it" style="display:flex;align-items:center;gap:12px;margin-top:10px"><div style="flex:1"><b>Outra cor</b><small>Escolha qualquer uma na paleta</small></div><input id="vkX" type="color" value="${/^#[0-9a-f]{6}$/i.test(n.cor) ? n.cor : '#1f5fa8'}" aria-label="Outra cor" style="width:64px;height:44px;padding:0;border:0;background:none"></label>
+      <div class="sec" data-k="f">Faixa na porta<small>${din(PRECO.f)}</small></div><div class="op">${FAIXAS.map((k, i) => op('vf' + i, k, (n.f || 0) == i)).join('')}</div>${n.f ? `<div class="crs" style="margin-top:12px">${CORF.map((k, i) => bola('vc' + i, k, (n.fc || 0) == i)).join('')}</div>` : ''}
+      <div class="sec" data-k="p">Para-choque<small>${din(PRECO.p)}</small></div><div class="op dois">${PCH.map((k, i) => op('vp' + i, k[0], (n.p || 0) == i)).join('')}</div>
+      <div class="sec" data-k="l">Para-barro com escrita<small>${din(PRECO.l)}</small></div><div class="op">${LAM.map((k, i) => op('vl' + i, k[0], (n.l || 0) == i)).join('')}</div>${n.l ? `<input id="vlT" class="cod" style="height:52px;font-size:18px;font-weight:600;font-family:inherit;margin:12px 0 10px;letter-spacing:0" maxlength="12" autocomplete="off" placeholder="Até 12 letras" value="${esc(n.lt || '')}"><div class="op dois">${FLAM.map((k, i) => op('vz' + i, k, n.lt == k)).join('')}</div>` : ''}
+      <div class="sec" data-k="d">Adesivo na porta<small>${din(PRECO.d)}</small></div><div class="op">${ADS.map((k, i) => op('vd' + i, k, (n.d || 0) == i)).join('')}</div>
+      <div class="sec" data-k="h">No teto</div><button class="it${n.h ? ' on' : ''}" id="vh"><div><b>Cornetas cromadas</b></div><b>${din(PRECO.h)}</b></button><button class="it${n.k ? ' on' : ''}" id="vq"><div><b>Climatizador</b></div><b>${din(PRECO.k)}</b></button>
+      <div class="sec" data-k="n">Luz embaixo do caminhão<small>${din(PRECO.n)}</small></div><div class="op">${LED.map((k, i) => op('vn' + i, k[0], (n.n || 0) == i)).join('')}</div>
+      <div class="sec" data-k="m">Luzes</div><button class="it${n.m ? ' on' : ''}" id="vm"><div><b>Farol de milha</b></div><b>${din(PRECO.m)}</b></button><button class="it${n.t ? ' on' : ''}" id="vt"><div><b>Luzes no teto</b></div><b>${din(PRECO.t)}</b></button>
+      <div class="sec" data-k="a">Antena do PX<small>${din(PRECO.a)} cada</small></div><div class="op">${['Nenhuma', 'Uma', 'Duas'].map((k, i) => op('va' + i, k, (n.a || 0) == i)).join('')}</div>
+      <div class="sec" data-k="s">Frase no para-choque de trás<small>${din(PRECO.s)}</small></div><input id="vsT" class="cod" style="height:52px;font-size:18px;font-weight:600;font-family:inherit;margin:0 0 10px;letter-spacing:0;text-transform:none" maxlength="34" autocomplete="off" placeholder="Escreva a sua frase" value="${esc(n.s || '')}"><button class="it" id="vsO"><div><b>Ver a frase no caminhão</b></div></button>${FRASES.map((k, i) => op('vs' + i, k, n.s == k)).join('')}${n.s ? op('vsN', 'Tirar a frase') : ''}
       <div class="pe g2"><button id="vis0" class="l big">Desistir</button><button id="vis1" class="p big">${t ? `Fazer por ${din(t)}` : 'Pronto'}</button></div>`,
     );
     document.getElementById('sh').scrollTop = sc;
-    const muda = o => () => (Object.assign(n, o), mostra(1)),
+    // a camera vai para a parte que esta sendo mexida, e acompanha quem rola a lista
+    sh_.onscroll = () => {
+      if (performance.now() < calma) return;
+      const y = sh_.getBoundingClientRect().top + 110;
+      let k = 'cor';
+      for (const q of sh_.querySelectorAll('.sec[data-k]')) q.getBoundingClientRect().top < y && (k = q.dataset.k);
+      if (sh_.scrollTop > 40 && sh_.scrollTop + sh_.clientHeight > sh_.scrollHeight - 6) k = 's';
+      k != foco && X.foco((foco = k));
+    };
+    const muda = o => () => (Object.assign(n, o), (foco = OND[Object.keys(o)[0]] || 'cor'), (calma = performance.now() + 700), mostra(1), X.foco(foco)),
       h = {
         vis0: sai,
         vm: muda({ m: n.m ? 0 : 1 }),
@@ -435,13 +488,12 @@ export function telaVisual(X, volta) {
           if (q && limpaL(q.value) != (n.lt || '')) return (muda({ lt: limpaL(q.value) })(), diz('Confira o para-barro e toque de novo.', 3));
           const t = total();
           if (X.S.m < t) return diz(`Falta ${din(t - X.S.m)}.`, 4);
-          ((X.S.m -= t), poeT(n), X.guarda(), X.grana(), X.ef(t ? 'vitoria' : 'encaixa'), volta());
+          ((X.S.m -= t), poeT(n), X.guarda(), X.grana(), X.ef(t ? 'vitoria' : 'encaixa'), (sh_.onscroll = null), X.foco('cor'), volta());
         },
       };
     CORT.forEach((k, i) => (h['vk' + i] = muda({ cor: k[1] })));
     FAIXAS.forEach((_, i) => (h['vf' + i] = muda({ f: i })));
     CORF.forEach((_, i) => (h['vc' + i] = muda({ fc: i })));
-    MOLA.forEach((_, i) => (h['ve' + i] = muda({ e: i })));
     LAM.forEach((_, i) => (h['vl' + i] = muda({ l: i, lt: n.lt || FLAM[0] })));
     FLAM.forEach((k, i) => (h['vz' + i] = muda({ lt: k })));
     ADS.forEach((_, i) => (h['vd' + i] = muda({ d: i })));
@@ -454,6 +506,7 @@ export function telaVisual(X, volta) {
     vx && (vx.onchange = () => muda({ cor: vx.value })());
   };
   mostra(0);
+  parte != 'mola' && X.foco((foco = 'cor'));
 }
 /* Quem junta o caminhao inteiro numa malha so perde as pecas pequenas e a placa:
    tira os enfeites antes de juntar e devolve depois, no mesmo lugar */

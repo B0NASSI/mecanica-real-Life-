@@ -78,8 +78,18 @@ let k_AT = () => ({
   // caminhoes da revenda tambem vao compactados: a lataria aberta enche o espaco de salvar
   vida: S.vida ? { ...S.vida, ...(S.vida.lj ? { lj: { ...S.vida.lj, c: S.vida.lj.c.map(pacote) } } : {}), ...(S.vida.fr ? { fr: S.vida.fr.map(f => ({ ...f, c: pacote(f.c) })) } : {}) } : S.vida,
 });
+// onde o caminhao esta agora: se o jogo fechar no meio da estrada, volta do mesmo lugar
+function marcaPos() {
+  if (!S || !S.vida || mode != 'rua' || !ruaTela.vida || !k_Oc.pos) return;
+  const p = k_Oc.pos,
+    ar = v => Math.round(v * 100) / 100,
+    lo = k_Oc.MR.roca && k_Oc.MR.roca.em(p.X, p.Z);
+  if (!Number.isFinite(p.X) || (lo && lo.t == 14)) return;
+  S.vida[VIDA.sem() ? 'posR' : 'pv'] = [ar(p.X), ar(p.Z), ar(p.psi)];
+}
 function guarda() {
   if (!S) return;
+  marcaPos();
   let o = k_AT();
   try {
     (localStorage.setItem(KEY, JSON.stringify(o)), localStorage.setItem('mrlife-ult', KEY));
@@ -1198,7 +1208,7 @@ function folha(h) {
     rolK && rol.set(rolK, sh.scrollTop);
     for (const [e, k] of filasH()) rol.set(k, e.scrollLeft);
   }
-  (sh.classList.toggle('hide', !h), (sh.innerHTML = h || ''), ruaTela.car || ($('pn').innerHTML = ''), mode == 'casa' && rol.clear());
+  (sh.classList.toggle('hide', !h), (sh.innerHTML = h || ''), pintaX(), ruaTela.car || ($('pn').innerHTML = ''), mode == 'casa' && rol.clear());
   const tt = $('tt').children[0].textContent,
     on = [...sh.querySelectorAll('.on,.a')].find(b => !b.closest('.mg'));
   (fixa(sh),
@@ -1240,6 +1250,13 @@ function ev(m) {
       });
   }
 }
+// X no canto de cima: fecha a tela aberta. Na estrada volta direto a dirigir
+let fechaX = null;
+const pintaX = () => $('xx').classList.toggle('hide', $('bk').classList.contains('hide') || $('bk').classList.contains('mn') || $('sh').classList.contains('hide') || mode == 'casa');
+$('xx').onclick = () => {
+  const f = fechaX || volta;
+  (ef('porta'), f && f());
+};
 function topo(t, s, bk, bt) {
   (($('tt').children[0].textContent = t),
     ($('tt').children[1].textContent = s || ''),
@@ -1247,6 +1264,8 @@ function topo(t, s, bk, bt) {
     ($('bk').textContent = bt || 'Voltar'),
     $('bk').classList.remove('mn'),
     (volta = bk),
+    (fechaX = null),
+    pintaX(),
     ($('gr').innerHTML = S ? `${din(S.m)}<small>\u2605 ${S.fama}</small>` : ''));
 }
 $('prt').onclick = () => {
@@ -1272,6 +1291,30 @@ function vistaCarro(y = 0.72, ty = 0) {
     1.2,
     C && DIESEL(C.t) ? 9.5 : 6.5,
   );
+}
+// leva a camera para um pedaco do caminhao: frente, traseira, lado, teto
+function focoCarro(k) {
+  if (!car) return;
+  if (k == 'cor') return vistaCarro(0.72);
+  car.updateMatrixWorld(!0);
+  const b = new THREE.Box3();
+  for (const q of car.children) q.name == 'enf' || b.expandByObject(q); // sem contar a antena
+  const R_ = car.userData.wheels.map(w => w.position.x),
+    fr = b.max.x, tr = Math.min(...R_) - 1, ed = Math.max(...R_), h = car.userData.height || b.max.y;
+  // alvo x, altura, giro, inclinacao, distancia
+  const [x, y, g, i, d] = {
+    p: [fr - 0.3, 0.75, 0.42, 0.12, 4.6],
+    m: [fr - 0.3, 0.85, 0.35, 0.12, 4.4],
+    a: [fr + 0.4, 1.9, 0.95, 0.1, 6.6],
+    f: [ed - 0.1, 1.5, 1.35, 0.12, 5.6],
+    d: [ed - 0.1, 1.5, 1.3, 0.12, 4.6],
+    h: [ed - 0.2, Math.min(h, 3.1) - 0.2, 0.62, 0.42, 5.6],
+    l: [tr + 0.3, 0.75, 2.6, 0.12, 4.8],
+    s: [b.min.x, 0.8, 2.85, 0.12, 4.6],
+    n: [(ed + tr) / 2, 0.6, 1.25, 0.06, 7.4],
+    e: [(ed + 2 * tr) / 3, 1, 1.75, 0.1, 9],
+  }[k] || [0, 1, 0.72, 0.2, 9];
+  vai(new THREE.Vector3(x, y, 0), g, i, d, 1.2, 10);
 }
 let k_k6 = 0;
 // Vida na Estrada sem oficina: o caminhao fica na beira da estrada, nao no box
@@ -1309,7 +1352,7 @@ function foraCena(v) {
 }
 // parado no caminho, aparece a estrada; guardado, o galpao da Dr. Maruri
 function fundoFora() {
-  const p = !!(S && S.vida && S.vida.posR);
+  const p = !!(S && S.vida && (S.vida.posR || S.vida.pv));
   ((foraE.visible = p), (foraB.visible = !p));
 }
 function galpaoFora() {
@@ -1596,15 +1639,19 @@ function meuGrande() {
   c !== C && (tiraCarro(), (C = null), poe(c));
   return 1;
 }
+// pintura, rabeta e molas do caminhao: so dentro da oficina
+const visOf = (parte, volta) => () => ((mode = 'menu'), vistaCarro(parte == 'mola' ? 1.5 : 0.72), VIDA.visual(volta, parte));
+const tijVis = () => tijolo('vz1', 'lata', 'Pintura e visual', 'cor, faixa, antena') + tijolo('vz2', 'roda', 'Feixe e rabeta', 'molas e altura');
 // menu da mecanica que ainda nao e dele: a mesma oficina, so os clientes e que sao do dono
 function telaAlugada() {
   const c = C;
   ((mode = 'menu'), guarda());
   topo('Mec\xE2nica', c.nome, telaBox);
   folha(
-    `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div><div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${tijolo('a6', 'cambio', 'C\xE2mbio')}${tijolo('a7', 'raio', 'El\xE9trica')}${tijolo('t1', 'turbo', 'Tuning', 'dinam\xF4metro')}${tijolo('a9', 'relogio', 'Revis\xE3o', '\xF3leo, pneu, freio')}${tijolo('t2', 'taca', 'Eventos')}</div><button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button><button class="it" id="vm"><div><b>Comprar a mec\xE2nica</b><small>Com ela, voc\xEA atende clientes, compra carros e usa o p\xE1tio</small></div></button><div class="pe g2"><button id="sai" class="l big w">Sair daqui</button><button id="a3" class="p big w">Dirigir</button></div>`,
+    `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div><div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${tijolo('a6', 'cambio', 'C\xE2mbio')}${tijolo('a7', 'raio', 'El\xE9trica')}${tijolo('t1', 'turbo', 'Tuning', 'dinam\xF4metro')}${tijolo('a9', 'relogio', 'Revis\xE3o', '\xF3leo, pneu, freio')}${tijolo('t2', 'taca', 'Eventos')}${tijVis()}</div><button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button><button class="it" id="vm"><div><b>Comprar a mec\xE2nica</b><small>Com ela, voc\xEA atende clientes, compra carros e usa o p\xE1tio</small></div></button><div class="pe g2"><button id="sai" class="l big w">Sair daqui</button><button id="a3" class="p big w">Dirigir</button></div>`,
   );
   ev({
+    vz1: visOf('cor', casa), vz2: visOf('mola', casa),
     a1: motorTela, a2: lataTela, a5: () => MEC.chassi(), a6: () => RE.cambio(), a7: () => RE.eletrica(), t1: TU.tela, t2: TU.entra,
     a9: () => ESTR.revisao(casa),
     v1: () => VIDA.tela(),
@@ -1635,13 +1682,15 @@ function casa() {
         ? (c.dono == 'cliente'
             ? `${guia('casa') || k_rN(dicaNelson(c))}${htmlMecanico(c)}<p><b>${c.ped.cli}:</b> \u201C${c.ped.fala}\u201D</p>${TU.lista()}`
             : `<div class="cd"><div>${barra('Motor', notaMotor(c))}</div><div>${barra('Lataria', notaLata(c))}</div></div>`) +
-          `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) || S.vida ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}</div><div class="sec">Oficina</div>`
+          `<div class="tls">${tijolo('a1', 'motor', 'Motor')}${tijolo('a2', 'lata', 'Lataria')}${tijolo('a5', 'roda', 'Freio e suspens\xE3o')}${real(c) || S.vida ? tijolo('a6', 'cambio', 'C\xE2mbio') + tijolo('a7', 'raio', 'El\xE9trica') + (c.dono == 'meu' ? tijolo('a8', 'relogio', 'Revis\xE3o', (rl(c), Math.round(c.km)).toLocaleString('pt-BR') + ' km') : '') : ''}${c.dono != 'meu' && c.ped.tipo == 'prep' ? tijolo('t1', 'turbo', 'Tuning') : ''}${S.vida && c.dono == 'meu' && VIDA.T[c.mod] ? tijolo('t1', 'turbo', 'Tuning') + tijVis() : ''}</div><div class="sec">Oficina</div>`
         : '<p>O box est\xE1 livre. Escolha um cliente ou compre um carro para restaurar.</p>') +
         (nProntos() ? `<button id="prm" class="a big w" style="width:100%;margin-bottom:10px">Serviços prontos (${nProntos()})</button>` : '') +
         (S.vida ? `<button id="v1" class="a big w" style="width:100%;margin-bottom:10px">${S.vida.at ? 'Frete em andamento' : 'Fretes'}</button>` : '') +
         `<div class="tls">${tijolo('b1', 'gente', 'Clientes')}${tijolo('b3', 'chave', 'Ve\xEDculos')}${tijolo('b2', 'jornal', 'Classifi\xADcados')}${tijolo('t2', 'taca', 'Eventos')}${tijolo('b5', 'obra', 'Ampliar')}${tijolo('b4', 'ajuste', 'Ajustes e salvar')}</div>${SALA.botao()}<button id="mni" class="l big w" style="width:100%;margin-top:10px">Menu inicial</button>${c ? `<div class="pe g2"><button id="a3" class="big">${c.dono == 'cliente' ? 'Testar' : 'Dirigir'}</button>${c.dono == 'cliente' ? '<button id="a4" class="p big">Entregar</button>' : '<button id="t1" class="p big">Tuning</button>'}</div>` : ''}`,
     ),
     ev({
+      vz1: visOf('cor', casa),
+      vz2: visOf('mola', casa),
       a5: () => MEC.chassi(),
       a1: motorTela,
       a2: lataTela,
@@ -1764,7 +1813,7 @@ function lanternas(t) {
       C === e && poe(e),
       ef('vitoria'),
       telaBox(),
-      diz(
+      (S.vida && !S.vida.mec) || diz(
         `${n.mn} terminou o ve\xEDculo de ${n.cli} e fica com ${Math.round((n.mpc || 0.3) * 100)}% do servi\xE7o. Toque em Prontos para despachar.`,
         9,
       ),
@@ -3772,7 +3821,7 @@ function fechaBox(c, { st, pg, d }) {
 }
 /* ---- Prontos: despacha de qualquer lugar o que os mecânicos terminaram ---- */
 const boxPronto = c => c.dono == 'cliente' && c.ped && c.ped.mecOk && !falta(c).length;
-const nProntos = () => (S ? S.carros.filter(boxPronto).length + PATIO.nProntos() : 0);
+const nProntos = () => (S && !(S.vida && !S.vida.mec) ? S.carros.filter(boxPronto).length + PATIO.nProntos() : 0);
 function listaProntos() {
   let l = S.carros
     .filter(c => c.dono == 'cliente' && c.ped && c.ped.mec)
@@ -3791,6 +3840,7 @@ function despacha(v) {
   return v.k;
 }
 function telaProntos() {
+  if (S.vida && !S.vida.mec) return telaBox();
   mode = 'lista';
   let l = listaProntos(),
     vai1 = l.filter(v => v.ok && !v.preso),
@@ -4300,6 +4350,7 @@ const giroR = () => {
 let k_Oc = criaRua({ cena: cena, tex: tex, PES: PES, PT: PATIO });
 const ruaFrente = criaRuaFrente({ tex, casas: PES.fundo });
 cena.add(criaAla({ tex, leve: k_Fa }), ruaFrente);
+let tGu = 12;
 let irMapa = 0,
   nevoa = null;
 // Concordia de verdade: baixa o mapa, monta o que esta perto e so entao sai
@@ -4381,7 +4432,8 @@ function ruaJa(t, e) {
         // guardado na base: volta a sair do galpao
         S.vida.posR = naB ? null : perto ? k_Oc.MR.beira(17.4, 40, 0) : [ar(p.X), ar(p.Z), ar(p.psi)];
         S.vida.box = perto ? 1 : 0;
-      } else S.vida.bs = naB;
+      } else ((S.vida.bs = naB), delete S.vida.pv);
+      for (const i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'fpk', 'fmo', 'rcb', 'rcp', 'pxb']) $(i) && ($(i).style.visibility = '');
     }
     if ((r && (r.comb = o.comb), f && f.seco)) {
       let m = Math.min(25, Math.max(0, S.m));
@@ -4551,13 +4603,14 @@ function ruaJa(t, e) {
     if (!vg && !r && !n) diz('Toque no GPS para escolher aonde ir.', 7);
   }
   if (vg && VIDA.sem() && S.vida.box) S.vida.box = 0;
-  else if (vg && (VIDA.sem() || S.vida.bs)) {
+  else if (vg && (VIDA.sem() || S.vida.bs || S.vida.pv)) {
     // comeca no galpao da transportadora, de frente para a rua; quem parou no caminho volta de la
     let be = k_Oc.MR.beira,
       ba = k_Oc.MR.base(vg.cav ? 7.5 : 12),
-      ps = VIDA.sem() ? S.vida.posR : null,
+      ps = VIDA.sem() ? S.vida.posR : S.vida.pv,
       p = ps || (ba && !SALA.vez ? [ba.x, ba.z, ba.psi] : ba ? be(ba.px, ba.pz, 0) : be(17.4, 40, 0));
     S.vida.bs = 0;
+    delete S.vida.pv;
     ps || !SALA.vez || (p = be(p[0] - Math.cos(p[2]) * 22 * SALA.vez, p[1] + Math.sin(p[2]) * 22 * SALA.vez, p[2]));
     (k_Oc.poe(...p), diz(S.embP ? 'Embreagem, \u25B2 1\xAA, acelere e solte devagar.' : S.mm ? 'C\xE2mbio manual: \u25B2 engata, depois acelere. No teclado, Shift sobe e Z desce.' : 'Segure Acelerar e arraste no volante. P \xE9 o freio de parada.', 6));
   }
@@ -5068,6 +5121,7 @@ function quadro(n) {
       cam.setViewOffset(a, i, 0, r ? $('pd').offsetHeight * 0.3 : i * 0.05, a, i),
       k_Oc.passo(dt, cam),
       S && S.vida && !k_Oc.pausa && VIDA.frota.passo(dt),
+      S && S.vida && (tGu -= dt) < 0 && ((tGu = 12), guarda()),
       mode != 'rua' || SALA.passo(dt, cam))
     )
       return;
@@ -5371,9 +5425,10 @@ function PAUSA(v) {
     (v && calaMsg(), ($('pn').style.display = v ? 'none' : ''));
     // 2: so o menu por cima; o caminhao segue andando, sem ninguem no volante
     ((k_Oc.pausa = v == 2 ? 0 : v), (k_Oc.solto = v == 2), $('pd').classList.toggle('hide', !!v), v || topo(S.vida ? 'Vida na Estrada' : 'Na rua', C.nome, () => (ruaTela.vida ? VIDA.tela() : ruaTela.fim(null))));
-    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'fpk', 'rcb', 'rcp', 'pxb']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
+    for (let i of ['cvw', 'gps', 'rdb', 'sal', 'bzf', 'fmt', 'fpk', 'fmo', 'rcb', 'rcp']) $(i) && ($(i).style.visibility = v ? 'hidden' : '');
   }
 let VIDA = criaVida({
+  fechaX: f => { fechaX = f; },
   folha, topo, ev, diz, din, nb, ef, guarda, casa: () => telaBox(),
   cria: k_K0,
   rua: () => k_Oc,
@@ -5384,7 +5439,7 @@ let VIDA = criaVida({
   modo(m) { ((mode = m), k_k6 && (k_Io = 0)); },
   poe(c) { (tiraCarro(), (C = null), poe(c), vistaCarro()); },
   impede: c => impede(c) || '',
-  visual: volta => telaVisual({ folha, topo, ev, diz, din, ef, guarda, grana: () => VIDA_grana(), get S() { return S; }, get C() { return C; }, poe(c) { c._l && (c.lata = L.empacota(c._l)); (tiraCarro(), (C = null), poe(c), foraL && fundoFora()); } }, volta),
+  visual: (volta, parte) => telaVisual({ foco: focoCarro, tn: c => TU.tn(c), get car() { return car; }, folha, topo, ev, diz, din, ef, guarda, grana: () => VIDA_grana(), get S() { return S; }, get C() { return C; }, poe(c) { c._l && (c.lata = L.empacota(c._l)); (tiraCarro(), (C = null), poe(c), foraL && fundoFora()); } }, volta, parte),
   empacota: c => L.empacota(c._l),
   calado: () => msgT > 0,
   ajustes: () => RE.escolha(() => telaBox(), telaBox, () => COPIA.salvar(telaBox)),
@@ -5408,6 +5463,16 @@ let VIDA = criaVida({
   },
   // para o caminhao e entra num lugar da estrada
   sairPara(f) { (ruaTela.fim(null), f()); },
+  // oficina da beira da estrada: sai do volante e depois volta para o mesmo ponto
+  oficinaEstrada(o) {
+    const p = k_Oc.pos,
+      ps = [p.X, p.Z, p.psi].map(v => Math.round(v * 100) / 100);
+    ruaTela.fim(null);
+    VIDA.sem() ? ((S.vida.posR = ps), (S.vida.box = 0)) : (S.vida.pv = ps);
+    (PES.liga(0), (PES.lig = 0), meuGrande(), foraCena(1), vistaCarro(), guarda());
+    VIDA.oficina(o);
+  },
+  vista: (y = 0.72) => vistaCarro(y),
   menuInicial,
   barra, notaLata, notaMotor, calaMsg: () => calaMsg(),
   ronco() {
@@ -5466,6 +5531,7 @@ const SALA = criaSala({
   motor: m => MOTOR_DE[m] || 'om352',
   carro: () => ruaTela.c,
   naRua: () => mode == 'rua',
+  podePx: () => mode != 'capa' && $('capa').classList.contains('hide'),
   modo(m) { mode == 'rua' ? VIDA.pausar(2) : ((mode = m), k_k6 && (k_Io = 0)); },
   frete: o => [o.c, o.a, o.b].join().replace(/r:/g, ''),
   carga: f => VIDA.junto.le(f).c,
@@ -5591,7 +5657,8 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pagehide', guarda);
 const VER = +(((document.currentScript || {}).src || '').match(/v=(\d+)/) || [])[1] || 0;
-let vT = -1e9;
+let vT = -1e9,
+  depois = 0;
 let mexeu = 0;
 addEventListener('pointerdown', () => (mexeu = 1), { capture: !0, passive: !0 });
 async function novaV() {
@@ -5602,22 +5669,23 @@ async function novaV() {
         n = +(h.match(/jogo\.js\?v=(\d+)/) || [])[1] || 0;
       if (!(n > VER)) return;
       const vai2 = () => {
-        (S && guarda(), location.replace(location.pathname + '?v=' + n + '.' + (Date.now() % 1e6) + (CONV ? '&sala=' + CONV : '')));
+        (S && guarda(), location.replace(location.pathname + '?v=' + n + '.' + (Date.now() % 1e6) + ((CONV || SALA.cod) ? '&sala=' + (CONV || SALA.cod) : '')));
       };
       let ja = 0;
       try {
         ((ja = sessionStorage.getItem('v') == n), sessionStorage.setItem('v', n));
       } catch {}
       if (!S && !mexeu && !ja) return vai2();
-      if ($('nv')) return;
-      const b = document.createElement('button');
+      if ($('nv') || depois == n) return;
+      // dirigindo nao aparece: espera ele parar num menu, para nao cobrir os pedais
+      if (mode == 'rua' && !k_Oc.pausa) return void (vT = -1e9);
+      const b = document.createElement('div');
       ((b.id = 'nv'),
-        (b.className = 'p'),
-        (b.textContent = 'Vers\xE3o nova do jogo. Toque para atualizar'),
-        (b.style.cssText =
-          'position:fixed;left:12px;right:12px;bottom:calc(var(--sb) + 10px);z-index:99;padding:14px;box-shadow:0 4px 20px #0008'),
-        (b.onclick = vai2),
+        (b.className = 'nvb'),
+        (b.innerHTML = '<b>Saiu uma versão nova do jogo</b><small>O seu caminhão volta do mesmo lugar.</small><div class="g2"><button id="nv0" class="l big">Atualizar depois</button><button id="nv1" class="p big">Atualizar agora</button></div>'),
         document.body.append(b));
+      $('nv0').onclick = () => ((depois = n), b.remove(), diz('Certo. A versão nova entra quando você abrir o jogo de novo.', 5));
+      $('nv1').onclick = vai2;
     } catch {}
   }
 }
@@ -5625,6 +5693,9 @@ document.addEventListener('visibilitychange', () => {
   document.hidden || novaV();
 });
 setTimeout(novaV, 50);
+setInterval(() => document.hidden || novaV(), 3e4);
+// some quando ele volta a dirigir
+setInterval(() => { const b = $('nv'); b && (b.style.display = mode == 'rua' && !k_Oc.pausa ? 'none' : ''); }, 500);
 tela();
 setTimeout(() => {
   (capa(), requestAnimationFrame(quadro));

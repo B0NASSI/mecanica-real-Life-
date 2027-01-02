@@ -7,6 +7,7 @@ import { pontosLuz } from './luzes.js';
 import { MARCA, criaCarreta, k_J2, k_x1, k__1, vesteMarca } from './conjunto.js';
 import { juntaPorMaterial } from './rua.js';
 import { criaPx } from './px.js';
+import { criaRonco, poeR, leR } from './ronco.js';
 import { enfeita, frase, lameira, destaca, visCod, visLe } from './visual.js';
 import { ABERTA, cargaAberta } from './carga.js';
 const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
@@ -36,6 +37,7 @@ export function criaSala(X) {
     tI = '',
     tP = 0,
     uP = '',
+    uM = '',
     parado = 0,
     bat = 0,
     relo = 0,
@@ -51,9 +53,10 @@ export function criaSala(X) {
     limpo = t => t.replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
   // ---------- PX
+  const RC = criaRonco({ som: X.som });
   let bpx = null,
     tE = '';
-  const px = criaPx({ manda: v => con && con.voz(v), som: X.som, diz, abafa: X.abafa, muda: () => pintaPx() }),
+  const px = criaPx({ manda: v => con && con.voz(v), som: X.som, diz, abafa: k => (X.abafa(k), RC.abafa(k)), muda: () => pintaPx() }),
     temPx = () => !!(con && con.extra);
   // so fala enquanto o dedo (ou a tecla) segura
   const pxUp = () => (px.falo || px.quer) && px.solta();
@@ -62,12 +65,12 @@ export function criaSala(X) {
     const o = px.falando();
     bpx.style.background = px.falo ? '#c8281f' : o.length ? '#1c7a49' : '#0b1c1ee0';
     bpx.style.outline = px.quer && !px.falo ? '2px solid #f5b91f' : 'none';
-    bpx.querySelector('i').textContent = px.falo ? 'no ar' : tecla() ? 'PX (X)' : 'PX';
+    bpx.querySelector('i').textContent = px.falo ? 'no ar' : o.length ? (gente.get(o[0]) && gente.get(o[0]).i ? gente.get(o[0]).i.n.slice(0, 8) : 'ouvindo') : tecla() ? 'PX (X)' : 'PX';
     pn && (pn.t = 0);
   }
   const tecla = () => !!document.querySelector('#pd.tc');
   function botaoPx() {
-    const v = temPx() && X.naRua() && !rua().menu;
+    const v = temPx() && X.podePx();
     if (!v) return void (bpx && ((bpx.style.display = 'none'), px.falo && px.solta()));
     if (!bpx) {
       bpx = document.createElement('button');
@@ -85,11 +88,24 @@ export function criaSala(X) {
       document.body.append(bpx);
     }
     bpx.style.display = 'grid';
+    if (!X.naRua() || rua().menu) return foraPx();
     const r = document.getElementById('rcb'), q = r && r.offsetWidth ? r.getBoundingClientRect() : null;
     ((bpx.style.left = (q ? q.right - 62 : innerWidth - 72) + 'px'), (bpx.style.top = (q ? q.bottom + 10 : 260) + 'px'));
     pintaPx();
   }
-  addEventListener('keydown', e => e.code == 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && temPx() && X.naRua() && !rua().menu && !/INPUT|TEXTAREA/.test(e.target.tagName) && !px.falo && !px.quer && px.fala());
+  // na oficina e nos menus: em cima da folha, no canto direito; deitado, do lado esquerdo dela
+  function foraPx() {
+    const s = document.getElementById('sh'),
+      q = s && s.offsetWidth ? s.getBoundingClientRect() : null,
+      lado = q && q.left > 120;
+    let x = innerWidth - 74,
+      y = innerHeight * 0.36;
+    if (lado) ((x = q.left - 74), (y = innerHeight - 78));
+    else if (q) y = q.top > 150 ? q.top - 72 : innerHeight - 76;
+    ((bpx.style.left = x + 'px'), (bpx.style.top = y + 'px'));
+    pintaPx();
+  }
+  addEventListener('keydown', e => e.code == 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && temPx() && X.podePx() && !/INPUT|TEXTAREA/.test(e.target.tagName) && !px.falo && !px.quer && px.fala());
   addEventListener('keyup', e => e.code == 'KeyX' && pxUp());
   addEventListener('blur', pxUp);
   setInterval(() => (con || bpx) && botaoPx(), 400);
@@ -158,7 +174,7 @@ export function criaSala(X) {
         saiu(k) {
           const g = gente.get(k);
           g && g.i && diz(`${g.i.n} saiu da sala.`, 3);
-          (g && (cala(g), some(g), px.saiu(k)), gente.delete(k), aberta && desenha());
+          (g && (cala(g), some(g), px.saiu(k), RC.fecha(k)), gente.delete(k), aberta && desenha());
         },
         info(k, i) {
           const g = gente.get(k);
@@ -190,6 +206,7 @@ export function criaSala(X) {
           if (!p) return (cala(g), (g.b = []), (g.visto = 0), aberta && desenha());
           const P = p.split(','),
             v = P.slice(0, 8).map(Number);
+          g.mt = leR(P[9]);
           if (v.length < 6 || !v.every(Number.isFinite)) return;
           // z somado de 60 mil: esta no mapa de Concordia
           const mp = v[1] > 3e4 ? 1 : 0;
@@ -433,13 +450,19 @@ export function criaSala(X) {
       bzE = X.noite.bz;
       tP = 0;
       const p = [e.X.toFixed(2), (e.Z + (rua().MR.ativo ? 6e4 : 0)).toFixed(2), e.psi.toFixed(3), rua().yaw.toFixed(3), e.v.toFixed(1), X.noite.bz, X.noite.farol].join(',');
-      const hr = c3(performance.now()) + X.noite.toques.map(c3).join('');
-      if (online && (p != uP || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000) + ',' + hr), (uP = p), (parado = 0));
+      const hr = c3(performance.now()) + X.noite.toques.map(c3).join(''),
+        q = rua().ronco,
+        mt = poeR(q),
+        // parado, so manda de novo quando o giro muda de verdade
+        mq = q ? Math.round(q.r / 90) + '.' + Math.round(q.c * 4) + '.' + q.e : '';
+      if (online && (p != uP || mq != uM || parado > 3)) (con.pos(p + ',' + (bat = (bat + 1) % 1000) + ',' + hr + (mt ? ',' + mt : '')), (uP = p), (uM = mq), (parado = 0));
       const i = JSON.stringify(info());
       i != tI && ((tI = i), con.info(JSON.parse(i)));
     }
     mandaEnf();
     for (const g of gente.values()) move(g, e, cam);
+    const sx = Math.sin(e.psi), cx = Math.cos(e.psi);
+    RC.passo(dt, rua().pausa ? [] : [...gente.values()].filter(g => g.p && g.i).map(g => ({ id: g.id, mod: g.i.m, d: g.d, mt: g.mt, pan: (((g.p.x - e.X) * sx + (g.p.z - e.Z) * cx) / Math.max(12, g.d)) * 0.8 })));
     painel(dt);
   }
   // amigos no mesmo frete; perto: os que estao a menos de 800 m, contando quem entregou ha pouco
@@ -484,6 +507,7 @@ export function criaSala(X) {
   }
   function tiraPn() {
     pn && (pn.remove(), (pn = null));
+    RC.tudo();
     for (const g of gente.values()) (cala(g), (g.p = null), [g.o, g.r, g.et].forEach(o => o && (o.visible = !1)));
   }
 
@@ -507,7 +531,7 @@ export function criaSala(X) {
       const L = [...gente.values()].filter(g => g.i),
         lin = (n, cor, s) => `<div class="ln"><span><span style="color:${cor}">\u25CF</span> ${esc(n)}</span><b style="font-size:16px">${esc(s)}</b></div>`;
       folha(
-        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button>${con.extra ? '<p>Na estrada, segure o microfone do PX para falar com a turma. No teclado, segure o X.</p>' : ''}<div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, X.freteNome(g.i.f) || (g.b.length ? 'na estrada' : 'parado'))).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}${X.fretes.html()}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
+        `${av}<p style="margin-bottom:0">Passe este c\xF3digo para o seu amigo:</p><div id="slC" style="font:700 58px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--am);user-select:all;-webkit-user-select:all">${cod}</div>${online ? '' : '<p>Sem internet. Tentando voltar\u2026</p>'}<button id="sl4" class="l big" style="width:100%;margin:6px 0 12px">Mandar o convite</button>${con.extra ? '<p>Segure o microfone do PX para falar com a turma, na estrada ou na oficina. No teclado, segure o X.</p>' : ''}<div class="sec">Na sala</div>${lin(nome() || 'Motorista', '#fff', 'voc\xEA')}${L.map(g => lin(g.i.n, g.cor, X.freteNome(g.i.f) || (g.b.length ? 'na estrada' : 'parado'))).join('')}${L.length ? '' : '<p>Esperando algu\xE9m entrar. Pode ir rodando, ele aparece no mapa.</p>'}${X.fretes.html()}<div class="pe g2"><button id="sl5" class="l big">Sair da sala</button><button id="sl6" class="p big">Ir rodar</button></div>`,
       );
       return ev({
         ...X.fretes.ev(f => fecha(f)),
@@ -567,6 +591,7 @@ export function criaSala(X) {
     },
     gente,
     px,
+    ronco: RC,
     get extra() { return temPx(); },
     mesmos,
     farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, lz: g.luz, o: g.o, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),

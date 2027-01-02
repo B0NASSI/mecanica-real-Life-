@@ -2597,6 +2597,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
       ['Cidades', '#dfe4e8', () => destinos().filter(d => CID.includes(d.n))],
       ['Empresas', '#ff7a3c', () => RO.F.filter(f => (f.t > 4 && f.t < 14) || f.t == 17).map(lot)],
       ['Postos', '#4fd07a', () => bombas()],
+      ['Oficinas', '#5cc3ff', () => ofics()],
       ['Borracharias', '#f4c81e', () => borrs()],
       ['Aviários', '#ffffff', () => RO.F.filter(f => f.t == 0).map(lot)],
       ['Suínos', '#ff9d8a', () => RO.F.filter(f => f.t == 1).map(lot)],
@@ -2722,6 +2723,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
     if (VZ.z > 2 && !EG) for (const f of RO.F) f.t != 14 && bola(f.cx, f.cz, VZ.z < 4 ? 2.6 : Math.min(5, 1.8 + gz), CL(f));
     // posto aparece sempre, com a bomba desenhada
     if (!EG || EG[0] == 'Postos') for (const f of bombas()) { const p = q(f.cx, f.cz); ve(p, 9) && bomba(g, p[0], p[1], VZ.z < 2 ? 6 : 8); }
+    if (!EG || EG[0] == 'Oficinas') for (const f of ofics()) { const p = q(f.cx, f.cz); ve(p, 9) && chaveI(g, p[0], p[1], VZ.z < 2 ? 6 : 8); }
     const DG = EG ? EG[2]() : [];
     for (const d of DG) bola(d.cx ?? d.x, d.cz ?? d.z, 5, EG[1]);
     // Concordia tem lugar garantido, antes ate do destino
@@ -2887,14 +2889,20 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
       fora(p, a.c, a.n) || (seta(g, p[0], p[1], giro(a.a), 11, a.c), escr(a.n, p[0], p[1] - 15, a.c));
     }
   }
+  // oficina: quadro azul com a chave de boca
+  function chaveI(j, x, y, n) {
+    (j.save(), j.translate(x, y), j.scale(n / 8, n / 8), (j.fillStyle = '#0a0f10'), j.fillRect(-9, -9, 18, 18), (j.fillStyle = '#1f6fb5'), j.fillRect(-7.5, -7.5, 15, 15));
+    (j.rotate(Math.PI / 4), (j.fillStyle = '#fff'), j.fillRect(-1.3, -2.5, 2.6, 8.6), j.beginPath(), j.arc(0, -3.6, 3.3, 0, 7), j.fill(), (j.fillStyle = '#1f6fb5'), j.fillRect(-1.2, -7.2, 2.4, 3.9), j.restore());
+  }
   // bomba de combustivel: quadro verde com o desenho branco
   function bomba(j, x, y, n) {
     (j.save(), j.translate(x, y), j.scale(n / 8, n / 8), (j.fillStyle = '#0a0f10'), j.fillRect(-9, -9, 18, 18), (j.fillStyle = '#1f9d55'), j.fillRect(-7.5, -7.5, 15, 15));
     ((j.fillStyle = '#fff'), j.fillRect(-4.5, -5, 6, 10), (j.fillStyle = '#1f9d55'), j.fillRect(-3.3, -3.6, 3.6, 3), (j.strokeStyle = '#fff'), (j.lineWidth = 1.3), j.beginPath(), j.moveTo(1.5, 0), j.lineTo(3.2, 0), j.lineTo(3.2, 3.6), j.lineTo(5, 3.6), j.lineTo(5, -2.2), j.lineTo(3, -4.4), j.stroke(), j.restore());
   }
   // postos de lote e o da cidade
-  let BOM = null, BOR = null;
+  let BOM = null, BOR = null, OFI = null;
   const borrs = () => (BOR ||= RO.F.filter(f => f.t == 15 || f.t == 16).map(f => (f.t == 16 ? { ...lot(f), n: 'Borracharia do Adelar', s: 'Atr\u00e1s do Posto S\u00e3o Jorge' } : lot(f))));
+  const ofics = () => (OFI ||= RO.F.filter(f => f.t == 18).map(lot));
   const bombas = () => (BOM ||= [...RO.F.filter(f => f.t == 4 || f.t == 16).map(lot), ...destinos().filter(d => d.n == 'Posto').map(d => ({ n: 'Posto Lamonato', s: 'Conc\u00f3rdia', x: d.x, z: d.z, cx: d.x, cz: d.z }))]);
   function seta(j, x, y, a, n, cor = '#fff') {
     (j.save(), j.translate(x, y), j.rotate(a), j.beginPath(), j.moveTo(0, -n), j.lineTo(n * 0.72, n * 0.8), j.lineTo(0, n * 0.42), j.lineTo(-n * 0.72, n * 0.8), j.closePath());
@@ -2937,6 +2945,7 @@ export function criaRegiao({ cena, tex, CH, LEVE, noite = () => 0, amigos = () =
           hy(p[0], p[1]) < R1 && f(E + p[0], E + p[1]);
         };
       for (const b of bombas()) poe(b.cx, b.cz, (x, y) => bomba(N, x, y, 13));
+      for (const b of ofics()) poe(b.cx, b.cz, (x, y) => chaveI(N, x, y, 13));
       alvo && poe(alvo.x, alvo.z, (x, y) => alfinete(N, x, y, 30, '#f5c518'));
       for (const a of amigos()) poe(a.x, a.z, (x, y) => seta(N, x, y, X - a.a + Math.PI / 2, 14, a.c));
     }

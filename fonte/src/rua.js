@@ -4328,6 +4328,28 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
   function pintaP() {
     bP && ((bP.style.background = pk ? '#d8412f' : '#0b1c1ee0'), (bP.style.color = pk ? '#fff' : '#f4ead2'));
   }
+  // chave do motor: letra E ou o botao na tela. Desligado por vontade, nao religa sozinho
+  let desl = 0,
+    bM = null,
+    vM = '',
+    avM = 0;
+  function chaveM() {
+    if (!oe || !J || pausa || solto || ue) return;
+    const m = oe.eng;
+    if (!desl && (m.ligado || Y > 0)) {
+      ((desl = 1), (Y = 0), (fe = 0), (rt = 0), (Ee = 0), (J.mar = 0), m.partida(!1), m.desliga(), oe.ef('chave', { n: 2 }));
+    } else if (!m.quebrou) ((desl = 0), (fe = 0), (m.afog = 0), (Y = 1.7), oe.ef('chave', { n: 3 }), m.partida(!0));
+    pintaM();
+  }
+  function pintaM() {
+    if (!bM || !oe) return;
+    const v = Y > 0 ? 'p' : oe.eng.ligado ? 'l' : 'd';
+    if (v == vM) return;
+    vM = v;
+    bM.style.background = v == 'd' ? '#d8412f' : '#0b1c1ee0';
+    bM.style.color = v == 'd' ? '#fff' : v == 'p' ? '#f5b91f' : '#7ee2a0';
+    bM.setAttribute('aria-label', v == 'd' ? 'Ligar o motor' : 'Desligar o motor');
+  }
   // fica junto do pedal do freio; no teclado, no canto
   function lugarP() {
     if (!bP) {
@@ -4336,6 +4358,11 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       bP.style.cssText = 'position:fixed;z-index:4;width:50px;height:50px;min-height:0;padding:0;border-radius:50%;border:0;font:800 23px/1 "Barlow Condensed","Avenir Next",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none';
       bP.onpointerdown = e => (e.preventDefault(), freioP());
       (document.body.append(bP), pintaP());
+      ((bM = document.createElement('button')), (bM.id = 'fmo'), (vM = ''));
+      bM.style.cssText = bP.style.cssText + ';display:grid;place-items:center';
+      bM.innerHTML = '<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true" style="pointer-events:none"><path d="M12 3.500v8"/><path d="M7.300 6.400a7.600 7.600 0 1 0 9.400 0"/></svg><i style="display:none;position:absolute;right:-5px;bottom:-5px;min-width:20px;height:20px;border-radius:5px;background:#f4ead2;color:#0b1c1e;font:700 13px/20px Barlow,Arial;text-align:center;pointer-events:none">E</i>';
+      bM.onpointerdown = e => (e.preventDefault(), chaveM());
+      (document.body.append(bM), pintaM());
     }
     const q = k_Zs('q1'),
       r = q && q.getBoundingClientRect(),
@@ -4351,6 +4378,8 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         y = f ? f.top : r.top - 58;
       ((bP.style.left = (dt && f ? x + 8 : f ? x - 58 : q4 && q4.width ? q4.left - 58 : x) + 'px'), (bP.style.top = (dt && f ? y - 58 : f ? y : y) + 'px'));
     }
+    // a chave fica ao lado do P, sempre para o lado livre
+    ((bM.style.display = bP.style.display == 'none' ? 'none' : 'grid'), (bM.style.left = parseFloat(bP.style.left) - 58 + 'px'), (bM.style.top = bP.style.top), (bM.lastChild.style.display = tc ? 'block' : 'none'));
   }
   // passar marcha na mao. 
   function troca(d) {
@@ -4422,8 +4451,12 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       (oe.pd.classList.add('tc'), (J.auto = 1), freioP());
       return;
     }
+    if (oe && Ce.code == 'KeyE' && !Ce.repeat && !Ce.ctrlKey && !Ce.metaKey && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
+      if (!pausa && !solto) (oe.pd.classList.add('tc'), (J.auto = 1), Ce.preventDefault(), chaveM());
+      return;
+    }
     if (solto) return;
-    if (oe && !pausa && !Ce.repeat && !ue && (Ce.code == 'Enter' || Ce.code == 'KeyE') && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
+    if (oe && !pausa && !Ce.repeat && !ue && Ce.code == 'Enter' && !/INPUT|TEXTAREA/.test(Ce.target.tagName)) {
       let tt = k_Zs('q9');
       tt && !tt.classList.contains('hide') && tt.onclick && tt.onclick();
       Ce.preventDefault();
@@ -4701,7 +4734,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       }
       let rn = Rt ? Math.max(0, Rt.prazo - Rt.tempo) : 0,
         Lt = Rt
-          ? `<b style="font-size:15px">${Rt.st ? 'Entregar' : 'Carregar'}: ${Nt.n}</b><br>${ft.cg(Rt).n}, ${String(Rt.t).replace('.', ',')} t${Rt.prazo ? `, ${(rn / 60) | 0}:${String(Math.floor(rn % 60)).padStart(2, '0')}` : ''}${Rt.st && Rt.dano > 0.04 ? `, carga ${Math.round((1 - Rt.dano) * 100)}%` : ''}`
+          ? `<b style="font-size:15px">${Rt.st ? 'Entregar' : 'Carregar'}: ${Nt.n}</b>${Nt.li ? `<br>${Nt.li}` : ''}<br>${ft.cg(Rt).n}, ${String(Rt.t).replace('.', ',')} t${Rt.prazo ? `, ${(rn / 60) | 0}:${String(Math.floor(rn % 60)).padStart(2, '0')}` : ''}${Rt.st && Rt.dano > 0.04 ? `, carga ${Math.round((1 - Rt.dano) * 100)}%` : ''}`
           : '<b style="font-size:15px">Sem carga</b><br>Pare e toque para ver fretes';
       (cS && vDc && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${vDc}</b>`), oe.es && oe.es.av && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ffd36a">${oe.es.av}</b>`),
         tFr > 0.55 && (Lt = `${Lt.split('<br>')[0]}<br><b style="color:#ff8a5a">Freio quente: ${oe.es && oe.es.fm ? 'reduza a marcha' : 'use o freio motor'}</b>`),
@@ -4835,6 +4868,16 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     get terra() {
       return terra;
     },
+    // o que o amigo ouve do meu motor: giro, carga e se esta desligado, ligado, na partida ou no freio-motor
+    get ronco() {
+      if (!oe) return null;
+      const m = oe.eng;
+      return { r: m.rpm, c: m.map, a: m.ab, e: m.arranque && m.rpm < 420 ? 2 : m.ligado ? (m.fmt ? 3 : 1) : 0 };
+    },
+    chaveM,
+    get desligado() {
+      return desl;
+    },
     get medeCambio() {
       return { mar: J.mar, sai: J.sai, slip: J.slip, rpm: oe.eng.rpm, lim: oe.dados.rpmMax };
     },
@@ -4853,7 +4896,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         Ce.carreta && (oe.k.m += 9e3),
         (oe.k.m0 = oe.k.m),
         (J = null),
-        (tFr = vz = pausa = terra = solto = pk = hd = fz = 0),
+        (tFr = vz = pausa = terra = solto = pk = hd = fz = desl = 0),
         (vAv = {}),
         (vTx = vMr = ''),
         zeraMolas(),
@@ -4965,7 +5008,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       );
     },
     sai() {
-      bP && (bP.remove(), (bP = null));
+      bP && (bP.remove(), (bP = null), bM.remove(), (bM = null));
       solto = 0;
       (oe && descarrega(1), BC.limpa(), vEl && (vEl.remove(), (vEl = null)), vMk && (vMk.visible = !1), poe_ && poe_.l.forEach(Ce => ((Ce.v = 0), (Ce.s.visible = !1))));
       if ((qe(), g && g.fecha(), trocaMapa(0), !!oe)) {
@@ -5015,12 +5058,19 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
         (Y -= Ce) <= 0 &&
         (ft.partida(!1), (!ft.ligado || ft.rpm < 330) && oe.diz('O motor n\xE3o pega. Volte e veja o que falta.', 5)),
         ft.quebrou ||
-          (ft.ligado ? (fe = 1) : fe && Y <= 0 && !D && ((fe = 0), J.auto && (J.mar = 0), (Y = 1.6), (ft.afog = 0), ft.partida(!0))),
+          (ft.ligado ? (fe = 1) : fe && !desl && Y <= 0 && !D && ((fe = 0), J.auto && (J.mar = 0), (Y = 1.6), (ft.afog = 0), ft.partida(!0))),
         oe.dano && oe.dano(St.pino, Ce) == 2 && ((ft.est.bomba = 0), (w = 0)));
       let ot = te.a ? 1 : w,
         gt = te.f ? 1 : U,
         qt = (te.d ? 1 : 0) - (te.e ? 1 : 0);
       (solto || tb.on) && ((ot = gt = qt = 0), (P = 0));
+      // motor desligado pelo motorista: sem marcha e sem acelerador
+      if (desl) {
+        (J.mar && (J.mar = 0), (rt = 0));
+        if (ot > 0.1 && (avM -= Ce) < 0) ((avM = 6), oe.diz(oe.pd.classList.contains('tc') ? 'Motor desligado. Aperte E para ligar.' : 'Motor desligado. Toque no bot\xE3o vermelho para ligar.', 3));
+        ot = 0;
+      } else avM = 0;
+      pintaM();
       cgT = oe.vida && Wn ? k_Pr((Rt.m - Rt.m0) / (oe.vida.cav ? 24e3 : 13e3), 0, 1) : 0;
       if (pk) {
         if (ot > 0.1 && Math.abs(me) < 1 && (avP -= Ce) < 0) ((avP = 6), oe.diz(oe.pd.classList.contains('tc') ? 'Freio de parada puxado. Aperte P para soltar.' : 'Freio de parada puxado. Toque no P para soltar.', 3));
@@ -5102,7 +5152,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
           // carregado, o freio e o mesmo e o peso nao; quente, ele some
           vt = (oe.vida ? Rt.m0 * 7.2 + (Rt.m - Rt.m0) * 4.2 : Rt.m * (oe.carreta ? 5.4 : 7.2)) * oe.mc.fre * (temP('reforc_lona') ? 1.15 : 1) * (1 - 0.62 * k_Pr((tFr - 0.55) / 0.45, 0, 1)) * (oe.es ? oe.es.m.fre : 1),
           // carregado, devagar ele nao deixa virar a ponto de tombar; correndo, deixa
-          ct = Math.min(0.76, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.92 + 0.5 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
+          ct = Math.min(0.76, Math.atan((Lt * Math.min(lC * lt, cgT > 0.3 ? tbL * Ua * (0.92 + 0.45 * k_Pr((me - 13) / 9, 0, 1)) : 99)) / Math.max(me * me, 1))),
           yt = I * ct + (oe.mc.puxa + (oe.es ? oe.es.m.puxa : 0)) * 0.0022 * Math.min(1, Math.abs(me) / 12);
         if (rt)
           ((me += k_Pr((gt ? -2.4 : 0) - me, -Dn * 1.1, Dn * 3)),
@@ -5495,7 +5545,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
       {
         const la = Math.abs(_t);
         if (!tb.on) {
-          tb.r = cgT > 0.35 && me > 8 && la > tbL * 1.05 ? tb.r + Ce * k_Pr((la / tbL - 1.05) * 4.5, 0.1, 1.5) : Math.max(0, tb.r - Ce * 0.9);
+          tb.r = cgT > 0.35 && me > 11 && la > tbL * 1.26 ? tb.r + Ce * k_Pr((la / tbL - 1.26) * 4, 0.08, 1) : Math.max(0, tb.r - Ce * 0.9);
           // so avisa quando ja esta indo: metade do caminho ate tombar
           (tb.av -= Ce) < 0 && tb.r > 0.5 && ((tb.av = 15), oe.diz('Vai tombar! Alivie o p\xE9.', 2));
           if (tb.r >= 1) ((tb.on = 1), (tb.t = 0), (tb.s = -Math.sign(_t) || 1), oe.ef('pneu'));

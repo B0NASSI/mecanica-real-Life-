@@ -30,6 +30,7 @@ const LIMITE = 80,
   ];
 export const pesado = c => !!c && DIESEL(c.t) && c.mod != 'valmet';
 
+let o_taxa = 1; // oficina da estrada cobra um pouco mais
 export function criaEstrada(X) {
   const { folha, topo, ev, diz, din, nb, ef } = X;
   let o = null, // viagem atual
@@ -71,7 +72,7 @@ export function criaEstrada(X) {
     },
     fp = c => (pesado(c) ? Math.sqrt(X.preco(c.mod) / 42e3) : 0.32),
     tab = c => {
-      const f = fp(c),
+      const f = fp(c) * o_taxa,
         a = (v, n = 1) => Math.round((v * f * n) / 10) * 10;
       return {
         pneu: [a(2400), a(1300), a(700)],
@@ -105,7 +106,7 @@ export function criaEstrada(X) {
     const vida = V() ? 1 : 0,
       ex = o.fr && o.fr.ex ? 1.5 : 1,
       a = [pega.pneu(c), pega.lona(c), pega.oleo(c)];
-    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 500 : 260)) * dura(c, 'pneu') * (p.terra ? 1.3 * pnt(c).te : pnt(c).as) * ex - p.arr * (vida ? 0.00015 : 0.0009) * dura(c, 'pneu')));
+    poe.pneu(c, Math.max(0.04, a[0] - (km / (vida ? 1150 : 260)) * dura(c, 'pneu') * (p.terra ? 1.3 * pnt(c).te : pnt(c).as) * ex - p.arr * (vida ? 0.00006 : 0.0009) * dura(c, 'pneu')));
     const l = Math.max(0.04, a[1] - p.calor * 0.0085 * dura(c, 'lona') * (1 + 4 * cl((p.hot - 0.5) * 3, 0, 1)));
     ch(c).lona = l;
     pesado(c) && (ch(c).pastilha = Math.min(ch(c).pastilha, Math.max(l, 0.04)));
@@ -128,7 +129,7 @@ export function criaEstrada(X) {
     const g = v => Math.pow(cl((0.55 - v) / 0.5, 0, 1), 1.5),
       ex = o.fr && o.fr.ex ? 1.6 : 1,
       peso = pesado(c);
-    if (R() < km * (0.008 + 0.17 * g(pega.pneu(c))) * (p.terra ? 1.8 : 1) * ex * pnt(c).fu * (dura(c, 'pneu') > 2 ? 1.6 : 1)) return quebra('pneu');
+    if (R() < km * (0.004 + 0.13 * g(pega.pneu(c))) * (p.terra ? 1.8 : 1) * ex * pnt(c).fu * (dura(c, 'pneu') > 2 ? 1.6 : 1)) return quebra('pneu');
     if (peso && R() < km * (0.005 + 0.14 * g(pega.mg(c)))) return quebra('ar');
     if (p.sobe > 0.045 && p.v > 2 && c.t != 'boxer') {
       const f = fl(c),
@@ -911,7 +912,7 @@ export function criaEstrada(X) {
   }
 
   /* ---------- revisão ---------- */
-  const perto = () => (nv() ? [...X.rua().LU.postos, ...X.rua().LU.borrs] : ['posto0', 'posto1'].map(X.rua().ponto)).some(a => {
+  const perto = () => (nv() ? [...X.rua().LU.postos, ...X.rua().LU.borrs, ...X.rua().LU.ofics] : ['posto0', 'posto1'].map(X.rua().ponto)).some(a => {
     return hy(a.x - X.rua().pos.X, a.z - X.rua().pos.Z) < (nv() ? 44 : 32);
   });
   function revisao(sai, aviso = '') {
@@ -1047,12 +1048,13 @@ export function criaEstrada(X) {
     m,
     poeEstado: (c, a, b) => ((rl(c).sus.pneu = a), (ch(c).lona = b), (fl(c).oleo.q = b)),
     tab, cobra,
+    set taxa(v) { o_taxa = v; },
     poePneu: poe.pneu,
     trocaPneu: (c, q) => (poe.pneu(c, q), marcaPeca(c, 'pneu', '', 0)),
     estado: c => [pega.pneu(c), pega.lona(c), pega.oleo(c)],
     // caminhao da frota: gasto por viagem, precos e revisao
     roda(c, km, k = 1) {
-      poe.pneu(c, Math.max(0.04, pega.pneu(c) - (km / 420) * k));
+      poe.pneu(c, Math.max(0.04, pega.pneu(c) - (km / 950) * k));
       const l = Math.max(0.04, pega.lona(c) - (km / 380) * k);
       poe.lona(c, l);
       fl(c).oleo.q = Math.max(0.05, fl(c).oleo.q - km / 420);

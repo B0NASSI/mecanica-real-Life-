@@ -1580,6 +1580,7 @@ function criaTuning(X) {
       ev({ ok: eventos }));
   }
   return {
+    tn,
     tela,
     dino,
     eventos,

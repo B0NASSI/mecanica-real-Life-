@@ -1,4 +1,5 @@
 import { caixaLeve } from './leve.js';
+import { caixaPx } from './px.js';
 import * as THREE from 'three';
 import { PRECO, INJ, DIESEL, TURBO, V24, NCIL } from './dados.js';
 import { real, DENT, rl, ATROPELA, CARDA, NG, nomeR, folgaOk, VENTEL, luz, PREL, revisao } from './real.js';
@@ -1009,7 +1010,7 @@ function criaReal(X) {
             )}</div><p style="margin-top:8px">Muita: o carro troca as marchas, freia antes da curva e segue a pista. Pouca: s\xF3 d\xE1 uma for\xE7a. Nenhuma: \xE9 tudo com voc\xEA.</p>`,
         ),
       volta &&
-        caixaLeve($('sh'), () => X.guarda()),
+        (caixaPx($('sh')), caixaLeve($('sh'), () => X.guarda())),
       volta &&
         $('sh').insertAdjacentHTML('afterbegin', '<button id="xs" style="width:100%;margin-bottom:12px">Salvar e carregar jogo</button>'));
     let quer,
