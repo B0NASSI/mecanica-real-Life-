@@ -10,7 +10,8 @@ window.MRrede = {
   },
   async conta(sala) {
     const s = await espera(get(ref(db, 'salas/' + sala)), 12000);
-    return s.exists() ? Object.keys(s.val()).length : 0;
+    // conta so motorista: o transito usa uma linha propria na sala
+    return s.exists() ? Object.values(s.val()).filter(q => q && q.i).length : 0;
   },
   // f: {entrou(id), saiu(id), info(id, i), pos(id, p), voz(id, v), enf(id, e), linha(on)}
   // voz e enfeite dependem das regras novas do banco: sem elas, `extra` fica falso e o resto segue igual
@@ -21,9 +22,12 @@ window.MRrede = {
       ep = ref(db, 'salas/' + sala + '/' + id + '/p'),
       ev = ref(db, 'salas/' + sala + '/' + id + '/v'),
       ee = ref(db, 'salas/' + sala + '/' + id + '/e'),
+      kt = (id[0] == 't' ? 'u' : 't') + id.slice(1),
+      et = ref(db, 'salas/' + sala + '/' + kt),
       off = [],
       dele = {};
     let viva = 1,
+      tl = 0,
       ult = info,
       uP = '',
       uE = '',
@@ -40,7 +44,7 @@ window.MRrede = {
     off.push(
       onChildAdded(raiz, s => {
         const k = s.key;
-        if (k == id || dele[k]) return;
+        if (k == id || k == kt || dele[k]) return;
         f.entrou(k);
         dele[k] = [onValue(ref(db, 'salas/' + sala + '/' + k + '/i'), v => v.exists() && f.info(k, v.val())), onValue(ref(db, 'salas/' + sala + '/' + k + '/p'), v => f.pos(k, v.val() || ''))];
         let velha = 1; // o que ja estava la quando entrei nao toca
@@ -57,11 +61,18 @@ window.MRrede = {
       pos: p => ((uP = p), set(ep, p).catch(erro)),
       extra,
       voz: v => extra && set(ev, v).catch(erro),
+      // onde estao os carros do transito, para o amigo ver os mesmos
+      traf: v => {
+        if (!extra) return;
+        tl || ((tl = 1), onDisconnect(et).remove().catch(erro));
+        set(ref(db, 'salas/' + sala + '/' + kt + '/v'), v).catch(erro);
+      },
       enf: e => ((uE = e), extra && set(ee, e).catch(erro)),
       async sai() {
         viva = 0;
         off.forEach(q => q());
         for (const k in dele) dele[k].forEach(q => q());
+        tl && remove(et).catch(erro);
         await espera(remove(eu), 4000).catch(erro);
         goOffline(db);
       },

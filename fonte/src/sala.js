@@ -5,7 +5,7 @@ import { NUVEM } from './nuvem.js';
 import { codigo, doCodigo, medePorta, adesivo } from './empresa.js';
 import { pontosLuz } from './luzes.js';
 import { MARCA, criaCarreta, k_J2, k_x1, k__1, vesteMarca } from './conjunto.js';
-import { juntaPorMaterial } from './rua.js';
+import { juntaRodando } from './rua.js';
 import { criaPx } from './px.js';
 import { criaRonco, poeR, leR } from './ronco.js';
 import { enfeita, frase, lameira, destaca, visCod, visLe } from './visual.js';
@@ -193,6 +193,7 @@ export function criaSala(X) {
         },
         voz(k, v) {
           const g = gente.get(k);
+          if (v[0] == 'T') return trafChega(k, v);
           g && g.i && px.chega(k, v, g.p ? g.d : 4e3);
         },
         enf(k, e) {
@@ -287,6 +288,7 @@ export function criaSala(X) {
   }
   function some(g) {
     if (g.ad) (g.ad.parent && g.ad.parent.remove(g.ad), g.ad.userData.solta(), (g.ad = null));
+    g.ex = null;
     g.o && (g.o.parent && g.o.parent.remove(g.o), (g.o = null));
     g.r && (g.r.parent && g.r.parent.remove(g.r), (g.r = null));
     if (g.et) (g.et.parent && g.et.parent.remove(g.et), g.et.material.map.dispose(), g.et.material.dispose(), (g.et = null));
@@ -297,7 +299,7 @@ export function criaSala(X) {
     const u = m.userData,
       luz = pontosLuz(m),
       enf = destaca(m),
-      G = juntaPorMaterial([m]),
+      G = juntaRodando([m]),
       I = [];
     m.traverse(q => q.isInstancedMesh && I.push(q));
     for (const q of I) G.add(q);
@@ -428,6 +430,11 @@ export function criaSala(X) {
     g.et && (g.et.visible = v && d < 260);
     if (!v || !g.o) return;
     chao(g.o, x, z, a, Math.max(1.6, g.len * 0.3));
+    // as rodas giram com o que ele andou
+    if (!g.ex) for (const o of ((g.ex = []), [g.o, g.r])) o && o.traverse(q => q.name == 'eixo' && g.ex.push(q));
+    const an = g.px ? (x - g.px[0]) * Math.cos(a) - (z - g.px[1]) * Math.sin(a) : 0;
+    g.px = [x, z];
+    if (Math.abs(an) < 4 && d < 200) for (const q of g.ex) q.rotation.z -= an / q.userData.R;
     if (g.r) {
       const e = ENG[g.i.m] || -1.72,
         hx = x + Math.cos(a) * e,
@@ -439,6 +446,28 @@ export function criaSala(X) {
     (g.et.position.set(x, g.o.position.y + (g.i.g || g.i.t ? 4.6 : g.h + 0.9) + e * 0.4, z), g.et.scale.set(3 * e, 0.75 * e, 1));
   }
 
+  // ---------- o mesmo transito para quem esta perto
+  // manda quem tem o menor codigo entre os que estao perto; o outro so mostra
+  const noT = k => (k[0] == 't' ? 'u' : 't') + k.slice(1);
+  let tT = 0, chefe = null;
+  const aoVivo = g => g.i && g.p && !!g.mp == !!rua().MR.ativo;
+  function trafego(dt, e) {
+    const T = rua().traf;
+    if (!T) return;
+    const L = [...gente.values()].filter(aoVivo), perto = L.filter(g => g.d < (chefe ? 620 : 520));
+    T.sala = L.length ? 1 : 0;
+    const c = perto.length ? [id, ...perto.map(g => g.id)].sort()[0] : null;
+    if (c != chefe) ((chefe = c), (!c || c == id) && T.solta());
+    if (c != id || !online || !con.traf || (tT += dt) < 0.25) return;
+    tT = 0;
+    con.traf('T|' + Math.round(performance.now() / 10).toString(36) + '|' + T.estado());
+  }
+  function trafChega(k, v) {
+    const T = X.naRua() && rua().traf;
+    if (!T || !chefe || chefe == id || k != noT(chefe)) return;
+    const P = v.split('|');
+    T.recebe(P[2] || '', parseInt(P[1], 36) / 100);
+  }
   // ---------- por quadro, so na rua
   function passo(dt, cam) {
     relo += dt;
@@ -461,6 +490,7 @@ export function criaSala(X) {
     }
     mandaEnf();
     for (const g of gente.values()) move(g, e, cam);
+    trafego(dt, e);
     const sx = Math.sin(e.psi), cx = Math.cos(e.psi);
     RC.passo(dt, rua().pausa ? [] : [...gente.values()].filter(g => g.p && g.i).map(g => ({ id: g.id, mod: g.i.m, d: g.d, mt: g.mt, pan: (((g.p.x - e.X) * sx + (g.p.z - e.Z) * cx) / Math.max(12, g.d)) * 0.8 })));
     painel(dt);
@@ -596,10 +626,12 @@ export function criaSala(X) {
     mesmos,
     farois: () => [...gente.values()].filter(g => g.p && g.o && g.o.visible).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, q: g.p.q, hl: g.len / 2, lz: g.luz, o: g.o, r: !!g.r, al: g.fa & 1 || (g.pis != null && X.noite.piscou(relo - g.pis)) ? 1 : 0 })),
     // pontos no mapa
+    // para o transito: onde estao os caminhoes dos amigos
+    obst: () => [...gente.values()].filter(aoVivo).map(g => ({ x: g.p.x, z: g.p.z, hx: Math.cos(g.p.a), hz: -Math.sin(g.p.a), v: g.b.length ? g.b.at(-1).v : 0, L: (g.len || 7) + (g.r ? 10 : 0) })),
     pontos: () => [...gente.values()].filter(g => g.p && g.i).map(g => ({ x: g.p.x, z: g.p.z, a: g.p.a, c: g.cor, n: g.i.n })),
     // lugar na fila de saida, para nao nascer um dentro do outro
     get vez() {
-      return con ? [...gente.keys(), id].sort().indexOf(id) : 0;
+      return con ? [...[...gente.values()].filter(g => g.i).map(g => g.id), id].sort().indexOf(id) : 0;
     },
     botao: () => (url() ? `<button class="sla" id="amg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6.500" cy="17.500" r="2"/><circle cx="16.500" cy="17.500" r="2"/></svg><div><b>Rodar com amigos</b><small>${con ? `Sala ${cod}, ${gente.size + 1} ${gente.size ? 'motoristas' : 'motorista'}.` : 'Crie uma sala e passe o c\xF3digo.'}</small></div><i></i></button>` : ''),
   };

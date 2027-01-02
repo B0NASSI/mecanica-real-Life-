@@ -9,6 +9,15 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
   const V = [],
     N = LEVE ? 5 : 9,
     LONGE = LEVE ? 330 : 430;
+  // pecas que mexem: eixos e a carreta, que dobra no engate
+  const vivo = e => {
+    ((e.eix = []), (e.reb = null), (e.ka = null));
+    e.g.traverse(o => (o.name == 'eixo' ? e.eix.push(o) : o.name == 'reb' && (e.reb = o)));
+    if (e.reb) { const a = e.eix.filter(o => o.parent == e.reb); e.D = a.length ? -a.reduce((t, o) => t + o.position.x, 0) / a.length : 9; }
+    return e;
+  };
+  let REM = null, // transito que vem do aparelho do amigo
+    sala = 0; // com amigo na sala, so usa os modelos que todo aparelho tem no dia
   let ag = 0,
     t0 = 0,
     fila = 0;
@@ -16,10 +25,11 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
     const q = V.length,
       tipo = q % 5,
       pool = tipo == 1 && MOD.y.length ? MOD.y : tipo == 3 && MOD.M.length ? MOD.M : MOD.x,
-      M = pick(pool),
+      dd = sala ? pool.filter(m => m.dia) : pool,
+      M = pick(dd.length ? dd : pool),
       g = M.G.clone();
     ((g.rotation.order = 'YXZ'), (g.visible = false), W.add(g));
-    V.push({ g, M, x: 1e6, z: 1e6, hx: 1, hz: 0, v: 0, vis: 0, p: null, c: 0, bz: 0, pre: 0, vm: 0.88 + R() * 0.2 });
+    V.push(vivo({ g, M, x: 1e6, z: 1e6, hx: 1, hz: 0, v: 0, vis: 0, p: null, c: 0, bz: 0, pre: 0, vm: 0.88 + R() * 0.2 }));
   }
   const larg = r => r.w * 0.47,
     // rua de mao unica so no sentido dela
@@ -66,6 +76,7 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
     trilha(e, b.r, b.m + b.d, b.d, 5);
     return 1;
   }
+  let AM = [];
   function poe(e, X, Z, ini) {
     for (let t = 0; t < 14; t++) {
       const a = R() * 6.283,
@@ -76,7 +87,8 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
       const dd = hy(s.x - X, s.z - Z);
       if (dd < (ini ? 45 : LONGE * 0.6) || dd > LONGE || V.some(o => o != e && o.p && hy(o.x - s.x, o.z - s.z) < 32)) continue;
       const D = s.r.mu || R() < 0.5 ? 1 : -1;
-      ((e.p = []), (e.c = 0), (e.bz = e.pre = e.solto = 0));
+      if (!ini && AM.some(a => hy(a.x - s.x, a.z - s.z) < 60)) continue;
+      ((e.p = []), (e.c = 0), (e.ka = null), (e.bz = e.pre = e.solto = 0));
       trilha(e, s.r, D > 0 ? s.i : s.i + 1, D, 5);
       for (let k = 0; k < 9 && e.p.length < 5; k++) if (!segue(e)) break;
       if (e.p.length < 4) { e.p = null; continue; }
@@ -140,7 +152,7 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
       }
       const l = hy(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1,
         u = lim((f.v.s - r.s[i - 1]) / (r.s[i] - r.s[i - 1] || 1), 0, 0.98);
-      V.push({ g, M, f, rt: r, p, x: p[0][0] + (p[1][0] - p[0][0]) * u, z: p[0][1] + (p[1][1] - p[0][1]) * u, hx: (p[1][0] - p[0][0]) / l, hz: (p[1][1] - p[0][1]) / l, v: 6, vis: 0, c: 0, bz: 0, pre: 0, vm });
+      V.push(vivo({ g, M, f, rt: r, p, x: p[0][0] + (p[1][0] - p[0][0]) * u, z: p[0][1] + (p[1][1] - p[0][1]) * u, hx: (p[1][0] - p[0][0]) / l, hz: (p[1][1] - p[0][1]) / l, v: 6, vis: 0, c: 0, bz: 0, pre: 0, vm }));
       return; // um por quadro: montar o modelo pesa
     }
   }
@@ -151,8 +163,11 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
     ag = n;
     if (!dt || !J) return;
     t0 += dt;
+    AM = J.am || [];
+    if (REM && n - REM.t > 2.5) solta();
+    if (REM) return seguidor(cam, J, n, dt);
     const ini = !V.length;
-    while (V.length < N) nasce();
+    while (V.filter(e => !e.f).length < N) nasce();
     poeFrota(J);
     fila = (fila + 1) % N;
     for (let q = 0; q < V.length; q++) {
@@ -212,7 +227,8 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
           }
         }
       };
-      for (const o of V) o != e && o.p && Math.abs(o.x - e.x) < 60 && Math.abs(o.z - e.z) < 60 && !(e.solto > 0) && ve(o.x + o.hx * (o.M.cx || 0), o.z + o.hz * (o.M.cx || 0), Math.abs(o.hx * e.hx + o.hz * e.hz) > 0.6 ? o.M.L : o.M.W, Math.max(0, o.v * (o.hx * e.hx + o.hz * e.hz)), o);
+      for (const o of V) o != e && o.p && Math.abs(o.x - e.x) < 60 && Math.abs(o.z - e.z) < 60 && !(e.solto > 0) && pts(o).forEach(([x, z, hx, hz, L]) => ve(x, z, Math.abs(hx * e.hx + hz * e.hz) > 0.6 ? L : o.M.W, Math.max(0, o.v * (o.hx * e.hx + o.hz * e.hz)), o));
+      for (const a of AM) if (Math.abs(a.x - e.x) < 60 && Math.abs(a.z - e.z) < 60) for (const k of a.L > 13 ? [0, -0.33, -0.7] : [0.2, -0.2]) ve(a.x + a.hx * a.L * k, a.z + a.hz * a.L * k, 3.2, Math.max(0, a.v * (a.hx * e.hx + a.hz * e.hz)), 1);
       if (Math.abs(J.X - e.x) < 60 && Math.abs(J.Z - e.z) < 60)
         for (const o of J.L > 13 ? [0, -0.33, -0.7] : [0.2, -0.2]) ve(J.X + J.hx * J.L * o, J.Z + J.hz * J.L * o, 3.2, Math.max(0, J.v * (J.hx * e.hx + J.hz * e.hz)), 1);
       e.tras = gap < 9 ? ej : null;
@@ -264,7 +280,8 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
       let hx = e.hx,
         hz = e.hz;
       if (an > 1e-4 && an < 4) {
-        const eT = Math.max(1.2, M.L * 0.3 - (M.cx || 0)),
+        // entre-eixos: no conjunto conta so o cavalo, a carreta vem atras dobrando
+        const eT = e.reb ? 2.5 : Math.max(1.2, M.L * 0.3 - (M.cx || 0)),
           cr = (e.hx * mz - e.hz * mx) / an,
           fr = (e.hx * mx + e.hz * mz) / an,
           g = lim((fr < 0 ? (cr < 0 ? -1 : 1) : cr) * (an / eT), -0.3, 0.3);
@@ -272,27 +289,127 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
       }
       const h = hy(hx, hz) || 1;
       ((e.hx = hx / h), (e.hz = hz / h));
-      const dj = hy(e.x - cam.position.x, e.z - cam.position.z),
-        vis = dj < LONGE;
-      vis != e.vis && ((e.vis = vis), (e.g.visible = vis));
-      if (!vis) continue;
-      longe(e.g, dj);
-      const y = alto(e.x, e.z),
-        z = M.L * 0.34;
-      (e.g.position.set(e.x, y, e.z), (e.g.rotation.y = Math.atan2(-e.hz, e.hx)));
-      e.g.rotation.z = Math.atan2(alto(e.x + e.hx * z, e.z + e.hz * z) - alto(e.x - e.hx * z, e.z - e.hz * z), z * 2);
+      pose(e, cam, an);
+    }
+  }
+  // centro, rumo e comprimento de cada corpo: o conjunto tem dois
+  const pts = o => {
+    if (!o.reb || !o.ka) return [[o.x + o.hx * (o.M.cx || 0), o.z + o.hz * (o.M.cx || 0), o.hx, o.hz, o.M.L]];
+    const kx = o.x - o.hx * o.M.V, kz = o.z - o.hz * o.M.V;
+    return [[o.x, o.z, o.hx, o.hz, o.M.Lc], [kx - o.tx * 6.1, kz - o.tz * 6.1, o.tx, o.tz, 14]];
+  };
+  // poe o modelo no chao, dobra a carreta e gira as rodas; an = quanto andou
+  function pose(e, cam, an) {
+    const M = e.M;
+    if (e.reb) {
+      // os eixos da carreta seguem o engate sem andar de lado
+      const kx = e.x - e.hx * M.V, kz = e.z - e.hz * M.V;
+      let [ax, az] = e.ka || [1e9, 0], d = hy(kx - ax, kz - az);
+      if (!e.ka || d > e.D * 1.7 || d < 0.5) ((ax = kx - e.hx * e.D), (az = kz - e.hz * e.D), (d = e.D));
+      let tx = (kx - ax) / d, tz = (kz - az) / d;
+      for (let k = 0; k < 6 && tx * e.hx + tz * e.hz < 0.25; k++) { const l = hy((tx += e.hx * 0.3), (tz += e.hz * 0.3)) || 1; ((tx /= l), (tz /= l)); }
+      ((e.tx = tx), (e.tz = tz), (e.ka = [kx - tx * e.D, kz - tz * e.D]));
+    }
+    const dj = hy(e.x - cam.position.x, e.z - cam.position.z),
+      vis = dj < LONGE;
+    vis != e.vis && ((e.vis = vis), (e.g.visible = vis));
+    if (!vis) return;
+    longe(e.g, dj);
+    const z = (e.reb ? M.Lc : M.L) * 0.34, w = Math.atan2(-e.hz, e.hx),
+      pi = Math.atan2(alto(e.x + e.hx * z, e.z + e.hz * z) - alto(e.x - e.hx * z, e.z - e.hz * z), z * 2);
+    (e.g.position.set(e.x, alto(e.x, e.z), e.z), (e.g.rotation.y = w), (e.g.rotation.z = pi));
+    if (e.reb) {
+      const [ax, az] = e.ka, kx = e.x - e.hx * M.V, kz = e.z - e.hz * M.V, q = Math.atan2(-e.tz, e.tx) - w;
+      ((e.reb.rotation.order = 'YXZ'), (e.reb.rotation.y = q), (e.reb.rotation.z = Math.atan2(alto(kx, kz) - alto(ax, az), e.D) - pi * Math.cos(q)));
+    }
+    if (dj < 170) for (const o of e.eix) o.rotation.z -= an / o.userData.R;
+  }
+
+  /* ---------- transito igual para os dois. Perto um do outro, so um aparelho faz o transito andar;
+     o outro recebe onde cada carro esta e mostra os mesmos */
+  const b36 = v => Math.round(v).toString(36);
+  function estado() {
+    return V.map((e, k) => (e.p && !e.f && !e.rem && e.M.id != null ? [k, b36(e.M.id), b36(e.x * 10), b36(e.z * 10), b36((Math.atan2(-e.hz, e.hx) * 100)), b36(e.v * 10)].join('.') : '')).filter(Boolean).join('_');
+  }
+  const TODOS = [...MOD.x, ...MOD.M, ...MOD.y],
+    acha = id => TODOS.find(m => m.id == id) || (id < 10 ? MOD.x[id % MOD.x.length] : id < 24 ? MOD.M[id % MOD.M.length] : MOD.y[id % MOD.y.length]) || MOD.x[0];
+  function recebe(s, tq) {
+    const n = performance.now() / 1e3;
+    if (!REM) {
+      for (let k = V.length - 1; k >= 0; k--) V[k].f || tiraF(k);
+      REM = { m: new Map(), t: n, of: n - tq };
+    }
+    REM.t = n;
+    // hora do outro aparelho: a menor demora ja vista acerta os relogios
+    REM.of = Math.min(REM.of + 0.002, n - tq);
+    const vi = new Set();
+    for (const c of s.split('_')) {
+      const a = c.split('.').map((v, i) => (i ? parseInt(v, 36) : +v));
+      if (a.length < 6 || !a.every(Number.isFinite)) continue;
+      const [k, id, x, z, h, v] = a, b = { t: tq, x: x / 10, z: z / 10, h: h / 100, v: v / 10 };
+      vi.add(k);
+      let e = REM.m.get(k);
+      if (e && (e.id != id || hy(b.x - e.b[e.b.length - 1].x, b.z - e.b[e.b.length - 1].z) > 45)) (tira(e), (e = null));
+      if (!e) {
+        const M = acha(id), g = M.G.clone();
+        ((g.rotation.order = 'YXZ'), (g.visible = false), W.add(g));
+        e = vivo({ g, M, id, rem: 1, p: 1, x: b.x, z: b.z, hx: Math.cos(b.h), hz: -Math.sin(b.h), v: b.v, vis: 0, b: [] });
+        (V.push(e), REM.m.set(k, e));
+      }
+      (e.b.push(b), e.b.length > 6 && e.b.shift());
+    }
+    for (const [k, e] of REM.m) vi.has(k) || (tira(e), REM.m.delete(k));
+  }
+  const tira = e => { const i = V.indexOf(e); i >= 0 && tiraF(i); };
+  function solta() {
+    if (!REM) return;
+    for (const e of REM.m.values()) tira(e);
+    REM = null;
+  }
+  function seguidor(cam, J, n) {
+    const t = n - REM.of - 0.4;
+    for (const e of V) {
+      if (!e.rem) continue;
+      const L = e.b;
+      let k = L.length - 1;
+      while (k > 0 && L[k - 1].t > t) k--;
+      const B = L[k], A = L[k - 1] || B;
+      let x, z, h;
+      if (t >= B.t || A == B) { const d = lim(t - B.t, 0, 0.6) * B.v; ((x = B.x + Math.cos(B.h) * d), (z = B.z - Math.sin(B.h) * d), (h = B.h)); }
+      else {
+        const u = (t - A.t) / Math.max(0.02, B.t - A.t), dh = Math.atan2(Math.sin(B.h - A.h), Math.cos(B.h - A.h));
+        ((x = A.x + (B.x - A.x) * u), (z = A.z + (B.z - A.z) * u), (h = A.h + dh * u));
+      }
+      const g = 0.4, dx = (x - e.x) * g, dz = (z - e.z) * g;
+      const hx = e.hx + (Math.cos(h) - e.hx) * g, hz = e.hz + (-Math.sin(h) - e.hz) * g, l = hy(hx, hz) || 1;
+      ((e.x += dx), (e.z += dz), (e.hx = hx / l), (e.hz = hz / l), (e.v = B.v));
+      pose(e, cam, dx * e.hx + dz * e.hz);
     }
   }
   return {
+    estado,
+    recebe,
+    solta,
+    get segue() {
+      return !!REM;
+    },
+    // entrou amigo na sala: troca os modelos que so este aparelho tem
+    set sala(v) {
+      if (v == sala) return;
+      sala = v;
+      if (v && !REM) for (let k = V.length - 1; k >= 0; k--) V[k].f || V[k].M.dia || (V[k].vis ? 0 : tiraF(k));
+    },
     passo,
     V,
     M: MOD.x,
     parados: [],
     some() {
+      solta();
       for (const e of V) ((e.p = null), (e.g.visible = false), (e.vis = 0), (e.x = 1e6));
       ag = 0;
     },
     limpa() {
+      REM = null;
       for (const e of V) W.remove(e.g);
       V.length = 0;
     },
@@ -300,8 +417,8 @@ export function criaTransito2({ W, MR, MOD, alto, LEVE, longe, frota = () => [],
       const o = [];
       for (const e of V)
         if (e.p && e.vis && hy(e.x - x, e.z - z) < d + e.M.L) {
-          const c = e.M.cx || 0;
-          o.push({ x: e.x + e.hx * c, z: e.z + e.hz * c, tx: e.hx, tz: e.hz, hl: e.M.L / 2, hw: e.M.W / 2 + 0.05, v: e });
+          const L = pts(e);
+          L.forEach(([x, z, hx, hz, l], i) => o.push({ x, z, tx: hx, tz: hz, hl: l / 2, hw: e.M.W / 2 + 0.05, v: e, reb: i, cav: L.length > 1 && !i }));
         }
       return o;
     },

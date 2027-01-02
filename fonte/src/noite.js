@@ -291,7 +291,7 @@ gl_FragColor=vec4(o,1.);}`,
       const dx = q.x - p.X,
         dz = q.z - p.Z,
         d = dx * hx + dz * hz;
-      if (d < 12 || q.tx * hx + q.tz * hz > -0.5 || (q.v.cum && t - q.v.cum < 25)) continue;
+      if (q.reb || d < 12 || q.tx * hx + q.tz * hz > -0.5 || (q.v.cum && t - q.v.cum < 25)) continue;
       d < md && ((md = d), (m = q));
     }
     if (!m) return;
@@ -415,7 +415,7 @@ gl_FragColor=vec4(o,1.);}`,
       for (const q of T.perto(p.X, p.Z, 420)) {
         Math.abs(q.x - p.X) + Math.abs(q.z - p.Z) < 200 && mancha(R, q.x, q.z, q.tx, q.tz, q.hl, q.hw);
         const fl = q.v.pis != null && piscou(t - q.v.pis);
-        (k > 0.03 || fl) && veic(q.x, R.alto(q.x, q.z), q.z, q.tx, q.tz, q.hl, q.hw, fl, q.v.M.tipo > 0, 1, 1, q.v.M.luz, q.v.g);
+        (k > 0.03 || fl) && veic(q.x, R.alto(q.x, q.z), q.z, q.tx, q.tz, q.hl, q.hw, fl, q.v.M.tipo > 0, q.reb ? 0 : 1, q.cav ? 0 : 1, q.reb ? null : q.v.M.luz, q.v.g);
       }
     if (T)
       for (const q of T.parados)

@@ -2692,7 +2692,8 @@ function criaPostos({ LI: LI, P: t, N: e, ds: n, LT: a, i0: i, DEST: r, LUG: o }
     },
   };
 }
-let OUTROS = null,
+let AMIG = null,
+  OUTROS = null,
   FROTA = null;
 /* modelo leve de um caminhao da frota, com a carreta da viagem */
 const mFR = new Map();
@@ -2710,24 +2711,30 @@ function moldeFrota(c, cr, cg, tex) {
     !cav && cg && ABERTA[c.mod] && cargaAberta(me, c.mod, cg, 1, tex);
     medePorta(me);
     c.vis && enfeita(me, c.vis, cav);
-    const luz = pontosLuz(me), I = [];
-    let L = F.length, cx = 0, u = me;
+    const luz = pontosLuz(me);
+    let L = F.length, cx = 0, U = null, V = 0;
     if (cav && cr) {
-      const U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0, mc: MARCA.m }),
-        V = { s113: 1.95, p93c: 1.88 }[c.mod] || 1.72;
+      U = criaCarreta(cr, { tex, fr: 'rodo', liv: 0, mc: MARCA.m });
+      V = { s113: 1.95, p93c: 1.88 }[c.mod] || 1.72;
       c.vis && (c.vis.s && frase(U, c.vis.s), c.vis.l && lameira(U, c.vis, U.userData.xl));
-      ((U.position.x = -V), U.userData.pe && (U.userData.pe.position.y = 0));
-      ((u = new THREE.Group()), u.add(me, U), (L = F.length / 2 + V + 13.2), (cx = (F.length / 2 - (V + 13.2)) / 2), (luz.r = null));
+      U.userData.pe && (U.userData.pe.position.y = 0);
+      ((L = F.length / 2 + V + 13.2), (cx = (F.length / 2 - (V + 13.2)) / 2), (luz.r = null));
     } else if (c.mod == 'p93t') ((L = 9.45), (cx = -1.35));
-    u.updateMatrixWorld(!0);
-    u.traverse(q => q.isInstancedMesh && I.push(q));
-    const enf = destaca(u),
-      G = juntaPorMaterial([u]);
-    enf.length && G.add(...enf);
-    for (const q of I) (q.matrixWorld.decompose(q.position, q.quaternion, q.scale), G.add(q));
+    const um = o => {
+      const I = [];
+      o.updateMatrixWorld(!0);
+      o.traverse(q => q.isInstancedMesh && I.push(q));
+      const enf = destaca(o),
+        G = juntaRodando([o]);
+      enf.length && G.add(...enf);
+      for (const q of I) (q.matrixWorld.decompose(q.position, q.quaternion, q.scale), G.add(q));
+      G.userData.pronto = 1;
+      return G;
+    };
+    const G = U ? ((U.position.x = 0), articulado(um(me), um(U), V)) : um(me);
     const ad = adesivo(c.mod);
     ad && G.add(ad);
-    M = leveLonge({ luz, G, L, W: cr && cav ? 2.6 : F.width, cx, v: 15, tipo: cav && cr ? 2 : 1 });
+    M = leveLonge({ luz, G, L, W: cr && cav ? 2.6 : F.width, cx, V, Lc: F.length, v: 15, tipo: cav && cr ? 2 : 1 });
   } catch (e) {
     console.warn('frota', e);
   }
@@ -2735,6 +2742,44 @@ function moldeFrota(c, cr, cg, tex) {
   return M;
 }
 let k_b6 = Math.hypot;
+/* Junta o caminhao por material deixando as rodas de fora, uma peca por eixo, para elas girarem.
+   Vale para as rodas do caminhao (userData.wheels) e as da carreta (userData.est). */
+function juntaRodando(L) {
+  const E = new Map(), ja = new Set(), v = new THREE.Vector3();
+  for (const a of L) {
+    a.updateMatrixWorld(!0);
+    a.traverse(o => {
+      const u = o.userData, R = [];
+      for (const w of Array.isArray(u.wheels) ? u.wheels : []) R.push([w, w.userData.R || u.wheelR || 0.5]);
+      for (const k in u.est || {}) for (const n of ['rext', 'rint', 'tambor', 'cubo']) u.est[k] && u.est[k][n] && u.est[k][n].isObject3D && R.push([u.est[k][n], 0.52]);
+      for (const [w, r] of R) {
+        if (ja.has(w) || !w.visible || !w.parent) continue;
+        (ja.add(w), v.setFromMatrixPosition(w.matrixWorld));
+        const k = Math.round(v.x * 4);
+        (E.has(k) || E.set(k, []), E.get(k).push({ w, r, x: v.x, y: v.y, M: w.matrixWorld.clone() }));
+      }
+    });
+  }
+  const S = [];
+  for (const W of E.values()) {
+    const g = new THREE.Group(), n = W.length, cx = W.reduce((a, q) => a + q.x, 0) / n, cy = W.reduce((a, q) => a + q.y, 0) / n;
+    for (const { w, M } of W) (w.removeFromParent(), (w.matrixAutoUpdate = !1), w.matrix.copy(M), g.add(w));
+    const j = juntaPorMaterial([g]), e = new THREE.Group();
+    for (const m of [...j.children]) (m.geometry.translate(-cx, -cy, 0), e.add(m));
+    (e.position.set(cx, cy, 0), (e.name = 'eixo'), (e.userData.R = W[0].r), S.push(e));
+  }
+  const G = juntaPorMaterial(L);
+  S.length && G.add(...S);
+  return G;
+}
+// cavalo e carreta em pecas separadas: a carreta dobra no engate, que e o zero dela
+function articulado(cav, rb, V) {
+  const G = new THREE.Group();
+  rb.position.x = 0;
+  const A = cav.isGroup && cav.userData.pronto ? cav : juntaRodando([cav]), B = rb.userData.pronto ? rb : juntaRodando([rb]);
+  ((B.position.x = -V), (B.name = 'reb'), G.add(A, B));
+  return G;
+}
 let k_Ov = (t, e, n) => (t < e ? e : t > n ? n : t);
 let k_FL = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.55, metalness: 0.2 });
 function juntaPorMaterial(t) {
@@ -2816,7 +2861,11 @@ let moldesT = null;
 function moldes({ tex: d, LEVE: u }) {
   if (moldesT) return moldesT;
   let h = Math.random,
-    p = ve => ve[(h() * ve.length) | 0],
+    sm = Math.floor((Date.now() - 108e5) / 864e5) * 7919,
+    // sorteio pelo dia: a mesma turma de carros em todos os aparelhos
+    hd = () => ((sm = (sm * 16807 + 11) % 2147483647), sm / 2147483647),
+    p = ve => ve[(hd() * ve.length) | 0],
+    CAT = [], DIA = new Set(),
     A = u
       ? [
           ['besouro', '#d9c7a0'],
@@ -2839,10 +2888,11 @@ function moldes({ tex: d, LEVE: u }) {
     // '*r' graneleiro, '*v' frangueiro cheio, '*l' carroceria aberta com lona, '*o' com a carga a vista, '*f' bau frigorifico
 // no celular entram so alguns por vez, para caber na memoria: cada dia que abre o jogo e uma turma diferente
     alguns = (n, sempre, L) => {
-      if (!u) return L;
+      CAT.push(...L.map(q => JSON.stringify(q)));
       const a = L.filter(q => q[2] == sempre), o = [p(a)];
       for (let i = 0; o.length < n && i < 60; i++) { const q = p(L); o.some(k => k[2] == q[2]) || o.push(q); }
-      return o;
+      for (const q of o) DIA.add(JSON.stringify(q));
+      return u ? o : L;
     },
     g = alguns(3, '*v', [
           ['p93t', '#ecebe4', 'racao'],
@@ -2879,7 +2929,7 @@ function moldes({ tex: d, LEVE: u }) {
         if (ve == 'p93t') {
           let U = k_eA(G, $ == '*v' ? 'frango' : $, d, null, mc);
           ($ == '*v' || $ == 'porc') && solidifica(U);
-          return { luz: pontosLuz(U), G: juntaPorMaterial([U]), L: 9.45, W: 2.5, cx: -1.35, v: 16.5, tipo: 1, rac: $ == 'racao', porc: $ == 'porc' };
+          return { luz: pontosLuz(U), G: juntaRodando([U]), L: 9.45, W: 2.5, cx: -1.35, v: 16.5, tipo: 1, rac: $ == 'racao', porc: $ == 'porc' };
         }
         let me = $ && $[0] == '*' ? k_J2(ve, G) : k_x1(ve, G),
           Z = [me],
@@ -2887,14 +2937,14 @@ function moldes({ tex: d, LEVE: u }) {
           P = F.length,
           I = 0,
           luz = pontosLuz(me);
-        if ($ == '*c') return (criaGuincho(me, G), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 15, tipo: 1 });
-        if ($ == '*p') return (k__1(me, d, 0, 4, mc), me.userData.frg(1, cl), solidifica(me), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16, tipo: 1, porc: 1 });
-        if ($ == '*v') return (k__1(me, d, 0, 2, mc), me.userData.frg(1), solidifica(me), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1 });
+        if ($ == '*c') return (criaGuincho(me, G), { luz, G: juntaRodando(Z), L: P, W: F.width, cx: 0, v: 15, tipo: 1 });
+        if ($ == '*p') return (k__1(me, d, 0, 4, mc), me.userData.frg(1, cl), solidifica(me), { luz, G: juntaRodando(Z), L: P, W: F.width, cx: 0, v: 16, tipo: 1, porc: 1 });
+        if ($ == '*v') return (k__1(me, d, 0, 2, mc), me.userData.frg(1), solidifica(me), { luz, G: juntaRodando(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1 });
         if ($ == '*o' || $ == '*l') {
           const a = ABERTA[ve];
           $ == '*o' ? (cargaAberta(me, ve, cl, 1, d), solidifica(me)) : me.add(lonaAlta([a[0] + 0.02, a[1] - 0.05, a[2] + 0.08, a[4] - 0.12, a[4] + 1.25], cl, lt, d));
         }
-        if ($ == '*r') return (k__1(me, d), { luz, G: juntaPorMaterial(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1, rac: 1 });
+        if ($ == '*r') return (k__1(me, d), { luz, G: juntaRodando(Z), L: P, W: F.width, cx: 0, v: 16.5, tipo: 1, rac: 1 });
         if ($ && $[0] != '*') {
           let U = criaCarreta($, { tex: d, fr: 'rodo', liv: 0, mc }),
             V = { jacare: 1.72, s113: 1.72, fnm210: 1.6, m1113: 1.72 }[ve] || 1.7;
@@ -2902,16 +2952,14 @@ function moldes({ tex: d, LEVE: u }) {
           ($ == 'frango' || $ == 'porc') && (U.userData.frg(1), solidifica(U));
           // graneleira rodando carregada: lona alta amarrada
           cl && (U.userData.lona && U.userData.lona.removeFromParent(), U.add(lonaAlta([k_pa + 0.05, k_mi - 0.05, 1.3, 2.35, 4.05], cl, lt, d)));
-          let k = new THREE.Group();
           return (
-            k.add(me, U),
             (P = F.length / 2 + V + 13.2),
             (I = (F.length / 2 - (V + 13.2)) / 2),
             // a lanterna e da carreta, no fim do conjunto
-            { luz: { ...luz, r: null }, G: juntaPorMaterial([k]), L: P, W: 2.6, cx: I, v: 15.5, tipo: 2, porc: $ == 'porc' }
+            { luz: { ...luz, r: null }, G: articulado(me, U, V), V, Lc: F.length, L: P, W: 2.6, cx: I, v: 15.5, tipo: 2, porc: $ == 'porc' }
           );
         }
-        let w = juntaPorMaterial(Z);
+        let w = juntaRodando(Z);
         for (let U of [me]) U.traverse(V => V.isMesh && V.geometry.dispose());
         return {
           luz,
@@ -2926,9 +2974,12 @@ function moldes({ tex: d, LEVE: u }) {
         return null;
       }
     },
+    CARD = [['besouro', '#d9c7a0'], ['kadett', '#8c2f2a'], ['palio', '#c9ccd0'], ['corcel', '#3e6a8c']].map(q => JSON.stringify(q)),
     // sa: pintado de Sadia, nao entra na fila da Coperdia
     pinta = ve => {
       let G = _(...ve);
+      const ck = JSON.stringify(ve), ca = CARD.indexOf(ck);
+      G && ((G.id = ca >= 0 ? ca : 10 + CAT.indexOf(ck)), (G.dia = ca >= 0 || DIA.has(ck) ? 1 : 0));
       G && (G.sa = /p93t/.test(ve[0]) || /\*r|\*p|porc|racao/.test(ve[2] || '') ? 1 : 0);
       return G;
     },
@@ -3286,7 +3337,7 @@ function reduz(g) {
 function leveLonge(m) {
   if (!m || m.G.userData.lod) return m;
   const L = [];
-  m.G.traverse(o => o.isMesh && !Array.isArray(o.material) && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.attributes.position.count > 24e3 && L.push(o));
+  m.G.traverse(o => o.isMesh && !Array.isArray(o.material) && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.attributes.position.count > 15e3 && L.push(o));
   for (const o of L) {
     const f = new THREE.Mesh(reduz(o.geometry), o.material);
     (f.position.copy(o.position), f.quaternion.copy(o.quaternion), f.scale.copy(o.scale));
@@ -4231,7 +4282,7 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     if (!MR.ativo) return;
     if (MR.ativo) {
       b2 || (b2 = criaTransito2({ W: MR.G, MR, MOD: moldes({ tex: e, LEVE: k_Fa }), alto: (x, z) => k_zi + k_Sa(x, z), LEVE: k_Fa, longe: trocaLonge, frota: () => (FROTA ? FROTA() : []), molde: (c, cr, cg) => moldeFrota(c, cr, cg, e) }));
-      return void b2.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length + (oe.carreta ? 10 : 0), ef: oe.ef } : null);
+      return void b2.passo(Ce, oe && !ue ? { X: ve, Z: G, v: me, hx: Math.cos($), hz: -Math.sin($), L: oe.car.userData.length + (oe.carreta ? 10 : 0), ef: oe.ef, am: AMIG ? AMIG() : [] } : null);
     }
     (b ||
       (b = criaTransito({
@@ -4784,6 +4835,10 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     MR,
     alt: k_Sa,
     moldes: (l = k_Fa) => moldes({ tex: e, LEVE: l }),
+    // transito igual para os amigos: quem manda e quem recebe (sala.js)
+    get traf() {
+      return MR.ativo ? b2 : null;
+    },
     get transito() {
       return MR.ativo ? b2 : b;
     },
@@ -4819,6 +4874,9 @@ function criaRua({ cena: t, tex: e, PES: n, PT: a }) {
     },
     set frota(f) {
       FROTA = f;
+    },
+    set amigos(f) {
+      AMIG = f;
     },
     set outros(f) {
       OUTROS = f;
@@ -5750,4 +5808,4 @@ let k_dA = (t, e) => '#' + new THREE.Color(t).multiplyScalar(e).getHexString();
 let k_Ku = k_Rn * 0.75;
 let k_Su = k_Rn * 1.5;
 
-export { k_v6, k_Ku, k_Su, k_Rn, k_Vv, k_Ms, k_Qu, k_dA, criaRua, juntaPorMaterial };
+export { k_v6, k_Ku, k_Su, k_Rn, k_Vv, k_Ms, k_Qu, k_dA, criaRua, juntaPorMaterial, juntaRodando };

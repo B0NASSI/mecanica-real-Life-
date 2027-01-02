@@ -5545,6 +5545,7 @@ const VIDA_dirigir = () => {
   let i = impede(C);
   i ? (telaBox(), diz(i, 5)) : mapaNovo(telaBox);
 };
+k_Oc.amigos = () => SALA.obst();
 k_Oc.outros = () => [...SALA.pontos(), ...VIDA.frota.pontos()];
 k_Oc.frota = () => VIDA.frota.naEstrada();
 const COPIA = criaCopia({
